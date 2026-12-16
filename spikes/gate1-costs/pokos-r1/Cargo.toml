@@ -1,0 +1,48 @@
+# Gate 1d. Built from a copy made by port.sh inside the pinned PoKoS clone, not from here.
+[workspace]
+
+[package]
+name = "g1-pokos-r1"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { version = "=30.0.0", features = ["alloc"] }
+ed25519-pokos-air = { path = "../air" }
+p3-air = { version = "=0.9.0-rc.2", default-features = false }
+p3-challenger = { version = "=0.9.0-rc.2", default-features = false }
+p3-commit = { version = "=0.9.0-rc.2", default-features = false }
+p3-dft = { version = "=0.9.0-rc.2", default-features = false }
+p3-field = { version = "=0.9.0-rc.2", default-features = false }
+p3-fri = { version = "=0.9.0-rc.2", default-features = false }
+p3-keccak = { version = "=0.9.0-rc.2", default-features = false }
+p3-koala-bear = { version = "=0.9.0-rc.2", default-features = false }
+p3-merkle-tree = { version = "=0.9.0-rc.2", default-features = false }
+p3-symmetric = { version = "=0.9.0-rc.2", default-features = false }
+p3-uni-stark = { version = "=0.9.0-rc.2", default-features = false }
+rand = { version = "0.10.2", default-features = false, features = ["std_rng"] }
+wincode = { version = "0.6.3", default-features = false, features = ["alloc", "derive"] }
+
+[dev-dependencies]
+soroban-sdk = { version = "=30.0.0", features = ["testutils", "alloc"] }
+ed25519-pokos = { path = "../prover" }
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
+
+# Speed-optimised variant, to see how far the compiler alone can move the number.
+[profile.fast]
+inherits = "release"
+opt-level = 3

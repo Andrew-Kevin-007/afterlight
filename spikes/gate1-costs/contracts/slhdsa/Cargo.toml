@@ -1,0 +1,13 @@
+[package]
+name = "g1-slhdsa"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+slh-dsa = { version = "=0.2.0", default-features = false }

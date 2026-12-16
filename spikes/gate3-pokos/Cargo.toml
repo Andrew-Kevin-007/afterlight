@@ -1,0 +1,25 @@
+[package]
+name = "gate3-pokos"
+description = "Day-1 gate 3 spike: PoKoS proving, verification and Stellar keys. Throwaway."
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[features]
+# Makes the build fail on purpose, to show that `ProofSettings` is not public API.
+probe-settings = []
+
+[dependencies]
+ed25519-pokos = { git = "https://github.com/solana-program/ed25519-pokos-program", rev = "b86c9a2c86524e8c0c9f8e23f3acafb2061ac20b" }
+ed25519-pokos-air = { git = "https://github.com/solana-program/ed25519-pokos-program", rev = "b86c9a2c86524e8c0c9f8e23f3acafb2061ac20b" }
+ed25519-dalek = "3.0.0"
+sha2 = "0.11"
+stellar-strkey = "=1.0.1"
+windows-sys = { version = "0.101", features = ["Win32_System_ProcessStatus", "Win32_System_Threading"] }
+zeroize = "1"
+
+# The upstream workspace's release profile; a dependency's own profile is not inherited.
+[profile.release]
+lto = "thin"
+
+[workspace]

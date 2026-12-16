@@ -1,0 +1,727 @@
+{
+  "network": "Test SDF Network ; September 2015",
+  "runAt": "2026-12-16T10:26:35.589Z",
+  "evidence": [
+    {
+      "step": "setup deployer",
+      "account": "GAZOV3LLFDQLGUEK7EOT3VDGVOHOEV3IFKHDAVSPAPAAQVTBQHO3RDOJ"
+    },
+    {
+      "step": "0 accounts",
+      "G": "GBC6JFVJJF7YADN5T5NUPUJMDE6F26QXHN72TKCIBNRKAEX5EIGARG5D"
+    },
+    {
+      "step": "0 Tx1 create T",
+      "hash": "5425cbceaa51cfd4692435861fe7a48e96b57fe9135794e3feb59f392d665dd4",
+      "ledger": 6278597,
+      "result": "success",
+      "signatures": 1,
+      "T": "GCSBSHDJSUBFEBJSWG2GRC6FIHUAUGE3HKHCWY537C57BYB5LARWLH4M"
+    },
+    {
+      "step": "0 Tx2 install pre-auth signer",
+      "hash": "ae7248cd1ed089f9e7c341a081776bcf7936af3545a5432e20119228bae98095",
+      "ledger": 6278598,
+      "result": "success",
+      "signatures": 2,
+      "freezeHash": "f11ef8ea95848a7b83df82e03c67b64014c459cb4fe21a9e6fef80ca3aa6fc4c"
+    },
+    {
+      "step": "0 armed state",
+      "G": {
+        "sequence": "26966364484796418",
+        "thresholds": [
+          0,
+          0,
+          0
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GBC6JFVJJF7YADN5T5NUPUJMDE6F26QXHN72TKCIBNRKAEX5EIGARG5D",
+            "weight": 1
+          },
+          {
+            "type": "preauth_tx",
+            "key": "TDYR56HKSWCIU64D36BOAPDHWZABJRCZZNH6EGU6N7XYBSR2U36EZ5FA",
+            "weight": 1
+          }
+        ],
+        "balances": {
+          "XLM": "9994.9999700"
+        }
+      },
+      "T": {
+        "sequence": "26966368779763712",
+        "thresholds": [
+          1,
+          1,
+          1
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GCSBSHDJSUBFEBJSWG2GRC6FIHUAUGE3HKHCWY537C57BYB5LARWLH4M",
+            "weight": 0
+          },
+          {
+            "type": "preauth_tx",
+            "key": "TDYR56HKSWCIU64D36BOAPDHWZABJRCZZNH6EGU6N7XYBSR2U36EZ5FA",
+            "weight": 1
+          }
+        ],
+        "balances": {
+          "XLM": "5.0000000"
+        }
+      }
+    },
+    {
+      "step": "0 stranger submits F; no alarm, no key",
+      "hash": "f11ef8ea95848a7b83df82e03c67b64014c459cb4fe21a9e6fef80ca3aa6fc4c",
+      "ledger": 6278599,
+      "result": "success",
+      "signatures": 0
+    },
+    {
+      "step": "0 state after F",
+      "G": {
+        "sequence": "26966364484796418",
+        "thresholds": [
+          0,
+          0,
+          0
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GBC6JFVJJF7YADN5T5NUPUJMDE6F26QXHN72TKCIBNRKAEX5EIGARG5D",
+            "weight": 0
+          }
+        ],
+        "balances": {
+          "XLM": "9994.9999700"
+        }
+      },
+      "T": {
+        "sequence": "26966368779763713",
+        "thresholds": [
+          1,
+          1,
+          1
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GCSBSHDJSUBFEBJSWG2GRC6FIHUAUGE3HKHCWY537C57BYB5LARWLH4M",
+            "weight": 0
+          }
+        ],
+        "balances": {
+          "XLM": "4.9999900"
+        }
+      }
+    },
+    {
+      "step": "setup upload wasm",
+      "hash": "caa9696093be409bb363095f963c7b9cd2ea927fb1c4dc20352a3247288e8cfb",
+      "ledger": 6278600,
+      "result": "success",
+      "wasmSha256": "10fd3b9bf1fa34a5ab86b52b0dc50f9acc16d33272117ed23c803d14b72c7c23",
+      "wasmBytes": 605
+    },
+    {
+      "step": "setup deploy contract",
+      "hash": "92180bf747cf592dd6eb2246a98a27b56a363d455589680aad367e4a1d70f011",
+      "ledger": 6278601,
+      "result": "success"
+    },
+    {
+      "step": "setup trigger",
+      "contractId": "CCQ654GBUMMYFXL6HI4NXYGFWQ3Y3BCYGRIV2SM34Y5BUJEPIPWHIBBG",
+      "canaryP": "GA3GUXOIVATUDRAAVHSG4URQAUPH3ILJETIS5YCVKTGJ5C4NO2PPA5IB",
+      "networkId": "cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd472",
+      "payload": "2cb231ad4f93d2c59fae0a618deb46863b086f4c5e30366b5898a715a33acf37",
+      "extraSigner": "PA3GUXOIVATUDRAAVHSG4URQAUPH3ILJETIS5YCVKTGJ5C4NO2PPAAAAAAQCZMRRVVHZHUWFT6XAUYMN5NDIMOYIN5GF4MBWNNMJRJYVUM5M6N7OOY"
+    },
+    {
+      "step": "ab accounts",
+      "G": "GB2E3XSBNGQV75QZPEHRB4DIZVXPCBLFO2DZCL5ZTTUH25LN6PZTGBQ5"
+    },
+    {
+      "step": "ab Tx1 create T",
+      "hash": "23398ae3b151a2af2b7280a6af21626e79c914596225afa124df24b7ec69e36c",
+      "ledger": 6278603,
+      "result": "success",
+      "signatures": 1,
+      "T": "GBR6EMVQVWAKXVUNMHXNZNG22RGOKQI5F2NJO2R362LBDMYKXKO32CEK"
+    },
+    {
+      "step": "ab Tx2 install pre-auth signer",
+      "hash": "6a0c265b259b623b9b04456199b4ecd28614b75124a190bd417d0a16939d0c17",
+      "ledger": 6278604,
+      "result": "success",
+      "signatures": 2,
+      "freezeHash": "2566aeafe094de30ad9107c435236d63555f617c0a22f2e88b4b750ffe900939"
+    },
+    {
+      "step": "ab armed state",
+      "G": {
+        "sequence": "26966390254600194",
+        "thresholds": [
+          0,
+          0,
+          0
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GB2E3XSBNGQV75QZPEHRB4DIZVXPCBLFO2DZCL5ZTTUH25LN6PZTGBQ5",
+            "weight": 1
+          },
+          {
+            "type": "preauth_tx",
+            "key": "TASWNLVP4CKN4MFNSED4INJDNVRVKX3BPQFCF4XIRNFXKD76SAETSPRP",
+            "weight": 1
+          }
+        ],
+        "balances": {
+          "XLM": "9994.9999700"
+        }
+      },
+      "T": {
+        "sequence": "26966394549567488",
+        "thresholds": [
+          1,
+          1,
+          1
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GBR6EMVQVWAKXVUNMHXNZNG22RGOKQI5F2NJO2R362LBDMYKXKO32CEK",
+            "weight": 0
+          },
+          {
+            "type": "preauth_tx",
+            "key": "TASWNLVP4CKN4MFNSED4INJDNVRVKX3BPQFCF4XIRNFXKD76SAETSPRP",
+            "weight": 1
+          }
+        ],
+        "balances": {
+          "XLM": "5.0000000"
+        }
+      }
+    },
+    {
+      "step": "a F without the trigger signature",
+      "hash": "2566aeafe094de30ad9107c435236d63555f617c0a22f2e88b4b750ffe900939",
+      "result": "rejected at submission",
+      "codes": {
+        "transaction": "tx_bad_auth"
+      },
+      "checkedThroughLedger": 6278607,
+      "horizon": "404",
+      "rpc": "NOT_FOUND"
+    },
+    {
+      "step": "a state unchanged",
+      "G": {
+        "sequence": "26966390254600194",
+        "thresholds": [
+          0,
+          0,
+          0
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GB2E3XSBNGQV75QZPEHRB4DIZVXPCBLFO2DZCL5ZTTUH25LN6PZTGBQ5",
+            "weight": 1
+          },
+          {
+            "type": "preauth_tx",
+            "key": "TASWNLVP4CKN4MFNSED4INJDNVRVKX3BPQFCF4XIRNFXKD76SAETSPRP",
+            "weight": 1
+          }
+        ],
+        "balances": {
+          "XLM": "9994.9999700"
+        }
+      },
+      "T": {
+        "sequence": "26966394549567488",
+        "thresholds": [
+          1,
+          1,
+          1
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GBR6EMVQVWAKXVUNMHXNZNG22RGOKQI5F2NJO2R362LBDMYKXKO32CEK",
+            "weight": 0
+          },
+          {
+            "type": "preauth_tx",
+            "key": "TASWNLVP4CKN4MFNSED4INJDNVRVKX3BPQFCF4XIRNFXKD76SAETSPRP",
+            "weight": 1
+          }
+        ],
+        "balances": {
+          "XLM": "5.0000000"
+        }
+      }
+    },
+    {
+      "step": "a+ F with wrong key",
+      "hash": "2566aeafe094de30ad9107c435236d63555f617c0a22f2e88b4b750ffe900939",
+      "result": "rejected at submission",
+      "codes": {
+        "transaction": "tx_bad_auth"
+      },
+      "checkedThroughLedger": 6278610,
+      "horizon": "404",
+      "rpc": "NOT_FOUND"
+    },
+    {
+      "step": "a+ F with payload of another registry",
+      "hash": "2566aeafe094de30ad9107c435236d63555f617c0a22f2e88b4b750ffe900939",
+      "result": "rejected at submission",
+      "codes": {
+        "transaction": "tx_bad_auth"
+      },
+      "checkedThroughLedger": 6278613,
+      "horizon": "404",
+      "rpc": "NOT_FOUND"
+    },
+    {
+      "step": "a+ state unchanged",
+      "G": {
+        "sequence": "26966390254600194",
+        "thresholds": [
+          0,
+          0,
+          0
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GB2E3XSBNGQV75QZPEHRB4DIZVXPCBLFO2DZCL5ZTTUH25LN6PZTGBQ5",
+            "weight": 1
+          },
+          {
+            "type": "preauth_tx",
+            "key": "TASWNLVP4CKN4MFNSED4INJDNVRVKX3BPQFCF4XIRNFXKD76SAETSPRP",
+            "weight": 1
+          }
+        ],
+        "balances": {
+          "XLM": "9994.9999700"
+        }
+      },
+      "T": {
+        "sequence": "26966394549567488",
+        "thresholds": [
+          1,
+          1,
+          1
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GBR6EMVQVWAKXVUNMHXNZNG22RGOKQI5F2NJO2R362LBDMYKXKO32CEK",
+            "weight": 0
+          },
+          {
+            "type": "preauth_tx",
+            "key": "TASWNLVP4CKN4MFNSED4INJDNVRVKX3BPQFCF4XIRNFXKD76SAETSPRP",
+            "weight": 1
+          }
+        ],
+        "balances": {
+          "XLM": "5.0000000"
+        }
+      }
+    },
+    {
+      "step": "b F with only the trigger signature",
+      "hash": "2566aeafe094de30ad9107c435236d63555f617c0a22f2e88b4b750ffe900939",
+      "ledger": 6278614,
+      "result": "success",
+      "signatures": 1
+    },
+    {
+      "step": "b state after F",
+      "G": {
+        "sequence": "26966390254600194",
+        "thresholds": [
+          0,
+          0,
+          0
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GB2E3XSBNGQV75QZPEHRB4DIZVXPCBLFO2DZCL5ZTTUH25LN6PZTGBQ5",
+            "weight": 0
+          }
+        ],
+        "balances": {
+          "XLM": "9994.9999700"
+        }
+      },
+      "T": {
+        "sequence": "26966394549567489",
+        "thresholds": [
+          1,
+          1,
+          1
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GBR6EMVQVWAKXVUNMHXNZNG22RGOKQI5F2NJO2R362LBDMYKXKO32CEK",
+            "weight": 0
+          }
+        ],
+        "balances": {
+          "XLM": "4.9999900"
+        }
+      }
+    },
+    {
+      "step": "c fee source",
+      "K": "GD7QUXQTTKS4AYQJSKV75YAZT5XKFJG52ASMW2KYZV234NKW6GTVUKP5"
+    },
+    {
+      "step": "c accounts",
+      "G": "GCESW65AFJX2GNHTD2R4OZ3OUFRPIPS6RIVRPTFEC66B6W44ZRVHFWOQ"
+    },
+    {
+      "step": "c Tx1 create T",
+      "hash": "2e78f5bdea77c1949879a83596cb0013ec2952bd416f2ddb0bfd9464fae78533",
+      "ledger": 6278617,
+      "result": "success",
+      "signatures": 1,
+      "T": "GAC4P3LKTYUUTG7HQU6RCKMRVML6IQI7ND2H3UOHGD7ZCP54XP2LDGFA"
+    },
+    {
+      "step": "c Tx2 install pre-auth signer",
+      "hash": "f923dc22566fa9512d1188c6aa44816395be6b8dcebb7c9c48847d45cd70efc4",
+      "ledger": 6278618,
+      "result": "success",
+      "signatures": 2,
+      "freezeHash": "52bbce4b41d0340a23133a89577dded2b89ab321276a812e817e0598417b4a59"
+    },
+    {
+      "step": "c armed state",
+      "G": {
+        "sequence": "26966450384142338",
+        "thresholds": [
+          0,
+          0,
+          0
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GCESW65AFJX2GNHTD2R4OZ3OUFRPIPS6RIVRPTFEC66B6W44ZRVHFWOQ",
+            "weight": 1
+          },
+          {
+            "type": "preauth_tx",
+            "key": "TBJLXTSLIHIDICRDCM5ISV3533JLRGVTEETWVAJOQF7ALGCBPNFFT7C4",
+            "weight": 1
+          }
+        ],
+        "balances": {
+          "XLM": "9994.9999700"
+        }
+      },
+      "T": {
+        "sequence": "26966454679109632",
+        "thresholds": [
+          1,
+          1,
+          1
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GAC4P3LKTYUUTG7HQU6RCKMRVML6IQI7ND2H3UOHGD7ZCP54XP2LDGFA",
+            "weight": 0
+          },
+          {
+            "type": "preauth_tx",
+            "key": "TBJLXTSLIHIDICRDCM5ISV3533JLRGVTEETWVAJOQF7ALGCBPNFFT7C4",
+            "weight": 1
+          }
+        ],
+        "balances": {
+          "XLM": "5.0000000"
+        }
+      }
+    },
+    {
+      "step": "c fee-bumped F without the trigger signature",
+      "hash": "320b10d0f4ee03a88fc455fe3807575b1cb92fc2883ae4717ae9c4295d14f373",
+      "result": "rejected at submission",
+      "codes": {
+        "transaction": "tx_fee_bump_inner_failed",
+        "inner_transaction": "tx_bad_auth"
+      },
+      "checkedThroughLedger": 6278621,
+      "horizon": "404",
+      "rpc": "NOT_FOUND",
+      "innerHash": "52bbce4b41d0340a23133a89577dded2b89ab321276a812e817e0598417b4a59"
+    },
+    {
+      "step": "c rejection codes",
+      "transaction": "tx_fee_bump_inner_failed",
+      "inner_transaction": "tx_bad_auth"
+    },
+    {
+      "step": "c state unchanged",
+      "G": {
+        "sequence": "26966450384142338",
+        "thresholds": [
+          0,
+          0,
+          0
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GCESW65AFJX2GNHTD2R4OZ3OUFRPIPS6RIVRPTFEC66B6W44ZRVHFWOQ",
+            "weight": 1
+          },
+          {
+            "type": "preauth_tx",
+            "key": "TBJLXTSLIHIDICRDCM5ISV3533JLRGVTEETWVAJOQF7ALGCBPNFFT7C4",
+            "weight": 1
+          }
+        ],
+        "balances": {
+          "XLM": "9994.9999700"
+        }
+      },
+      "T": {
+        "sequence": "26966454679109632",
+        "thresholds": [
+          1,
+          1,
+          1
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GAC4P3LKTYUUTG7HQU6RCKMRVML6IQI7ND2H3UOHGD7ZCP54XP2LDGFA",
+            "weight": 0
+          },
+          {
+            "type": "preauth_tx",
+            "key": "TBJLXTSLIHIDICRDCM5ISV3533JLRGVTEETWVAJOQF7ALGCBPNFFT7C4",
+            "weight": 1
+          }
+        ],
+        "balances": {
+          "XLM": "5.0000000"
+        }
+      }
+    },
+    {
+      "step": "c fee-bumped F with only the trigger signature",
+      "hash": "0a330fde8f5111fdea247f761cd7ce4a2667fe7410e6bf16c8ab1c35032651ca",
+      "ledger": 6278622,
+      "result": "success",
+      "signatures": 1,
+      "innerHash": "52bbce4b41d0340a23133a89577dded2b89ab321276a812e817e0598417b4a59"
+    },
+    {
+      "step": "c fee",
+      "feeAccount": "GD7QUXQTTKS4AYQJSKV75YAZT5XKFJG52ASMW2KYZV234NKW6GTVUKP5",
+      "feeChargedStroops": "200"
+    },
+    {
+      "step": "c state after F",
+      "G": {
+        "sequence": "26966450384142338",
+        "thresholds": [
+          0,
+          0,
+          0
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GCESW65AFJX2GNHTD2R4OZ3OUFRPIPS6RIVRPTFEC66B6W44ZRVHFWOQ",
+            "weight": 0
+          }
+        ],
+        "balances": {
+          "XLM": "9994.9999700"
+        }
+      },
+      "T": {
+        "sequence": "26966454679109633",
+        "thresholds": [
+          1,
+          1,
+          1
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GAC4P3LKTYUUTG7HQU6RCKMRVML6IQI7ND2H3UOHGD7ZCP54XP2LDGFA",
+            "weight": 0
+          }
+        ],
+        "balances": {
+          "XLM": "5.0000000"
+        }
+      }
+    },
+    {
+      "step": "d tampered signature",
+      "result": "simulation error",
+      "error": "HostError: Error(Crypto, InvalidInput)"
+    },
+    {
+      "step": "d contract ed25519_verify",
+      "hash": "0868525ee07e39abee66b215718db2418c67b6bf7113f89ff3ad9e633fcd230c",
+      "ledger": 6278623,
+      "result": "success",
+      "declaredInstructions": 1071154,
+      "signatureFromTx": "2566aeafe094de30ad9107c435236d63555f617c0a22f2e88b4b750ffe900939"
+    },
+    {
+      "step": "d fee",
+      "feeChargedStroops": "2109"
+    },
+    {
+      "step": "e accounts",
+      "G": "GB3JOI3UQVFTNH4MNKWDGQD4VPOFRICF3HC65SDBQLM4D6KGCFMSD3ZN"
+    },
+    {
+      "step": "e Tx1 create T",
+      "hash": "fa2f94cc3b8088201e481559169c9ba1d20ab3d86259a6ccb35dff8190da127a",
+      "ledger": 6278625,
+      "result": "success",
+      "signatures": 1,
+      "T": "GDZ5HNX2TPWBR5J6HY2WJSDG42XTR2LUMIBUP7SB3J4COQTN3DQKBWRP"
+    },
+    {
+      "step": "e Tx2 install pre-auth signer",
+      "hash": "bec12722c714b2e8be0c2c404c622bdd1431e37907ff711a3d00bb7996033ef3",
+      "ledger": 6278626,
+      "result": "success",
+      "signatures": 2,
+      "freezeHash": "4b7c4a8f4b60810e3f1dd858f947fb7c31fd6ff12c0f1e099575dfdaea4504be"
+    },
+    {
+      "step": "e armed state",
+      "G": {
+        "sequence": "26966484743880706",
+        "thresholds": [
+          0,
+          0,
+          0
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GB3JOI3UQVFTNH4MNKWDGQD4VPOFRICF3HC65SDBQLM4D6KGCFMSD3ZN",
+            "weight": 1
+          },
+          {
+            "type": "preauth_tx",
+            "key": "TBFXYSUPJNQICDR7DXMFR6KH7N6DD7LP6EWA6HQJSV257WXKIUCL4QKH",
+            "weight": 1
+          }
+        ],
+        "balances": {
+          "XLM": "9994.9999700"
+        }
+      },
+      "T": {
+        "sequence": "26966489038848000",
+        "thresholds": [
+          1,
+          1,
+          1
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GDZ5HNX2TPWBR5J6HY2WJSDG42XTR2LUMIBUP7SB3J4COQTN3DQKBWRP",
+            "weight": 0
+          },
+          {
+            "type": "preauth_tx",
+            "key": "TBFXYSUPJNQICDR7DXMFR6KH7N6DD7LP6EWA6HQJSV257WXKIUCL4QKH",
+            "weight": 1
+          }
+        ],
+        "balances": {
+          "XLM": "5.0000000"
+        }
+      }
+    },
+    {
+      "step": "e triggered F fails on purpose",
+      "hash": "4b7c4a8f4b60810e3f1dd858f947fb7c31fd6ff12c0f1e099575dfdaea4504be",
+      "ledger": 6278627,
+      "result": "failed in ledger",
+      "codes": {
+        "transaction": "tx_failed",
+        "operations": [
+          "op_success",
+          "op_data_name_not_found"
+        ]
+      }
+    },
+    {
+      "step": "e state after failure",
+      "G": {
+        "sequence": "26966484743880706",
+        "thresholds": [
+          0,
+          0,
+          0
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GB3JOI3UQVFTNH4MNKWDGQD4VPOFRICF3HC65SDBQLM4D6KGCFMSD3ZN",
+            "weight": 1
+          }
+        ],
+        "balances": {
+          "XLM": "9994.9999700"
+        }
+      },
+      "T": {
+        "sequence": "26966489038848001",
+        "thresholds": [
+          1,
+          1,
+          1
+        ],
+        "signers": [
+          {
+            "type": "ed25519_public_key",
+            "key": "GDZ5HNX2TPWBR5J6HY2WJSDG42XTR2LUMIBUP7SB3J4COQTN3DQKBWRP",
+            "weight": 0
+          }
+        ],
+        "balances": {
+          "XLM": "4.9999800"
+        }
+      }
+    },
+    {
+      "step": "gate2-trigger",
+      "verdict": "all expectations held"
+    }
+  ]
+}
