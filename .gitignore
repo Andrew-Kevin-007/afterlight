@@ -1,0 +1,23 @@
+# Build output
+target/
+node_modules/
+web/dist/
+
+# Drill outputs (keep one example run)
+out/*
+!out/example/
+
+# Secrets and local key stores. Never commit these: the hackathon rules disqualify exposed private keys.
+.lifeboat/
+.stellar/
+.env
+.env.*
+!.env.example
+*.key
+*.secret
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
