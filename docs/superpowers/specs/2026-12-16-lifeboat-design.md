@@ -340,7 +340,9 @@ One contract holds the successor state for each account. The builder may split i
 ### 6.7 Eligibility rules (in full in the reference implementation; contracts anchor to the master key)
 Recovery authority comes from the account's signer configuration at a trusted **checkpoint** ledger. The high threshold applies.
 
-In the protocol, that is the ledger where Ed25519 is retired, or an earlier ledger the community chooses.
+**The checkpoint is no later than the first demonstrated break.** Two reasons:
+- after a break, a signer change can be forged;
+- a lifeboat sets the master weight to 0, and it can only run after a break. A later checkpoint would read every frozen account as having no recoverable authority.
 
 The checkpoint decides **who** may recover. The recovery applies to the **current** ledger state: it restores no balance that has already left.
 
@@ -350,7 +352,7 @@ The checkpoint decides **who** may recover. The recovery applies to the **curren
 | Rotated Ed25519 signers | Proofs for signers in the checkpoint configuration, total weight ≥ high threshold |
 | Multisig | Proofs whose weights meet the high threshold |
 | Master weight 0 | The master seed contributes nothing |
-| Pre-enrolled successor (`ProvisionalProven` / `Final`) | Honored |
+| Pre-enrolled successor (`ProvisionalProven` / `Final`) | Honored only if the key that proved it still meets these rules at the checkpoint |
 | Pre-auth signers | Authorize only their exact transaction (for example the freeze); no recovery weight |
 | HashX signers | Hash-based, but a revealed preimage can be front-run. No recovery weight unless the preimage is revealed inside a context-bound claim (an open question in the draft) |
 | Delegated contract signers (CAP-72, future) | Evaluated through their own authorization |
@@ -363,6 +365,7 @@ The checkpoint decides **who** may recover. The recovery applies to the **curren
 **On testnet (contracts):**
 - Eligibility is anchored to G's own master key: a claim must be a PoKoS proof whose public key is G's account ID.
 - Contracts never trust a signer snapshot. Soroban cannot read classic signer lists, and the snapshot recorded at enrollment can be written by an attacker.
+- So a contract also accepts a proof from a master key whose weight the owner had set to 0. The protocol ignores such an entry (table above).
 - Multisig and rotated keys are handled only in the protocol track, where the checkpoint is trusted ledger state. The README states these limitations.
 - Accounts that never enrolled and never claim on testnet are recovered only in the protocol track.
 
@@ -508,7 +511,7 @@ Every on-chain step prints its transaction hash. A step the network refuses befo
   - an attempt to un-break a family;
   - relayer over-claiming, and stale freeze transactions;
   - a multisig threshold bypass, and master weight 0;
-  - a classical enrollment after the break, and conflicting proven claims.
+  - a classical enrollment after the break, and a frozen account recovered from a pre-break checkpoint.
 - **Integration:** the drill itself on testnet. If Docker is ever installed, a local network (`stellar container start`) gives repeatable runs.
 - **Quality gates (Kevin's rules):**
   - at least 80% line coverage on the Rust crates (cargo-llvm-cov);
