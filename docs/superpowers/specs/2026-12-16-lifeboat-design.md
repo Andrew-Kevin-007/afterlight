@@ -23,7 +23,7 @@ In December 2026 this plan dominates SDF's posts: it is the pinned post, and SDF
 Lifeboat is a working answer to the open parts:
 1. Protect accounts against the failure of any single family of signature mathematics.
 2. Detect a demonstrated break and react automatically.
-3. Freeze enrolled classic accounts in place on today's real network, with no signature needed at trigger time.
+3. Freeze enrolled classic accounts in place on today's real network, with no signature from the account at trigger time.
 4. Recover ownership with a post-quantum zero-knowledge proof of seed knowledge, including for dormant accounts.
 5. Propose, as an executable reference implementation, how the protocol itself could do same-address recovery after Ed25519 is retired.
 
@@ -41,8 +41,8 @@ Lifeboat is a working answer to the open parts:
 
 **Goals**
 - **G1 Protect.** Accounts keep their money when any single signature family breaks, and lose privileges rather than gain them as families fail.
-- **G2 Detect.** A verifiable, one-way cryptographic status registry with canaries.
-- **G3 Freeze.** Enrolled classic accounts can be frozen in place on the real network, by anyone, with no signature, the moment an alarm trips.
+- **G2 Detect.** A verifiable, one-way cryptographic status registry with canaries. This version detects elliptic-curve breaks; lattice and hash canaries are stretch (6.3).
+- **G3 Freeze.** Enrolled classic accounts can be frozen in place on the real network, by anyone, with no key of the account, once the canary's break has been demonstrated, and not before.
 - **G4 Recover.** Ownership is proven with a hash-based zero-knowledge proof bound to the new keys. Registrations made with classical keys stay correctable.
 - **G5 Demonstrate.** The Q-Day drill: one command, with public-testnet transaction hashes for every on-chain step.
 - **G6 Propose.** A CAP-style draft plus a Rust reference implementation of protocol-level recovery that runs on real account snapshots.
@@ -131,7 +131,7 @@ Ideas dropped for this event: an on-chain "authorized participant" vault for tok
   - The native core fork became a gated stretch built on CAP-72, instead of a newly invented operation.
   - Revealing a seed is allowed as a fallback after Ed25519 retirement. Stellar wallets derive keys with SLIP-10, which for Ed25519 allows only hardened derivation, so one revealed account seed exposes neither the mnemonic nor sibling accounts.
 - **Rejected:** six parallel tracks (three is the maximum). GPT also asked for the canary to use a derived curve point, which was already the design.
-- **Added by Claude:** pre-authorized freeze transactions (6.4), optimistic verification on Soroban (6.6), and on-chain leaf tracking for stateful hash-based signatures (6.1).
+- **Added by Claude:** pre-authorized freeze transactions (6.4), optimistic verification on Soroban (6.6; replaced by committee attestation after the pre-gate review), and on-chain leaf tracking for stateful hash-based signatures (6.1).
 
 ## 5. Architecture
 
@@ -142,8 +142,8 @@ Ideas dropped for this event: an on-chain "authorized participant" vault for tok
                        lb-succession   enrollment, correction, PoKoS claims, lifeboat records (6.4-6.7)
                        lb-relay        bound fee reimbursement (6.8, should)
   classic G-accounts ◄─ pre-authorized freeze transactions sourced from trigger accounts (6.4)
-  keeper ── watches lb-status ─► submits freezes; re-verifies every claim; challenges invalid ones
-  prover (native, 3-6 GB RAM) ─► PoKoS proof (~66-69 KB) ─► anyone verifies (~79 ms) / verifier committee
+  keeper ── watches lb-status ─► submits freezes with the published trigger; saves and verifies every claim
+  prover (native, 5.1 GB RAM) ─► PoKoS proof (~66 KB) ─► anyone verifies (~0.1 s) ─► verifier committee attests
 
                          PROTOCOL TRACK (runnable, not a live network)
   docs/protocol/cap-draft-classic-recovery.md + crates/lb-protocol-ref:
@@ -187,29 +187,32 @@ Then any wallet built on Smart Account Kit can adopt Lifeboat without migrating.
 
 **Signers.** Every signer has a family and a scheme. ML-DSA public keys are 1,312 / 1,952 / 2,592 bytes; they fit in one 64 KiB entry. Mind the storage rent.
 
-**Operation classes** come from the authorization context: the contract and function called, plus arguments such as the amount.
+**Operation classes** come from the authorization context: the contract and function called, plus arguments such as the amount. **The policy denies by default:** anything it does not recognise is class B.
 
 | Class | Meaning | All families healthy | One family broken | Two families broken |
 |---|---|---|---|---|
-| S | Payment ≤ daily limit L | 2 healthy families | 2 healthy families, limit L/10 | not allowed |
-| B | Payment > L | 3 healthy families | not allowed | not allowed |
-| R | Signer or policy change | all healthy families + delay D_R (cancellable) | all healthy families + delay 2·D_R | not allowed |
-| E | Evacuation to the destination fixed at setup | 2 healthy families | 1 healthy post-quantum family | the last healthy post-quantum family |
+| S | Payment of an allow-listed asset ≤ its daily limit L | 2 healthy families | 2 healthy families, limit L/10 | not allowed |
+| B | Everything else: a larger payment, an unlisted asset, `approve`, any unrecognised call | 3 healthy families | not allowed | not allowed |
+| R | Signer, policy or status-registry change on the account | all healthy families + delay D_R (cancellable) | all healthy families + delay 2·D_R | not allowed |
+| E | Transfer to the destination fixed at setup | 2 healthy families | 1 healthy post-quantum family | the last healthy post-quantum family |
 
 - **Principle:** a cryptographic failure reduces privileges; it never makes spending easier.
 - A broken family's signatures are ignored.
-- The daily limit uses a rolling window. L, D_R and the evacuation destination are set at creation. The drill uses short values (ledgers, not days).
+- The daily limit uses a rolling window and is set per allow-listed asset. L, D_R and the evacuation destination are set at creation. The drill uses short values (ledgers, not days).
+- **Evacuation destination:** another `lb-account` (a contract address whose policy reads the same `lb-status`), never a G-address. An account set up without one has no class E.
+- **Adopting a newer registry** is a class R change, so it needs all healthy families and the delay.
 - An account with fewer than three families is allowed: wherever the table says "3" or "2", read "all the families the account has" if it has fewer. A two-family account that loses one family can therefore only rotate (R) or evacuate (E).
 
 ### 6.3 `lb-status`: cryptographic status registry and canaries (must: the Ed25519 canary and the drill instance)
 - **State per family:** `Healthy` or `Broken { evidence, ledger }`. It only moves from Healthy to Broken. There is no admin function and no Wasm update function, so the contract is immutable. A global `recovery_epoch` counts break events.
+- **What this version detects: elliptic breaks only.** The canary set is fixed in the constructor, and only the elliptic family has a canary. Lattice and Hash stay Healthy until their canaries are built (stretch). The README says so.
 - **Ed25519 canary:**
   - **Key.** P is a nothing-up-my-sleeve point. Hash `LIFEBOAT/CANARY/ED25519/v1 ‖ network_id ‖ counter` until the 32 bytes decode to a valid point, multiply by the cofactor 8, and reject small-order results. Publish the derivation script so anyone can recompute P. RFC 9380 hash-to-curve is acceptable instead, if a trustworthy implementation exists. Nobody knows P's discrete logarithm.
   - **Bounty.** A bounty in test XLM is locked behind P.
-- **Claim:** `claim(claimant, sig)`.
-  - It verifies an Ed25519 signature by P over `LIFEBOAT/CANARY/CLAIM/v1 ‖ network_id ‖ contract_id ‖ claimant`.
-  - If the signature is valid, it pays the bounty to `claimant` and sets Elliptic to Broken.
-  - Binding the claimant means nobody can copy a claim out of the mempool.
+- **Claim:** `claim(claimant, claim_sig, trigger_sig)`. Both are Ed25519 signatures by P.
+  - `claim_sig` covers `LIFEBOAT/CANARY/CLAIM/v1 ‖ network_id ‖ contract_id ‖ claimant`. Binding the claimant means nobody can copy a claim out of the mempool and take the bounty.
+  - `trigger_sig` covers the 32 bytes `freeze_trigger = SHA-256("LIFEBOAT/FREEZE-TRIGGER/v1" ‖ network_id ‖ contract_id)`. It is the signature every lifeboat built for this registry waits for (6.4).
+  - If both are valid, the contract pays the bounty to `claimant`, sets Elliptic to Broken, stores `trigger_sig` and emits it in an event.
 - **Drill instance:** the same code, deployed fresh on every drill run, with a canary key that run generates (the key is a constructor argument), so the drill can trip it. A tripped registry stays tripped forever, so no run ever reuses another run's instances (6.11).
   - Drill accounts point only at their own run's registry.
   - The production-mode registry (the nothing-up-my-sleeve key) is deployed once and never tripped. Its contract ID is the canonical one in the README.
@@ -219,16 +222,17 @@ Then any wallet built on Smart Account Kit can adopt Lifeboat without migrating.
   - **Hash canary.** A SHA-256 collision bounty. The precedent is Peter Todd's hash-collision bounties, whose SHA-1 bounty was claimed in 2017; verify that before citing it.
 - **Stated limitation:** a canary proves a demonstrated break. It says nothing about a silent attacker.
 
-### 6.4 Pre-authorized freeze lifeboats for classic accounts (must; gate 2 confirms the mechanics)
-Stellar already has a hash-based signer: the **pre-authorized transaction** signer. A specific transaction's hash is a signer, so that exact transaction needs no signature.
+### 6.4 Pre-authorized freeze lifeboats for classic accounts (must; mechanics confirmed by gate 2)
+Stellar already has a hash-based signer: the **pre-authorized transaction** signer. A specific transaction's hash is a signer, so that exact transaction needs no signature from the account.
 
-> **Open before building this section (16 Dec).** Gate 2 confirmed the mechanics, and also showed that F as described here can be submitted by anyone at any time, locking the account while nothing is broken (`docs/gates/results.md`, row 2+0). A fix was measured (rows 2+a to 2+e); it awaits Kevin's approval.
+**The trigger condition.** On its own, that lets anyone submit the freeze at any time and lock the account while nothing is wrong (gate 2, row 2+0). So the freeze also requires the canary's signature, which exists only once the break has been demonstrated: a CAP-21 `extraSigners` precondition naming the CAP-40 signed-payload signer `(P, freeze_trigger)` of the registry the owner trusts (6.3).
 
 **Arming.** Done by the owner while Ed25519 is safe, signed with the account's current key:
 1. **Create T.** Transaction 1 creates a trigger account T, funded with its minimum balance plus a fee reserve. Then read T's sequence number s.
 2. **Build the freeze transaction F:**
    - Source T, sequence number s + 1.
-   - Operations with operation source G: `SetOptions` operations that set the master weight to 0 and remove every other Ed25519 or signed-payload signer (one signer per operation).
+   - Precondition: `extraSigners = [signed_payload(P, freeze_trigger)]`.
+   - Operations with operation source G: `SetOptions` operations that set the master weight to 0 and remove every other signer, of any type, present at arming (one signer per operation).
    - Nothing else. Any failing operation fails all of F, and under CAP-28 a failed F still burns the pre-auth signer, so F stays minimal. A `ManageData` marker would need one more base reserve on G, so leave it out and record the freeze in `lb-succession` instead.
    - No upper time bound. On Q-Day fees may surge, so the keeper can wrap F in a fee-bump transaction (CAP-15) and pay the fee itself. F's own fee can stay modest.
 3. **Install the signer.** Transaction 2 has source G (so T's sequence stays at s) and is signed by G and by T's own key. It:
@@ -237,57 +241,67 @@ Stellar already has a hash-based signer: the **pre-authorized transaction** sign
    - adds the same signer to G, with weight at or above G's high threshold.
 4. **Record** `(G, T, hash(F), envelope of F)` in `lb-succession`, so any keeper can submit F.
 
-**Trigger.** When `lb-status` reports Elliptic Broken, anyone submits every recorded F, directly or fee-bumped. There is no signature to forge. Nobody can move T's sequence number, because T has no usable signer left. So a quantum attacker cannot block F.
+**Trigger.** Once `claim` has published the trigger signature, anyone attaches it to every recorded F and submits, directly or fee-bumped. No key of G or T is needed. Without the signature F is rejected at submission and nothing changes. Nobody can move T's sequence number, because T has no usable signer left. So a quantum attacker cannot block F.
 
 **Properties.**
 - G keeps its address, trustlines (including issuer-authorized ones) and balances.
 - G's everyday transactions do not invalidate F, because F uses T's sequence number.
 
 **Rules.**
-- Rebuild ("refresh") F whenever G's signers or thresholds change.
-- Before submitting, the SDK checks G's current signers, thresholds and reserves against F, and refuses a stale lifeboat. A failed F burns the signer.
+- Refresh the lifeboat whenever G's signers or thresholds change: a new trigger account, a new F, and the old pre-auth signer removed in the transaction that adds the new one.
+- The SDK and keeper submit only an envelope that decodes to this template: source T; only `SetOptions` operations, each with source G; master weight 0; the trigger condition of the registry G trusts; and removals that cover every signer G has now. Removing a signer that is not there does nothing, so a superset is fine.
+- They refuse a stale lifeboat (they also check reserves): a failed F burns the signer.
+- They raise an alarm on any hashX or pre-auth signer on G that they do not recognise.
 
 **Limitations** (stated in the README):
-- It only beats attackers who have not yet struck that account. A silent attacker holding G's signing number could remove the pre-auth signer first.
+- It only beats attackers who have not yet struck that account. A silent attacker holding G's signing number can remove the pre-auth signer first. The drill shows this.
+- It fires only after someone claims the canary. An attacker who can break keys has no reason to claim it; the bounty is there so that someone else does.
 - A frozen account stays locked until protocol-level recovery (6.12, 6.13).
 
-**Gate 2 confirms on testnet:**
-- a pre-auth signer on G authorizes G's operations when the transaction source is T;
-- T can execute F with master weight 0;
-- a fee-bumped F works;
-- the CAP-28 behaviour on failure.
+**Confirmed on testnet by gate 2** (rows in `docs/gates/results.md`):
+- a pre-auth signer on G authorizes G's operations when the transaction source is T, and T executes F with master weight 0;
+- a fee-bumped F works, and a failed F still burns the signer (CAP-28);
+- without the trigger signature F is rejected at submission; with only that signature it succeeds;
+- `ed25519_verify` in Soroban accepts the same key, payload and signature.
 
 ### 6.5 `lb-succession`: correctable enrollment, claims and lifeboat records (must)
 One contract holds the successor state for each account. The builder may split it.
 
-**States:** `None → ProvisionalClassical → (on Elliptic Broken) Correcting → Final`, plus `ProvisionalProven` for enrollments backed by a proof.
+**States per account:** `None → ProvisionalClassical → ProvisionalProven → Final`, plus `Disputed`.
+- A classical entry is a declared preference. It never becomes Final, and any accepted seed proof overrides it, with no deadline.
+- Only a proven claim can become Final.
 
 **Entry points:**
 - **`enroll(G, successor_policy, config_snapshot)`:**
   - Requires `G.require_auth()` (classic Ed25519 today) and works only while Elliptic is Healthy.
   - Records the successor policy. It also records the signer configuration declared at enrollment, **for information only**: whoever holds G's classical key can write that snapshot, an attacker included, so it never grants eligibility (6.7).
-  - Cannot replace a `ProvisionalProven` or `Final` entry. A classical enrollment only ever replaces another classical one.
-  - The SDK re-enrolls whenever the signers change.
-- **Lifeboat records (6.4)** are append-only and keyed by `hash(F)`. Classical authorization can add a record but never change or remove one. The keeper submits every record whose hash is still a pre-auth signer on G, so junk records added by an attacker cost nothing.
-- **`enroll_with_proof(...)`:** the same, with a PoKoS proof. The result is `ProvisionalProven`.
-- **On Elliptic Broken:**
-  - Every `ProvisionalClassical` entry enters `Correcting` for W ledgers.
-  - New classical enrollments are refused.
-- **`contest(G, claim)` during W:** a valid PoKoS claim (6.6) for **G's own master key** replaces a classical entry. A silent attacker who enrolled first therefore loses: holding G's signing number let them enroll, but they cannot prove the seed.
-- **`finalize(G)`:** after W with no successful contest, or after a proven claim's window ends. It increments `migration_nonce`.
-- **Conflicting proven claims:** two valid seed proofs for the same key mean the seed itself has leaked. Freeze the entry and flag it.
+  - Only replaces another classical entry. The SDK re-enrolls whenever the signers change.
+- **Lifeboat records (6.4)** are append-only and keyed by `hash(F)`. Classical authorization can add a record but never change or remove one. The keeper considers every record whose hash is still a pre-auth signer on G and submits only those that match the freeze template (6.4), so junk records added by an attacker cost nothing.
+- **`submit_claim(G, successor_policy, commit_of_seed, proof)`:**
+  - Anyone, before or after the break. It needs no authorization from G: the proof is the authority.
+  - The contract computes the 6.6 context from its own state, stores the statement hash and the proof hash, and opens a **pending** claim that expires W_c ledgers after its submission. A pending claim changes nothing.
+- **`attest(claim_id, verdict, signatures)`:** the committee's verdict (6.6). A claim is accepted only by a `valid` attestation before it expires. An `invalid` one rejects it. No verdict means not accepted, and it may be submitted again.
+- **`finalize(G)`:** needs an accepted claim, W_f ledgers since its acceptance, and no undecided, unexpired claim for a different successor. It increments `migration_nonce`.
 
-**Successor policy:** either an `lb-account` address, or a list of `(family, scheme, public-key hash)` with thresholds. `successor_policy_hash` is the SHA-256 of its canonical XDR (`to_xdr`).
+**Accepted claims:**
+- The first one makes the entry `ProvisionalProven` and opens the conflict window W_f.
+- The same successor again changes nothing.
+- A different successor makes the entry `Disputed`, with no successor. Only someone holding the seed can cause this, so the seed has leaked.
+- After the conflict window, no new claim is taken, so claim spam cannot delay `finalize` for ever.
+
+**On Elliptic Broken:** new classical enrollments are refused. Existing entries are unchanged.
+
+**Successor policy:** either an `lb-account` address, or a list of `(family, scheme, public-key hash)` with thresholds. `successor_policy_hash` is the SHA-256 of its canonical XDR (`to_xdr`). A proven successor cannot be changed; point it at an `lb-account`, whose keys rotate under its own rules.
 
 **Why it matters for RWA:**
-- An attacker cannot send issuer-authorized assets to an account of their own that the issuer never authorized. Their main route is taking over the account itself, and the correction window blocks it.
+- An attacker cannot send issuer-authorized assets to an account of their own that the issuer never authorized. Their remaining routes are taking over the account's signers and hijacking its succession. The second needs a seed proof, which the attacker cannot make.
 - They could still move assets between issuer-authorized accounts that they have also broken. The issuer sees that on-chain and, if clawback is enabled, can reverse it.
 
-### 6.6 Recovery claims with PoKoS (must: proof CLI + optimistic verification)
+### 6.6 Recovery claims with PoKoS (must: proof CLI + committee-attested verification)
 **PoKoS** is the Ed25519 proof of knowledge of seed from `solana-program/ed25519-pokos-program`, crate `ed25519-pokos` (Apache-2.0; paper: IACR ePrint 2025/1368).
 - It is a Plonky3 STARK built only from hashes, so a quantum computer does not break it.
 - Its statement is `(commit_of_seed, public_key, context)`.
-- Its README reports: log blowup 10 (default) gives about 66 KB, about 5.6 GB peak memory and about 1.8 s; log blowup 9 gives about 69 KB, about 2.9 GB and about 1.5 s. Verification takes about 79 ms. Every setting reaches 100 bits of conjectured security.
+- Measured by gate 3 at its default log blowup 10: about 66 KB, 5.11 GiB peak memory, about 6 s to prove, about 0.1 s to verify. Proofs are randomised. Every setting reaches 100 bits of conjectured security.
 - Its on-chain program and staged verifier are still placeholders.
 - Pin an exact commit, and credit it in NOTICE.
 
@@ -297,17 +311,20 @@ One contract holds the successor state for each account. The builder may split i
 ‖ config_hash ‖ successor_policy_hash ‖ recovery_epoch (u32 BE) ‖ migration_nonce (u64 BE)
 ```
 - A proof made for one successor, account, network or epoch is useless for any other.
-- For multisig, each eligible signer gives one proof, all bound to the same successor policy.
+- The contract computes the context from its own state at submission; it never takes one from the claimant.
+- On testnet `signer_pubkey` is G and `config_hash` is 32 zero bytes (6.7). In the protocol track `config_hash` is the SHA-256 of the checkpoint signer configuration.
+- For multisig (protocol track), each eligible signer gives one proof, all bound to the same successor policy.
 
-**Verification routes** (gate 1d chose R3: the Wasm verifier needs 10.7 G CPU instructions against a 400 M limit, and 232-364 KB of Wasm against 128 KiB):
-- **R1, direct Soroban verification:** the Plonky3 verifier compiled to Wasm. The budget is 400 M instructions and the Wasm cap 128 KiB. A 79 ms native verification probably still exceeds that in metered Wasm, but measure it rather than assume (2-hour time box).
-- **R2, staged on-chain verification** across several transactions. Stretch.
-- **R3, optimistic verification (must):**
-  1. `submit_claim` carries the proof bytes as an argument. A 66-69 KB proof fits the 132.1 KB transaction limit, so anyone can fetch it by transaction hash. The contract stores the proof's SHA-256 and the statement.
-  2. The claim is accepted after W ledgers unless challenged. Anyone can verify it natively in about 79 ms with `lifeboat verify`, and the keeper re-verifies every claim automatically.
-  3. `challenge(claim_id)` is resolved by a verifier committee: k-of-n ML-DSA-65 signatures over `(claim_id, proof_hash, verdict)`, checked with the CAP-87 host function.
-  4. In the hackathon the drill runs the committee keys, and this is labelled as a trust assumption. In production they would be independent parties, or the committee is replaced by R2.
-  5. The correction window W of 6.5 is the same window.
+**Verification routes** (gate 1d: the Wasm verifier needs 10.7 G CPU instructions against a 400 M limit, and 232-364 KB of Wasm against 128 KiB):
+- **R1, direct Soroban verification:** rejected on those numbers.
+- **R2, staged on-chain verification:** not planned; it would take about 27 transactions of compute.
+- **R3, committee-attested verification (must):**
+  1. `submit_claim` carries the proof bytes as an argument (a 66 KB proof fits the 132.1 KB transaction limit). The contract stores the proof's SHA-256 and the statement hash.
+  2. Each committee member verifies the proof natively against that statement and signs, with ML-DSA-65:
+     `SHA-256("LIFEBOAT/VERDICT/v1" ‖ network_id ‖ contract_id ‖ claim_id ‖ statement_hash ‖ proof_hash ‖ verdict ‖ expiry_ledger)`
+  3. `attest` needs k-of-n distinct members' signatures (drill: 2-of-3), checked with the CAP-87 host function.
+  4. **Trust assumption:** the committee can accept a false claim or withhold a true one, so both correctness and liveness of recovery rest on it. The drill runs fresh committee keys each run, labelled. In production they would be independent parties, or be replaced by on-chain verification.
+  5. Anyone can check any claim with `lifeboat verify`. The proof bytes come from the submit transaction; RPC keeps history for about a week, so the keeper saves every proof it sees, and the evidence run commits them.
 - **R4, native:** always used in the reference implementation (6.12).
 
 **Prover UX:**
@@ -315,17 +332,17 @@ One contract holds the successor state for each account. The builder may split i
 - It runs as a short-lived native process, never in a browser, because PoKoS does not wipe its working memory.
 - The crate fixes log blowup 10 (its settings are private): proving peaks at 5.1 GiB, so the README states that the drill needs about 8 GB of RAM. Never go below 100 bits of conjectured security.
 
-**Commit-reveal fallback (should):**
-1. **Commit:** post `SHA-256(seed ‖ successor_policy_hash ‖ salt)`.
-2. **Wait** D ledgers.
-3. **Reveal:** the contract re-derives the public key from the seed (SHA-512 plus one Ed25519 scalar multiplication in Wasm; gate 1 measures it).
-
-- The earliest valid commitment wins.
-- The contract **refuses any reveal while Elliptic is Healthy**, because revealing a seed before retirement hands over the key.
-- Excluded, and stated in the README: keys stored only as the expanded signing number, and seeds reused on other Ed25519 chains.
+**Commit-reveal fallback (should): in `lb-protocol-ref` only.** Revealing a seed is safe only once Ed25519 is retired. "Broken" is not retired, and testnet never retires it, so no contract accepts a reveal.
+1. **Commit:** `SHA-256(seed ‖ successor_policy_hash ‖ salt)`.
+2. **Reveal** later: the public key is re-derived from the seed. The earliest valid commitment wins.
+3. Excluded, and stated in the README: keys stored only as the expanded signing number, and seeds reused on other Ed25519 chains.
 
 ### 6.7 Eligibility rules (in full in the reference implementation; contracts anchor to the master key)
-Recovery authority comes from the account's signer configuration at a trusted **checkpoint** ledger. In the protocol, that is the ledger where Ed25519 is retired, or an earlier ledger the community chooses. The high threshold applies.
+Recovery authority comes from the account's signer configuration at a trusted **checkpoint** ledger. The high threshold applies.
+
+In the protocol, that is the ledger where Ed25519 is retired, or an earlier ledger the community chooses.
+
+The checkpoint decides **who** may recover. The recovery applies to the **current** ledger state: it restores no balance that has already left.
 
 | Configuration at checkpoint | Treatment |
 |---|---|
@@ -346,15 +363,15 @@ Recovery authority comes from the account's signer configuration at a trusted **
 **On testnet (contracts):**
 - Eligibility is anchored to G's own master key: a claim must be a PoKoS proof whose public key is G's account ID.
 - Contracts never trust a signer snapshot. Soroban cannot read classic signer lists, and the snapshot recorded at enrollment can be written by an attacker.
-- Multisig, rotated keys and master weight 0 are handled only in the protocol track, where the checkpoint is trusted ledger state. The README states this limitation.
-- Accounts that never enrolled are recovered only in the protocol track.
+- Multisig and rotated keys are handled only in the protocol track, where the checkpoint is trusted ledger state. The README states these limitations.
+- Accounts that never enrolled and never claim on testnet are recovered only in the protocol track.
 
 ### 6.8 `lb-relay`: bound fee reimbursement (should)
 - **The relayer.** It is the transaction source for `lb-account` invocations, or fee-bumps them.
   - OpenZeppelin Relayer already sponsors fees through its Channels service. Use it if it can submit these invocations, and add only the reimbursement contract.
-- **Reimbursement.** The account repays through an authorized invocation `reimburse(relayer, max_fee, purpose_hash, expiry_ledger, nonce)`.
-  - Soroban authorization entries already bind the arguments, nonce and expiry.
-  - The contract also caps the amount and consumes the nonce.
+- **Reimbursement is paid only together with the call it pays for.** `relay(relayer, target_call, fee, max_fee, expiry_ledger, nonce)` invokes the target and pays `fee ≤ max_fee` atomically, under one authorization tree, so a relayer cannot collect without relaying.
+  - Soroban authorization entries already bind the arguments, nonce and expiry. The contract also caps the amount and consumes the nonce.
+  - A reimbursement bundled with a class E call counts as class E.
 - **Documented limitation:** the relayer still signs the transaction envelope with Ed25519 until the protocol changes, and consensus is SDF's work.
 
 ### 6.9 Evacuation planner (should)
@@ -383,7 +400,7 @@ Recovery authority comes from the account's signer configuration at a trusted **
   - `drill`
   - `account create|add-signer|pay|rotate|evacuate`
   - `lifeboat arm|refresh|status|trigger`
-  - `enroll|claim|contest|finalize`
+  - `enroll|claim|attest|finalize`
   - `prove|verify`
   - `keeper run`
   - `plan <G...>` (should)
@@ -395,9 +412,9 @@ Recovery authority comes from the account's signer configuration at a trusted **
 - **Deployment model.** A tripped registry can never be reset, so every drill run needs its own instances.
   - Contract code is uploaded to testnet once, and its Wasm hashes are recorded in the repository.
   - Uploaded code is content-addressed, so each drill run deploys fresh instances from those hashes (drill registry, succession, policy, and verifiers as needed), cheaply and without a build.
-  - The release Wasm is committed under `contracts/dist/` with its SHA-256 hashes. CI rebuilds it with the pinned toolchain and checks that the hashes match. `lifeboat deploy` re-uploads it if the code has expired or testnet was reset.
-  - At deploy time, extend the TTL of the uploaded code and of the production registry to the 6-month maximum. Per-run instances may expire.
-  - The README lists the Wasm hashes, the production registry ID, and one recorded evidence run with its instance IDs and transaction hashes. Each judge's run prints its own.
+  - The release Wasm is committed under `contracts/dist/` with its SHA-256 hashes. It is built in one place (Linux CI with the pinned toolchain, `--locked` and `--remap-path-prefix`, or Stellar's build-verification workflow); other machines compare against it and do not expect their own builds to be byte-equal. `lifeboat deploy` re-uploads it if the code has expired or testnet was reset.
+  - At deploy time, extend the TTL of the uploaded code and of the production registry to the 6-month maximum. Per-run instances may expire, except the evidence run's: extend those too.
+  - The README lists the Wasm hashes, the production registry ID, and one recorded evidence run with its instance IDs and transaction hashes. Its envelopes, results and proofs are committed under `out/`. Each judge's run prints its own, and that run is the primary proof.
 - **Judges' path.** Judges clone, build and run. Running the drill needs only Rust: `lb-cli` talks to RPC and Horizon itself, so the judge's machine needs no Stellar CLI and no Wasm target. Provide three routes:
   1. One command: `cargo run --release -p lb-cli -- drill --network testnet`.
   2. Prebuilt binaries for Windows, Linux and macOS, built by CI and attached to a GitHub release (needs Kevin's yes).
@@ -415,7 +432,8 @@ Recovery authority comes from the account's signer configuration at a trusted **
   - **Security considerations and open questions:** silent changes before the checkpoint, hashX, and disputes across several checkpoints.
   - **Implementation notes:** where the change would land in stellar-core, from the unbuilt plan in 6.13.
 - **`crates/lb-protocol-ref`:** a pure state transition over `stellar-xdr` crate types:
-  - `retire_ed25519(snapshot)`, then `apply_recovery(snapshot, claim) -> Result<LedgerDelta>`.
+  - `retire_ed25519(state)`, then `apply_recovery(state, checkpoint, claim) -> Result<LedgerDelta>`. The checkpoint decides who may recover (6.7); the delta applies to the current state and removes every signer that is not the successor.
+  - The commit-reveal fallback (6.6) lives here.
   - Delegated signers are modelled as a local extension type that mirrors the CAP-72 draft.
   - It verifies PoKoS natively and checks the ledger invariants.
   - **Tests:** property tests over generated signer configurations, plus fixtures fetched read-only from real testnet account entries (RPC `getLedgerEntries`).
@@ -431,37 +449,46 @@ Recovery authority comes from the account's signer configuration at a trusted **
   - a native recovery path that uses the `lb-protocol-ref` logic and the PoKoS verifier through core's Rust bridge.
 
 ## 7. The Q-Day drill (demo script)
-`lifeboat drill --network testnet` creates fresh accounts (friendbot) and deploys fresh drill contract instances on every run (6.11). It writes `out/drill-<timestamp>.json` and `docs/testnet-evidence.md`. The output holds public keys and hashes only, never secrets.
+`lifeboat drill --network testnet` creates fresh accounts (friendbot) and deploys fresh drill contract instances on every run (6.11). It writes `out/drill-<timestamp>.json` and `docs/testnet-evidence.md`. The output holds public keys, hashes and proofs only, never secrets.
 
-**Setup.** A drill issuer creates two test assets:
+**Setup.** The run deploys its instances first, because lifeboats are bound to the run's registry. A drill issuer creates two test assets:
 - `LUSD`, a plain asset;
 - `LFUND`, with `AUTH_REQUIRED` and `AUTH_REVOCABLE`, standing in for a regulated tokenized fund.
 
-It then creates four accounts:
+It then creates these accounts:
 - **A Ordinary:** a classic account, Ed25519 only, holding 1,000 LUSD.
-- **B Protected:** an `lb-account` with all families, holding 1,000 LUSD.
-- **C Protected classic:** a G-account holding an issuer-authorized trustline with 1,000 LFUND, with its lifeboat armed (6.4) and enrolled (6.5).
+- **B Protected:** an `lb-account` with all families, holding 1,000 LUSD; its evacuation destination is a second `lb-account`.
+- **C Protected classic:** a G-account holding an issuer-authorized trustline with 1,000 LFUND, with its lifeboat armed (6.4) and a classical enrollment (6.5).
+- **C2 Struck first:** like C, holding 100 LUSD.
 - **D Dormant:** a classic account, never enrolled, holding 1,000 LUSD.
+- **E Enrolled, no lifeboat:** an issuer-authorized trustline with 1,000 LFUND and a classical enrollment.
 
-**Act I, Before.** Balances, policies, the armed lifeboat and the canary bounty, plus a snapshot of every account entry (the checkpoint). `[TESTNET]`
+**The attacker's policy** (printed in the output): take what can be moved, stay silent as long as possible, never claim the canary.
 
-**Act II, Q-Day.** The attacker process receives only the signing numbers of A, B's elliptic key, C and D, never the seeds. This simulates Shor's output. `[SIMULATED CAPABILITY, REAL TRANSACTIONS]`
-1. Earlier, while still silent, the attacker used C's signing number to re-enroll C with the attacker's own successor. `[TESTNET]`
-2. The attacker drains A and D. On today's network a dormant account is as exposed as an ordinary one; Act III shows the fix. `[TESTNET]`
-3. The attacker claims the drill canary, which marks the elliptic family as broken. `[TESTNET, DRILL KEY]`
-4. The keeper submits C's freeze with no signature. C keeps its address and its LFUND trustline. `[TESTNET]`
-5. The attacker tries B with elliptic signatures and is rejected, both before and after the alarm. `[TESTNET]`
-6. The attacker tries to move C's LFUND and is rejected. `[TESTNET]`
-7. The attacker submits a recovery claim with a forged proof. The keeper verifies it natively and challenges it, and the committee rejects it. `[TESTNET + COMMITTEE]`
+**Act I, Before.** `[TESTNET]`
+1. Balances, policies, the armed lifeboats, the canary bounty, and a snapshot of every account entry (the checkpoint).
+2. A stranger submits C's lifeboat while nothing is broken. It is refused.
+
+**Act II, Q-Day.** The attacker process receives only the signing numbers of A, B's elliptic key, C, C2, D and E, never the seeds. This simulates Shor's output. `[SIMULATED CAPABILITY, REAL TRANSACTIONS]`
+1. Still silent, the attacker re-enrolls E with its own successor, and removes the pre-auth signer from C2. `[TESTNET]`
+2. The attacker drains A and D. On today's network a dormant account is as exposed as an ordinary one; Act III shows what recovery can and cannot do. `[TESTNET]`
+3. The attacker tries B with elliptic signatures and is rejected. `[TESTNET]`
+4. A white-hat, a separate actor given the drill canary's signing capability, claims the bounty. Elliptic is Broken and the trigger signature is public. `[TESTNET, DRILL KEY]`
+5. The keeper attaches that signature to each lifeboat. C freezes, keeping its address and its LFUND trustline. C2's lifeboat is refused because the attacker removed its signer first, and the attacker then drains C2. `[TESTNET]` `[LIMITATION]`
+6. The attacker tries B and C again and is rejected. `[TESTNET]`
+7. The attacker submits a recovery claim for C with a forged proof. The committee verifies it natively and attests it invalid. `[TESTNET + COMMITTEE]`
 
 **Act III, The Lifeboat.**
-1. C's owner contests the attacker's enrollment with a real PoKoS proof bound to the owner's successor, and wins. `[TESTNET]`
-2. B's owner rotates out the elliptic signer and keeps using B. If gate 1 cut the hash family, B has two families and this step shows evacuation instead. `[TESTNET]`
-3. `protocol-sim` loads the Act I snapshots of C and D (the checkpoint) and retires Ed25519 there. It shows that the attacker's Ed25519 authorization now fails, then applies the owners' PoKoS recovery claims: same address, trustlines untouched, a delegated post-quantum signer installed. The attacker has no seed and cannot produce a claim. `[REFERENCE IMPLEMENTATION]`
+1. E's owner submits a real PoKoS proof bound to the owner's successor. The committee attests it, it overrides the attacker's enrollment, and `finalize` follows. `[TESTNET + COMMITTEE]`
+2. C's owner does the same for the frozen account, with another account paying the fees. `[TESTNET + COMMITTEE]`
+3. B's owner rotates out the elliptic signer and keeps using B. If gate 1 cut the hash family, B has two families and this step shows evacuation instead. `[TESTNET]`
+4. `protocol-sim` retires Ed25519 and shows that the attacker's Ed25519 authorization now fails, then applies the owners' recovery claims: same address, trustlines untouched, a delegated post-quantum signer installed. The attacker has no seed and cannot produce a claim. It runs twice, taking authority from the Act I checkpoint both times. `[REFERENCE IMPLEMENTATION]`
+   - `[ACTUAL POST-ATTACK]` on the real end state, using the proof bytes of steps 1 and 2: C and E keep their LFUND; D gets its address back with a balance of 0. What was stolen stays stolen.
+   - `[COUNTERFACTUAL: RETIREMENT BEFORE ATTACK]` on the Act I state: D still holds its 1,000 LUSD.
 
-**Closing line:** "Same address. Same assets. New cryptography."
+**Closing line:** "Same address. New cryptography. What was protected is still there."
 
-Every on-chain step prints its transaction hash. Every simulated element carries its label in the CLI output, the JSON, the web viewer and the README.
+Every on-chain step prints its transaction hash. A step the network refuses before it reaches a ledger is printed with its result code and marked "rejected at submission". Every simulated element carries its label in the CLI output, the JSON, the web viewer and the README.
 
 ## 8. Verification
 - **Contracts:** soroban-sdk test utilities.
@@ -474,7 +501,10 @@ Every on-chain step prints its transaction hash. Every simulated element carries
   - PoKoS proofs generated by the pinned crate.
 - **Adversarial cases:**
   - claim replay across contexts, a wrong epoch or nonce, the wrong network;
-  - front-running a commit-reveal, and a reveal while Healthy;
+  - an attestation replayed across instances, a claim nobody attests, and two accepted claims for different successors;
+  - a lifeboat submitted without the trigger, and a lifeboat envelope that does not match the template;
+  - operation contexts the policy does not know;
+  - front-running a commit-reveal (in `lb-protocol-ref`);
   - an attempt to un-break a family;
   - relayer over-claiming, and stale freeze transactions;
   - a multisig threshold bypass, and master weight 0;
@@ -511,18 +541,17 @@ lifeboat/
   - `lb-account` with degraded modes.
   - `lb-status` with the Ed25519 canary and the drill instance.
   - The pre-auth freeze lifeboat, and `lb-succession` with correction.
-  - PoKoS `prove`/`verify`, and R3 optimistic verification with the committee.
+  - PoKoS `prove`/`verify`, and R3 committee-attested verification.
   - The drill (all three acts) and the web drill viewer.
   - `lb-protocol-ref` and the CAP draft.
   - README, AGENTS.md and testnet evidence.
 - **Should:**
-  - The commit-reveal fallback and `lb-relay`.
+  - The commit-reveal fallback (in `lb-protocol-ref`) and `lb-relay`.
   - The evacuation planner, and the readiness explorer (per address first).
   - The hash-based family, if gate 1 makes it borderline.
   - The hosted live link and release binaries.
 - **Stretch:**
-  - R2 staged on-chain verification. It gets spare time first: it removes the committee trust assumption, and judges can see it on testnet. Start it only if gate 1d shows the verifier nearly fits.
-  - The lattice and hash canaries.
+  - The lattice and hash canaries (spare time goes here first).
   - Blend positions in the planner, and agent/MCP tools.
 - **Rule:** nothing from a lower tier starts while a must item is red.
 
@@ -533,7 +562,7 @@ lifeboat/
 **Build order: a thin end-to-end drill first, then depth.** By the end of 21 Dec, the drill runs all three acts with minimal versions:
 - `lb-status`: the drill instance only (Ed25519 canary, Healthy to Broken).
 - The freeze lifeboat for C.
-- `lb-succession`: `enroll`, `contest` with a PoKoS claim, and `finalize`, plus R3 with the committee.
+- `lb-succession`: `enroll`, `submit_claim`, `attest` and `finalize`, with the committee.
 - `lb-account`: two families (elliptic and lattice), classes S and E only, no delays.
 - `protocol-sim`: the single-master-key case.
 - The web viewer: reads the JSON and links the hashes.
@@ -577,7 +606,7 @@ Plan the days around Kevin's working hours, which are in his memory.
 - How the family policy composes with OpenZeppelin's spending-limit policy.
 - The client libraries for ML-DSA, SLH-DSA and Ed25519, chosen to match the host semantics (6.1).
 - The web framework and the CLI command names.
-- Demo constants (L, D_R, W, D, bounty size), chosen so the drill runs in a few minutes.
+- Demo constants (L, D_R, W_c, W_f, bounty size), chosen so the drill runs in a few minutes.
 - How the committee keys are generated and stored for the drill. Never commit secrets.
 
 **Already settled by Claude after the builder check (16 Dec; Kevin may override):**
@@ -589,9 +618,9 @@ Plan the days around Kevin's working hours, which are in his memory.
 - **Source verification as a should:** publish the contracts through Stellar's contract build-verification flow (SEP-55 with the stellar-expert build workflow; check), so stellar.expert shows them as source-verified.
 
 ## 13. Open questions only Kevin can answer (most important first)
-1. **Installs:** the MSVC C++ build tools (admin rights), Rust and the Stellar CLI, all on D:. Every Rust deliverable is blocked without them.
+1. **Installs:** answered on 16 Dec (portable toolchain in one folder on D:, no MSVC build tools).
 2. **Teammates:** solo is assumed. Does anyone else build with Kevin? That changes how the three tracks are staffed.
-3. **GitHub:** which account or organisation hosts the repository, and its name? Create it now as private, and push daily?
+3. **GitHub:** the private repository exists. Pushing daily still needs Kevin's yes.
 4. **Licence:** Apache-2.0 is proposed.
 5. **Network statistics:** a Google Cloud project for the BigQuery data, or a labelled sample?
 6. **Video:** who records the optional demo video?
