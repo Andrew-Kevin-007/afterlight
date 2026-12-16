@@ -1,0 +1,4 @@
+# MinGW's linker tries to export every symbol of a soroban-sdk test build and fails with
+# "export ordinal too large". Only the windows-gnu host is affected; Wasm builds ignore this.
+[target.x86_64-pc-windows-gnu]
+rustflags = ["-Clink-arg=-Wl,--exclude-all-symbols"]
