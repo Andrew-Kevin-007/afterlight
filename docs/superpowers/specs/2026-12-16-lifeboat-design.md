@@ -106,11 +106,7 @@ Lifeboat is a working answer to the open parts:
   - CAP-72 (contract signers for G-accounts) is a draft and not live.
   - CAP-28 (Protocol 13) removes a pre-auth signer even when its transaction fails.
   - The classic transaction `Signature` type is at most 64 bytes, so ML-DSA signatures (2,420 / 3,309 / 4,627 bytes) cannot be classic signatures today.
-- **Still unverified; the day-1 gates measure them.**
-  - The real cost of each verification inside those limits (6.1, 6.6).
-  - How pre-auth signers behave when an operation's source differs from the transaction's source, and inside a fee-bump.
-  - The exact verification semantics of the CAP-87 host functions (pure ML-DSA, context string).
-  - Whether an OpenZeppelin policy can see which signers authenticated (6.2).
+- **Measured by the day-1 gates** (16 Dec; numbers and hashes in `docs/gates/results.md`): verification costs, pre-auth signer behaviour, the CAP-87 semantics and OpenZeppelin policy visibility.
 
 ## 4. Approaches considered and the decision
 
@@ -164,9 +160,7 @@ Ideas dropped for this event: an on-chain "authorized participant" vault for tok
 |---|---|---|
 | Elliptic | Ed25519, P-256 (passkeys) | Host functions (Ed25519 verify, secp256r1 verify). Shor breaks the whole family at once. |
 | Lattice | ML-DSA-44/65/87 (default ML-DSA-65) | CAP-87 host functions. Read CAP-87's message and context semantics **before** choosing the client signing library: it must produce FIPS 204 final signatures that the host accepts. |
-| Hash-based | SLH-DSA-SHA2-128s (stateless) or LMS (stateful, SHA-256) | Wasm, using the SHA-256 host function where possible. Gate 1 decides which fits the budget; prefer SLH-DSA if it fits. |
-
-**LMS rule (if LMS is chosen).** The contract stores the used leaf indices per key and rejects any signature at a used index. Reusing an index can then only fail a transaction; it never opens a window for an accepted forgery. The client also keeps the index state, written to disk before signing.
+| Hash-based | SLH-DSA-SHA2-128s (stateless; chosen by gate 1: 121-136 M CPU) | Wasm. |
 
 ### 6.2 `lb-account`: the family-policy account (must)
 **Preferred shape: a plug-in for OpenZeppelin smart accounts** (`stellar-accounts` v0.8.x). Their framework splits authorization into three parts:
@@ -183,7 +177,13 @@ Lifeboat ships:
 
 Then any wallet built on Smart Account Kit can adopt Lifeboat without migrating. That is the market-fit story.
 
-**Fallback:** a minimal custom account (`__check_auth`) with the same rules, used if gate 1 shows that an OpenZeppelin policy cannot see which signers authenticated, or cannot read `lb-status` cheaply.
+**Settled by gate 1f** (spike: `spikes/gate1-costs/oz-policy/`):
+- A policy sees which signers authenticated and can read `lb-status`; this shape is used.
+- `stellar-accounts` is pinned to main revision `a3725b841f2209cb686e7597258b71e852c928f1`. The v0.8.0 tag pins soroban-sdk 28, which has no ML-DSA host functions.
+- External signer keys are capped at 256 bytes. An ML-DSA signer stores SHA-256(public key); the public key travels with the signature and the verifier checks the hash.
+- The caller chooses the context rule, so every rule on the account carries the family policy.
+
+**Fallback (not needed after gate 1f):** a minimal custom account (`__check_auth`) with the same rules.
 
 **Signers.** Every signer has a family and a scheme. ML-DSA public keys are 1,312 / 1,952 / 2,592 bytes; they fit in one 64 KiB entry. Mind the storage rent.
 
@@ -221,6 +221,8 @@ Then any wallet built on Smart Account Kit can adopt Lifeboat without migrating.
 
 ### 6.4 Pre-authorized freeze lifeboats for classic accounts (must; gate 2 confirms the mechanics)
 Stellar already has a hash-based signer: the **pre-authorized transaction** signer. A specific transaction's hash is a signer, so that exact transaction needs no signature.
+
+> **Open before building this section (16 Dec).** Gate 2 confirmed the mechanics, and also showed that F as described here can be submitted by anyone at any time, locking the account while nothing is broken (`docs/gates/results.md`, row 2+0). A fix was measured (rows 2+a to 2+e); it awaits Kevin's approval.
 
 **Arming.** Done by the owner while Ed25519 is safe, signed with the account's current key:
 1. **Create T.** Transaction 1 creates a trigger account T, funded with its minimum balance plus a fee reserve. Then read T's sequence number s.
@@ -297,7 +299,7 @@ One contract holds the successor state for each account. The builder may split i
 - A proof made for one successor, account, network or epoch is useless for any other.
 - For multisig, each eligible signer gives one proof, all bound to the same successor policy.
 
-**Verification routes** (gate 1 decides between them; the must tier ships R3):
+**Verification routes** (gate 1d chose R3: the Wasm verifier needs 10.7 G CPU instructions against a 400 M limit, and 232-364 KB of Wasm against 128 KiB):
 - **R1, direct Soroban verification:** the Plonky3 verifier compiled to Wasm. The budget is 400 M instructions and the Wasm cap 128 KiB. A 79 ms native verification probably still exceeds that in metered Wasm, but measure it rather than assume (2-hour time box).
 - **R2, staged on-chain verification** across several transactions. Stretch.
 - **R3, optimistic verification (must):**
@@ -311,7 +313,7 @@ One contract holds the successor state for each account. The builder may split i
 **Prover UX:**
 - `lifeboat prove` reads the seed from an interactive prompt or stdin. It never logs the seed and never sends it anywhere.
 - It runs as a short-lived native process, never in a browser, because PoKoS does not wipe its working memory.
-- The drill uses log blowup 9 (about 2.9 GB) if the crate lets callers choose, so a judge with an 8 GB machine can run it. Never go below 100 bits of conjectured security.
+- The crate fixes log blowup 10 (its settings are private): proving peaks at 5.1 GiB, so the README states that the drill needs about 8 GB of RAM. Never go below 100 bits of conjectured security.
 
 **Commit-reveal fallback (should):**
 1. **Commit:** post `SHA-256(seed ‖ successor_policy_hash ‖ salt)`.
@@ -473,7 +475,7 @@ Every on-chain step prints its transaction hash. Every simulated element carries
 - **Adversarial cases:**
   - claim replay across contexts, a wrong epoch or nonce, the wrong network;
   - front-running a commit-reveal, and a reveal while Healthy;
-  - an attempt to un-break a family, and LMS index reuse;
+  - an attempt to un-break a family;
   - relayer over-claiming, and stale freeze transactions;
   - a multisig threshold bypass, and master weight 0;
   - a classical enrollment after the break, and conflicting proven claims.
@@ -573,7 +575,7 @@ Plan the days around Kevin's working hours, which are in his memory.
 ## 12. What is left to the builder
 - Contract internals, storage layout and naming; whether `lb-succession` is split.
 - How the family policy composes with OpenZeppelin's spending-limit policy.
-- The client libraries for ML-DSA, SLH-DSA/LMS and Ed25519, chosen to match the host semantics (6.1).
+- The client libraries for ML-DSA, SLH-DSA and Ed25519, chosen to match the host semantics (6.1).
 - The web framework and the CLI command names.
 - Demo constants (L, D_R, W, D, bounty size), chosen so the drill runs in a few minutes.
 - How the committee keys are generated and stored for the drill. Never commit secrets.
