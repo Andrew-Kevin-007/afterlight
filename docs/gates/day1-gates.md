@@ -1,6 +1,6 @@
 # Day-1 gates
 
-**When:** 17 Dec 2026. Gate 4's verdict is due by the end of 18 Dec.
+**When:** 17 Dec 2026.
 **Why:** the design depends on numbers and behaviours nobody has measured yet. Measure them before writing the implementation plan, so the plan isn't built on guesses.
 
 **Rules:**
@@ -33,7 +33,7 @@ Ask Kevin in one line before installing anything, for example: "Install the MSVC
 4. **Testnet identity for the spikes:** `stellar keys generate spike --network testnet --fund` (check the flags in 30.0.1).
    - Find where the CLI stores keys. If it is inside the repository (`.stellar/`), it is gitignored already. Never commit it or print it.
 5. **Later, not needed for gates 1-3:** `cargo install cargo-llvm-cov cargo-mutants` (into `CARGO_HOME` on D:).
-6. **Not needed for gates 1-3:** Docker and WSL. Only gate 4 needs them.
+6. **Not needed:** Docker and WSL. Gate 4 was skipped.
 
 Close heavy applications before gate 3. On 16 Dec the machine had about 5 GB of 16 GB RAM free, and the default PoKoS setting peaks around 5.6 GB.
 
@@ -125,21 +125,11 @@ Close heavy applications before gate 3. On 16 Dec the machine had about 5 GB of 
 
 ---
 
-## Gate 4: experimental core (only if Kevin approves installing WSL; verdict by the end of 18 Dec)
+## Gate 4: skipped (decided 16 Dec)
 
-**Prerequisites** (each one a system change, so get Kevin's yes):
-- Install WSL with an Ubuntu distribution whose virtual disk lives on D:. Check whether this WSL version supports `wsl --install -d Ubuntu --location D:\WSL\Ubuntu`; otherwise use export and import. It needs admin rights and a reboot.
-- Cap WSL's memory in `%UserProfile%\.wslconfig` (for example 10 GB) so builds don't starve Windows.
+The experimental core fork (design 6.13) was dropped. WSL isn't installed, setup alone would cost one track about two days, and judges would have to pull a large custom image to confirm anything.
 
-**Steps:**
-1. **Search** read-only for an existing CAP-72 prototype: branches and pull requests in `stellar/stellar-core` and `stellar/rs-soroban-env` that mention CAP-72 or contract signers.
-2. **Clone and build.** Clone stellar-core with its submodules into the WSL filesystem, install the build dependencies from its `INSTALL.md`, and build. The first build can take 30-60 minutes.
-3. **Make a trivial protocol-gated change:** reject Ed25519 signatures after ledger N for accounts not on an exempt list, behind a test configuration flag. Run its unit test.
-4. **Run a local network.** Build a local quickstart image with the custom core (check stellar/quickstart's support for custom core builds), start it, and submit one transaction.
-
-**Kill rule:** if all four are not done by the end of 18 Dec, stop and record "gate 4 failed: <reason>". The protocol track stays the CAP draft plus the reference implementation.
-
-**Decides:** 6.13, go or killed.
+Keep only a 15-minute, read-only search for an existing CAP-72 prototype: branches and pull requests in `stellar/stellar-core` and `stellar/rs-soroban-env`. Cite what it finds in the CAP draft.
 
 ---
 
@@ -159,5 +149,5 @@ Close heavy applications before gate 3. On 16 Dec the machine had about 5 GB of 
 - lb-account shape: OpenZeppelin plug-in / custom account
 - Freeze mechanics (6.4): as designed / changed (how)
 - PoKoS settings: log blowup 9 / 10; pinned revision: ...
-- Gate 4: go / killed / skipped (why)
+- CAP-72 prototype search: what was searched, and what was found
 ```

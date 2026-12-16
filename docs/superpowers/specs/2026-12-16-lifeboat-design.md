@@ -117,8 +117,8 @@ Lifeboat is a working answer to the open parts:
 | Approach | What it is | Verdict |
 |---|---|---|
 | A. Contract wallet layer | A hybrid ML-DSA smart wallet | Rejected. Crowded (Manatee Wallet, EGEKEY, Perch, SDF's own ML-DSA wallet example), and it doesn't touch the open problem of existing accounts. |
-| B. Protocol fork first | A new `RecoverClassicAccount` operation in a forked stellar-core, demoed on a private network | Rejected as the core, for three reasons. Same-address post-quantum signers on classic accounts mean inventing Stage 2's format ourselves (the 64-byte signature cap). A new operation means patching XDR across core, RPC, Horizon and the SDKs. And judges cannot verify private-network hashes. Kept as a gated stretch built on CAP-72 (6.13). |
-| **C. Layered system (chosen)** | Everything today's protocol allows runs on public testnet. Protocol-level recovery comes as a CAP-style draft plus an executable Rust reference implementation. An experimental core is built only if gate 4 passes. | **Chosen.** Maximum verifiable work, and the protocol contribution stays real and runnable. |
+| B. Protocol fork first | A new `RecoverClassicAccount` operation in a forked stellar-core, demoed on a private network | Rejected as the core, for three reasons. Same-address post-quantum signers on classic accounts mean inventing Stage 2's format ourselves (the 64-byte signature cap). A new operation means patching XDR across core, RPC, Horizon and the SDKs. And judges cannot verify private-network hashes. A stretch built on CAP-72 was also considered, then skipped (6.13). |
+| **C. Layered system (chosen)** | Everything today's protocol allows runs on public testnet. Protocol-level recovery comes as a CAP-style draft plus an executable Rust reference implementation. An experimental core was considered and skipped (6.13). | **Chosen.** Maximum verifiable work, and the protocol contribution stays real and runnable. |
 
 Ideas dropped for this event: an on-chain "authorized participant" vault for tokenized funds (the backup idea), a stablecoin clearing house, an agent clearing house, and several consumer and gamified ideas. Kevin chose technical depth over comedy for this event.
 
@@ -153,8 +153,8 @@ Ideas dropped for this event: an on-chain "authorized participant" vault for tok
   docs/protocol/cap-draft-classic-recovery.md + crates/lb-protocol-ref:
   recovery state transition over real account snapshots (stellar-xdr types), native PoKoS verification
 
-                         STRETCH, GATED (6.13)
-  experimental stellar-core in a local quickstart image: Ed25519 retirement + CAP-72 + native recovery
+                         SKIPPED (6.13)
+  experimental stellar-core fork: not built; its plan becomes the CAP draft's implementation notes
 ```
 
 ## 6. Components
@@ -306,7 +306,7 @@ One contract holds the successor state for each account. The builder may split i
   3. `challenge(claim_id)` is resolved by a verifier committee: k-of-n ML-DSA-65 signatures over `(claim_id, proof_hash, verdict)`, checked with the CAP-87 host function.
   4. In the hackathon the drill runs the committee keys, and this is labelled as a trust assumption. In production they would be independent parties, or the committee is replaced by R2.
   5. The correction window W of 6.5 is the same window.
-- **R4, native:** always used in the reference implementation (6.12) and the experimental core (6.13).
+- **R4, native:** always used in the reference implementation (6.12).
 
 **Prover UX:**
 - `lifeboat prove` reads the seed from an interactive prompt or stdin. It never logs the seed and never sends it anywhere.
@@ -411,6 +411,7 @@ Recovery authority comes from the account's signer configuration at a trusted **
   - **Mechanism:** PoKoS proofs with the 6.6 context binding, the checkpoint rules of 6.7, and a correction window.
   - **Specification:** an XDR sketch and the ledger invariants (at most 20 signers, `numSubEntries`, reserves, `signerSponsoringIDs` bookkeeping).
   - **Security considerations and open questions:** silent changes before the checkpoint, hashX, and disputes across several checkpoints.
+  - **Implementation notes:** where the change would land in stellar-core, from the unbuilt plan in 6.13.
 - **`crates/lb-protocol-ref`:** a pure state transition over `stellar-xdr` crate types:
   - `retire_ed25519(snapshot)`, then `apply_recovery(snapshot, claim) -> Result<LedgerDelta>`.
   - Delegated signers are modelled as a local extension type that mirrors the CAP-72 draft.
@@ -418,19 +419,14 @@ Recovery authority comes from the account's signer configuration at a trusted **
   - **Tests:** property tests over generated signer configurations, plus fixtures fetched read-only from real testnet account entries (RPC `getLedgerEntries`).
   - **`lifeboat protocol-sim`** runs it and prints each account entry before and after.
 
-### 6.13 Experimental core (stretch; gated by gate 4)
+### 6.13 Experimental core (skipped on 16 Dec)
+**Status: not built.** WSL isn't installed, setup alone would cost one track about two days, and judges would have to pull a large custom image to confirm anything. The CAP draft and the runnable reference implementation carry the protocol track. The plan below is kept as the draft's implementation notes and is not reopened during the hackathon.
+
 - **Fork stellar-core.** First look for an existing CAP-72 prototype: branches or pull requests by the CAP's author.
 - **Implement:**
   - Ed25519 retirement for non-exempt accounts after ledger N, with fee-paying relayers exempt;
   - CAP-72 delegated signers, if a prototype makes this tractable;
   - a native recovery path that uses the `lb-protocol-ref` logic and the PoKoS verifier through core's Rust bridge.
-- **Package** it as a local quickstart image published for judges.
-- **Prerequisites:**
-  - Kevin's yes to install WSL (admin rights and a reboot);
-  - an Ubuntu distribution stored on D:;
-  - about 20 GB of disk;
-  - Docker inside WSL, or Docker Desktop with its data on D:.
-- **Kill rule:** if a working build, a trivial protocol change and a running local network don't all exist by the end of 18 Dec, this stays a written proposal plus the reference implementation. Do not keep sinking time into it.
 
 ## 7. The Q-Day drill (demo script)
 `lifeboat drill --network testnet` creates fresh accounts (friendbot) and deploys fresh drill contract instances on every run (6.11). It writes `out/drill-<timestamp>.json` and `docs/testnet-evidence.md`. The output holds public keys and hashes only, never secrets.
@@ -459,7 +455,7 @@ It then creates four accounts:
 **Act III, The Lifeboat.**
 1. C's owner contests the attacker's enrollment with a real PoKoS proof bound to the owner's successor, and wins. `[TESTNET]`
 2. B's owner rotates out the elliptic signer and keeps using B. If gate 1 cut the hash family, B has two families and this step shows evacuation instead. `[TESTNET]`
-3. `protocol-sim` loads the Act I snapshots of C and D (the checkpoint) and retires Ed25519 there. It shows that the attacker's Ed25519 authorization now fails, then applies the owners' PoKoS recovery claims: same address, trustlines untouched, a delegated post-quantum signer installed. The attacker has no seed and cannot produce a claim. `[REFERENCE IMPLEMENTATION]` (or `[EXPERIMENTAL NETWORK]` if gate 4 passed)
+3. `protocol-sim` loads the Act I snapshots of C and D (the checkpoint) and retires Ed25519 there. It shows that the attacker's Ed25519 authorization now fails, then applies the owners' PoKoS recovery claims: same address, trustlines untouched, a delegated post-quantum signer installed. The attacker has no seed and cannot produce a claim. `[REFERENCE IMPLEMENTATION]`
 
 **Closing line:** "Same address. Same assets. New cryptography."
 
@@ -523,8 +519,8 @@ lifeboat/
   - The hash-based family, if gate 1 makes it borderline.
   - The hosted live link and release binaries.
 - **Stretch:**
-  - R2 staged verification, and the lattice and hash canaries.
-  - The experimental core (6.13).
+  - R2 staged on-chain verification. It gets spare time first: it removes the committee trust assumption, and judges can see it on testnet. Start it only if gate 1d shows the verifier nearly fits.
+  - The lattice and hash canaries.
   - Blend positions in the planner, and agent/MCP tools.
 - **Rule:** nothing from a lower tier starts while a must item is red.
 
@@ -558,13 +554,13 @@ Then deepen, in this order:
 
 ## 11. Schedule (three tracks, merged daily)
 - **Track 1, contracts and crypto:** `lb-account` (policy + verifiers), `lb-status`, `lb-succession`, the hash family.
-- **Track 2, proofs and protocol:** PoKoS integration, R3, `lb-protocol-ref`, the CAP draft, gate 4 if approved.
+- **Track 2, proofs and protocol:** PoKoS integration, R3, `lb-protocol-ref`, the CAP draft.
 - **Track 3, drill and product:** CLI, keeper, drill, web viewer, docs, evidence.
 
 | Date | Work |
 |---|---|
-| 17 Dec | Kevin's yes on installs, and on a private GitHub repository (push daily: the history proves hackathon-period work). Set up toolchains on D:. Run gates 1-3 (`docs/gates/day1-gates.md`); gate 4 only if Kevin approves installing WSL. Then `superpowers:writing-plans`. |
-| 18 Dec | Gate 4 verdict (kill rule). Pick the hash family and the PoKoS route. Start the must tier. |
+| 17 Dec | Kevin's yes on installs, and on a private GitHub repository (push daily: the history proves hackathon-period work). Set up toolchains on D:. Run gates 1-3 (`docs/gates/day1-gates.md`). Then `superpowers:writing-plans`. |
+| 18 Dec | Pick the hash family and the PoKoS route. Start the must tier. |
 | 19-22 Dec | Build the must tier: the thin end-to-end drill by the end of 21 Dec (section 10), then depth. Merge daily; code review per feature. |
 | 23 Dec | Drill green end to end on testnet (Acts I-II), and Act III via `protocol-sim`. If it isn't green, apply the cut order (section 10). |
 | 24-25 Dec | Should tier, only if the must tier is green. |
@@ -587,14 +583,15 @@ Plan the days around Kevin's working hours, which are in his memory.
 - **Testnet recovery anchored to G's master key.** Proven entries beat classical ones, and lifeboat records are append-only (6.5, 6.7).
 - **The build order, cut order and "five solid pieces"** (section 10).
 - **Solo, with agent tracks,** unless Kevin says he has teammates.
+- **Gate 4 skipped:** no experimental core (6.13). Kevin asked for the best option on 16 Dec, and this was the recommendation.
 - **Source verification as a should:** publish the contracts through Stellar's contract build-verification flow (SEP-55 with the stellar-expert build workflow; check), so stellar.expert shows them as source-verified.
 
 ## 13. Open questions only Kevin can answer (most important first)
 1. **Installs:** the MSVC C++ build tools (admin rights), Rust and the Stellar CLI, all on D:. Every Rust deliverable is blocked without them.
-2. **Gate 4:** install WSL (admin rights, a reboot, the distribution on D:) for the experimental core? Or keep the protocol track as the CAP draft plus the reference implementation?
-3. **Teammates:** solo is assumed. Does anyone else build with Kevin? That changes how the three tracks are staffed.
-4. **GitHub:** which account or organisation hosts the repository, and its name? Create it now as private, and push daily?
-5. **Licence:** Apache-2.0 is proposed.
-6. **Network statistics:** a Google Cloud project for the BigQuery data, or a labelled sample?
-7. **Video:** who records the optional demo video?
-8. **Later, on 26-27 Dec:** host the live drill viewer, and publish release binaries through CI?
+2. **Teammates:** solo is assumed. Does anyone else build with Kevin? That changes how the three tracks are staffed.
+3. **GitHub:** which account or organisation hosts the repository, and its name? Create it now as private, and push daily?
+4. **Licence:** Apache-2.0 is proposed.
+5. **Network statistics:** a Google Cloud project for the BigQuery data, or a labelled sample?
+6. **Video:** who records the optional demo video?
+7. **Later, on 26-27 Dec:** host the live drill viewer, and publish release binaries through CI?
+8. **Later, on 27-28 Dec:** post the CAP draft to Stellar's protocol discussions, so SDF and the community can respond to it?

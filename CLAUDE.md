@@ -6,7 +6,7 @@ Kevin's entry for **Stellar Hacks: Full Orbit** (DoraHacks 2507): post-quantum p
 
 ## Read first, in this order
 1. `docs/superpowers/specs/2026-12-16-lifeboat-design.md`: the approved design (what to build, scope tiers, the drill script, the schedule).
-2. `docs/gates/day1-gates.md`: setup and the four gates to run before planning.
+2. `docs/gates/day1-gates.md`: setup and the three gates to run before planning (gate 4 was skipped).
 3. `docs/research/facts-and-sources.md`: hackathon rules, versions, testnet limits, prior art, and every source.
 
 `docs/idea-brief.md` is history; it was superseded by the design.
@@ -20,9 +20,9 @@ Kevin's entry for **Stellar Hacks: Full Orbit** (DoraHacks 2507): post-quantum p
   - per-run contract deployment (6.11);
   - recovery anchored to the master key (6.5, 6.7);
   - the build and cut order (section 10).
+- Gate 4 (the experimental core fork) was skipped on 16 Dec; see design 6.13.
 - Kevin's open questions are in section 13 of the design, most important first:
   - the installs (they block every Rust deliverable);
-  - whether to install WSL for gate 4;
   - solo or teammates (solo is assumed);
   - which GitHub account and repository name (private now, public at submission).
 
@@ -33,7 +33,7 @@ Kevin's entry for **Stellar Hacks: Full Orbit** (DoraHacks 2507): post-quantum p
 
    Install nothing before his yes.
 2. Setup: step 0 of the gates file.
-3. Gates 1-3, plus gate 4 only if Kevin approved WSL.
+3. Gates 1-3.
    - Record the results in `docs/gates/results.md`.
    - Update the design sections each gate decided, then commit.
 4. Run `superpowers:writing-plans` on the updated design. The plan goes in `docs/superpowers/plans/`.
