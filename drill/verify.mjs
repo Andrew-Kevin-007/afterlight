@@ -21,6 +21,28 @@ export function verifyReport(r) {
     assert.equal(events.length,1);
     return events[0];
   };
+  const required = ['Create disposable accounts','Authorize trustlines and issue LFUND','Upload registry',
+    'Deploy registry','Enroll post-quantum successor','Install both gated freezes',
+    'Ordinary loss and early removal of second freeze','Publish verified trigger',
+    'Freeze protected account','Prove successor key control'];
+  if (r.status === 'complete') required.push('Record ML-DSA quorum receipt');
+  let previous = 0;
+  for (const step of required) {
+    const item = tx(step);
+    assert.equal(item.result, 'success');
+    assert.match(item.hash, /^[0-9a-f]{64}$/);
+    assert.ok(Number.isSafeInteger(item.ledger) && item.ledger >= previous);
+    previous = item.ledger;
+  }
+  assert.equal(new Set(required.map(s=>tx(s).hash)).size, required.length);
+  assert.equal(tx('Ordinary loss and early removal of second freeze').ledger,r.firstBreak);
+  assert.equal(tx('Substituted key refused').code,7);
+  assert.equal(tx('Replayed confirmation refused').code,4);
+  assert.equal(r.before.length,3);
+  assert.equal(new Set(r.before.map(a=>a.address)).size,3);
+  assert.equal(r.removed.account,hex(StrKey.decodeEd25519PublicKey(r.before[2].address)));
+  assert.equal(r.removed.registry,r.checkpoint.registry);
+  assert.equal(r.removed.canary,r.inspection.canary);
   const network = sha(r.network);
   const contract = StrKey.decodeContract(r.contract);
   const owner = Keypair.fromPublicKey(r.before[1].address);
@@ -35,7 +57,10 @@ export function verifyReport(r) {
   assert.equal(pin.account,hex(owner.rawPublicKey()));
   assert.equal(pin.registry,hex(contract));
   assert.equal(pin.checkpoint,hex(sha('AFTERLIGHT/CHECKPOINT/v1',network,uint(pin.ledger),raw(pin.entry))));
-  assert.ok(pin.ledger<=r.firstBreak);
+  assert.ok(Number.isSafeInteger(pin.ledger) && pin.ledger >= tx('Install both gated freezes').ledger && pin.ledger<=r.firstBreak);
+  assert.equal(pin.entry,r.inspection.protectedEntry);
+  assert.equal(r.after[1].weight,0);
+  assert.equal(r.before[1].authorized,true);
   assert.equal(r.inspection.registry,pin.registry);
   assert.equal(r.inspection.account,pin.account);
   assert.equal(r.inspection.canary,hex(StrKey.decodeEd25519PublicKey(r.canary)));

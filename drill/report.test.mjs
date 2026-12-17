@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { verifyReport } from './verify.mjs';
+import { render } from './render.mjs';
+
+const load = name => readFileSync(new URL('../out/example/' + name,import.meta.url),'utf8');
+const original = JSON.parse(load('report.json'));
+test('the published view matches the inspected report',()=>{
+  assert.equal(render(original).replaceAll('\r\n','\n'),load('index.html').replaceAll('\r\n','\n'));
+});
+test('evidence cannot inject markup into the offline view',()=>{
+  const report = structuredClone(original);
+  report.started='<script>XX';
+  assert.ok(!render(report).includes('<script>'));
+});
+for (const field of ['triggerSignature','enrollment','successorKey','confirmation','enrolledControl']) {
+  test('reject altered ' + field,()=>{
+    const copy=structuredClone(original);
+    copy[field]=(copy[field].startsWith('0')?'1':'0')+copy[field].slice(1);
+    assert.throws(()=>verifyReport(copy));
+  });
+}
+for (const [label,mutate] of Object.entries({
+  missing: r=>r.transactions.pop(),
+  replay: r=>r.transactions[1].hash=r.transactions[0].hash,
+  network: r=>r.network='other',
+  balance: r=>r.after[1].LFUND='0.0000000',
+  authorization: r=>r.after[1].authorized=false,
+  stale: r=>r.checkpoint.ledger=r.firstBreak+1,
+  trigger: r=>r.inspection.sequence='5',
+  threshold: r=>r.after[1].weight=1,
+  mislabel: r=>r.status='complete',
+  replacement: r=>r.removed=r.inspection,
+})) test('reject altered evidence / '+label,()=>{
+  const copy=structuredClone(original);
+  mutate(copy);
+  assert.throws(()=>verifyReport(copy));
+});

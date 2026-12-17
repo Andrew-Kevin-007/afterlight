@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { id, server, network, fund, entries, snapshot, build, client, vector, bytes, u32, scValToNative } from './chain.mjs';
 import { hex, raw, sha, uint, member, native } from './native.mjs';
 
+import { render } from './render.mjs';
 const run = randomUUID();
 const dir = new URL('../out/' + run + '/', import.meta.url);
 mkdirSync(dir, { recursive: true });
@@ -163,5 +164,9 @@ try {
   process.exitCode=1;
 } finally {
   writeFileSync(new URL('report.json',dir),JSON.stringify(report,null,2),{flag:'wx'});
+  if (report.status !== 'interrupted') {
+    writeFileSync(new URL('index.html',dir),render(report),{flag:'wx'});
+    console.log('Open out/' + run + '/index.html');
+  }
   console.log('Evidence saved to out/' + run + '/report.json');
 }

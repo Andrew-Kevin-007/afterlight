@@ -1,0 +1,67 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>Afterlight · Stellar recovery exercise</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111722;color:#fff9ef;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1160px;margin:auto;padding:0 4vw 64px}
+header,.switch,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{padding:24px 0;border-bottom:1px solid #35404e;font-size:21px;letter-spacing:-.04em}
+small,a,th,.label,footer{font:13px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.025em}
+small,.label,th,footer{color:#bbc6d5}a{color:#99e8d8;text-underline-offset:4px;overflow-wrap:anywhere}
+.sigil{display:inline-block;width:23px;height:23px;vertical-align:-4px;margin-right:10px;background:repeating-linear-gradient(0deg,#ffb573 0 3px,transparent 3px 5px);border-radius:50%}
+.hero{position:relative;isolation:isolate;padding:5vw 0 3vw;overflow:hidden}
+.sun{position:absolute;z-index:-1;width:40%;aspect-ratio:1;right:0;top:6%;border-radius:50%;background:repeating-linear-gradient(0deg,#111722 0 3px,transparent 3px 9px),linear-gradient(#ffd59f,#e6775b 48%,#111722 75%);mask-image:linear-gradient(80deg,transparent,black 55%)}
+h1{font-size:clamp(44px,6.6vw,82px);line-height:1.04;letter-spacing:-.063em;font-weight:540;margin:18px 0 22px}
+h2{font-size:24px;font-weight:520;letter-spacing:-.035em;margin:0}
+p{color:#cad2dd;max-width:63ch;margin:12px 0}.hero p{max-width:55%;font-size:17px}
+.label{color:#ffbd82;text-transform:uppercase;letter-spacing:.1em}
+.switch{margin:28px 0 18px}.tabs{background:#080f19;padding:5px;border-radius:10px;display:flex}
+input{position:absolute;opacity:0;width:1px;height:1px}
+label{cursor:pointer;color:#c5ced9;font-size:14px;font-weight:550;display:block;padding:8px 17px;border-radius:6px}
+#before:checked~.switch [for=before],#after:checked~.switch [for=after]{color:#151b25;background:#ffca99}
+#before:focus-visible~.switch [for=before],#after:focus-visible~.switch [for=after]{outline:3px solid #fff}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+article,details{border:1px solid #35404e;border-radius:14px;background:#192230;padding:22px}
+h3{font-size:19px;margin:26px 0 2px;letter-spacing:-.02em;font-weight:540}
+.amount{font-size:44px;letter-spacing:-.045em;line-height:1.35}
+.track{background:#35404e;height:5px;border-radius:5px;margin:18px 0}.track i{display:block;background:#8ce1ca;height:100%;border-radius:5px}
+#after:checked~.grid .case:not(.c1) i{width:0}
+#after:checked~.grid .c1{border-color:#67bfab;background:#132e32}
+#after:checked~.grid .c1 .amount{color:#9ff1d2}
+#before:checked~.grid .end,#after:checked~.grid .start{display:none}
+article p,details p{font-size:15px}
+.note{border-left:3px solid #ffbd82;margin:32px 0;padding:0 20px}
+.note p{max-width:86ch}
+details{margin:14px 0;padding:16px 20px}summary{cursor:pointer;font-weight:550}
+table{border-collapse:collapse;width:100%;text-align:left;margin-top:14px;font-size:14px}th,td{padding:12px 8px;border-top:1px solid #35404e}
+td:last-child{text-align:right}.scroll{overflow:auto}code{overflow-wrap:anywhere;color:#c6ddd6}
+footer{margin-top:32px}header small{font-size:12px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.hero p{max-width:100%}.hero{padding-top:35px}.sun{opacity:.36}.case{padding:16px}h3{margin-top:12px}.amount{font-size:34px}td,th{padding:10px 4px}td a{font-size:11px}header{gap:6px}}
+</style>
+</head>
+<body><main>
+<header><strong><span class="sigil"></span>Afterlight</strong><small>STELLAR TESTNET &nbsp; / &nbsp; @@date@@</small></header>
+<section class="hero"><div class="sun"></div><div class="label">[DRILL KEY] &nbsp; Recorded exercise</div>
+<h1>Three accounts.<br>One timely freeze.</h1>
+<p>Each account held 1,000 LFUND, a test asset with an issuer-approved trustline. Only the account frozen in time kept its tokens.</p>
+</section>
+<input type="radio" name="phase" id="before"><input type="radio" name="phase" id="after" checked>
+<div class="switch"><h2>Balances on testnet</h2><div class="tabs"><label for="before">Before</label><label for="after">After</label></div></div>
+<div class="grid">@@cards@@</div>
+<div class="note"><h2>The old key failed. The funds remain locked.</h2>
+<p>The registry verified control of an ML-DSA-65 key enrolled before the incident. That confirmation does not restore spending access on Stellar. A new protocol mechanism would be required.</p>
+<p>@@proof@@</p></div>
+<details open><summary>Transaction evidence</summary>
+<p>[SIMULATED CAPABILITY] Disposable keys signed the attacker’s transactions. No cryptography was broken. Only successful submissions link to ledger records.</p>
+<div class="scroll"><table><thead><tr><th>Action</th><th>Outcome</th><th>Transaction</th></tr></thead><tbody>@@rows@@</tbody></table></div></details>
+<details><summary>Trust assumptions and checkpoint</summary>
+<p>The drill operator controls the trigger, test issuer and committee keys. A silent attacker could change signers before the checkpoint. An unclaimed trigger provides no protection.</p>
+<p>Checkpoint ledger @@ledger@@ · Account snapshot digest<br><code>@@pin@@</code></p>
+<p>Registry @@contract@@ &nbsp; Issuer @@issuer@@</p>
+<p>The offline verifier checks the evidence bundle. Explorer links depend on testnet history and can expire after a reset.</p></details>
+<footer><span>AFTERLIGHT / TESTNET ONLY</span><a href="report.json">View evidence JSON ↗</a></footer>
+</main></body></html>

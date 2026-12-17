@@ -1,0 +1,67 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>Afterlight · Stellar recovery exercise</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111722;color:#fff9ef;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1160px;margin:auto;padding:0 4vw 64px}
+header,.switch,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{padding:24px 0;border-bottom:1px solid #35404e;font-size:21px;letter-spacing:-.04em}
+small,a,th,.label,footer{font:13px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.025em}
+small,.label,th,footer{color:#bbc6d5}a{color:#99e8d8;text-underline-offset:4px;overflow-wrap:anywhere}
+.sigil{display:inline-block;width:23px;height:23px;vertical-align:-4px;margin-right:10px;background:repeating-linear-gradient(0deg,#ffb573 0 3px,transparent 3px 5px);border-radius:50%}
+.hero{position:relative;isolation:isolate;padding:5vw 0 3vw;overflow:hidden}
+.sun{position:absolute;z-index:-1;width:40%;aspect-ratio:1;right:0;top:6%;border-radius:50%;background:repeating-linear-gradient(0deg,#111722 0 3px,transparent 3px 9px),linear-gradient(#ffd59f,#e6775b 48%,#111722 75%);mask-image:linear-gradient(80deg,transparent,black 55%)}
+h1{font-size:clamp(44px,6.6vw,82px);line-height:1.04;letter-spacing:-.063em;font-weight:540;margin:18px 0 22px}
+h2{font-size:24px;font-weight:520;letter-spacing:-.035em;margin:0}
+p{color:#cad2dd;max-width:63ch;margin:12px 0}.hero p{max-width:55%;font-size:17px}
+.label{color:#ffbd82;text-transform:uppercase;letter-spacing:.1em}
+.switch{margin:28px 0 18px}.tabs{background:#080f19;padding:5px;border-radius:10px;display:flex}
+input{position:absolute;opacity:0;width:1px;height:1px}
+label{cursor:pointer;color:#c5ced9;font-size:14px;font-weight:550;display:block;padding:8px 17px;border-radius:6px}
+#before:checked~.switch [for=before],#after:checked~.switch [for=after]{color:#151b25;background:#ffca99}
+#before:focus-visible~.switch [for=before],#after:focus-visible~.switch [for=after]{outline:3px solid #fff}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+article,details{border:1px solid #35404e;border-radius:14px;background:#192230;padding:22px}
+h3{font-size:19px;margin:26px 0 2px;letter-spacing:-.02em;font-weight:540}
+.amount{font-size:44px;letter-spacing:-.045em;line-height:1.35}
+.track{background:#35404e;height:5px;border-radius:5px;margin:18px 0}.track i{display:block;background:#8ce1ca;height:100%;border-radius:5px}
+#after:checked~.grid .case:not(.c1) i{width:0}
+#after:checked~.grid .c1{border-color:#67bfab;background:#132e32}
+#after:checked~.grid .c1 .amount{color:#9ff1d2}
+#before:checked~.grid .end,#after:checked~.grid .start{display:none}
+article p,details p{font-size:15px}
+.note{border-left:3px solid #ffbd82;margin:32px 0;padding:0 20px}
+.note p{max-width:86ch}
+details{margin:14px 0;padding:16px 20px}summary{cursor:pointer;font-weight:550}
+table{border-collapse:collapse;width:100%;text-align:left;margin-top:14px;font-size:14px}th,td{padding:12px 8px;border-top:1px solid #35404e}
+td:last-child{text-align:right}.scroll{overflow:auto}code{overflow-wrap:anywhere;color:#c6ddd6}
+footer{margin-top:32px}header small{font-size:12px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.hero p{max-width:100%}.hero{padding-top:35px}.sun{opacity:.36}.case{padding:16px}h3{margin-top:12px}.amount{font-size:34px}td,th{padding:10px 4px}td a{font-size:11px}header{gap:6px}}
+</style>
+</head>
+<body><main>
+<header><strong><span class="sigil"></span>Afterlight</strong><small>STELLAR TESTNET &nbsp; / &nbsp; 2026-12-17</small></header>
+<section class="hero"><div class="sun"></div><div class="label">[DRILL KEY] &nbsp; Recorded exercise</div>
+<h1>Three accounts.<br>One timely freeze.</h1>
+<p>Each account held 1,000 LFUND, a test asset with an issuer-approved trustline. Only the account frozen in time kept its tokens.</p>
+</section>
+<input type="radio" name="phase" id="before"><input type="radio" name="phase" id="after" checked>
+<div class="switch"><h2>Balances on testnet</h2><div class="tabs"><label for="before">Before</label><label for="after">After</label></div></div>
+<div class="grid"><article class="case c0"><small>01 / <a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/account/GCLK57C6HKJOGPUX4K5YNZVXX5LCCOH47UQDZ47KTE4SYPKS7ONZPRAU">GCLK57C6H…NZPRAU ↗</a></small><h3>Ordinary account</h3><div class="amount"><span class="start">1,000</span><span class="end">0</span> <small>LFUND</small></div><div class="track"><i></i></div><p class="start">No freeze authorization installed.</p><p class="end">The simulated attacker transferred all tokens back to the issuer.</p></article><article class="case c1"><small>02 / <a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/account/GDBQMPSHAWPBOFBWM2B2DQDKAG5VQLQBEONCEJQCRTRNS2PTIVEYXZXG">GDBQMPSHA…EYXZXG ↗</a></small><h3>Protected account</h3><div class="amount"><span class="start">1,000</span><span class="end">1,000</span> <small>LFUND</small></div><div class="track"><i></i></div><p class="start">Preauthorized freeze installed. The trigger has not fired.</p><p class="end">The freeze disabled spending. The issuer-authorized trustline survived.</p></article><article class="case c2"><small>03 / <a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/account/GDXERDVIKSFXAGBIQKKLFRYS3YWWHEKJ4E6B34U7TXCXK2R2KAW3Q6ZI">GDXERDVIK…W3Q6ZI ↗</a></small><h3>Attacker moved first</h3><div class="amount"><span class="start">1,000</span><span class="end">0</span> <small>LFUND</small></div><div class="track"><i></i></div><p class="start">Preauthorized freeze installed. The trigger has not fired.</p><p class="end">The attacker removed the freeze authorization before the trigger.</p></article></div>
+<div class="note"><h2>The old key failed. The funds remain locked.</h2>
+<p>The registry verified control of an ML-DSA-65 key enrolled before the incident. That confirmation does not restore spending access on Stellar. A new protocol mechanism would be required.</p>
+<p>[LIMITATION] The seed proof and committee path did not run. This exercise demonstrates pre-enrolled key control only.</p></div>
+<details open><summary>Transaction evidence</summary>
+<p>[SIMULATED CAPABILITY] Disposable keys signed the attacker’s transactions. No cryptography was broken. Only successful submissions link to ledger records.</p>
+<div class="scroll"><table><thead><tr><th>Action</th><th>Outcome</th><th>Transaction</th></tr></thead><tbody><tr><td>Create disposable accounts</td><td>success</td><td><a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/tx/3426f681601411134158999955d3787b5cecc54863a94d0cb4cf6da1759d6b04">3426f6816…9d6b04 ↗</a></td></tr><tr><td>Authorize trustlines and issue LFUND</td><td>success</td><td><a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/tx/b84eda8ad13190b09a73147ee20da071debc2f56965adffafe27bef5d972b57e">b84eda8ad…72b57e ↗</a></td></tr><tr><td>Upload registry</td><td>success</td><td><a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/tx/a35cdb99c00f104d326370af742b29ba3baaa8af0c09391ef62b1c5286d167a2">a35cdb99c…d167a2 ↗</a></td></tr><tr><td>Deploy registry</td><td>success</td><td><a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/tx/7c9f8894d6a9e35b2aaa34d4c3a1e9e4f74ec35b09b7b017e3e3d01c5f22b2e5">7c9f8894d…22b2e5 ↗</a></td></tr><tr><td>Enroll post-quantum successor</td><td>success</td><td><a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/tx/28c79d35bdf9028ba4712d81630b2eab10350216eb5227385b0baa2c42b6c751">28c79d35b…b6c751 ↗</a></td></tr><tr><td>Install both gated freezes</td><td>success</td><td><a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/tx/aac8a5f6d32737f09016100c4878af438a1322ed177890895d57ca221095c020">aac8a5f6d…95c020 ↗</a></td></tr><tr><td>Stranger without trigger</td><td>rejected at submission · tx_bad_auth</td><td>—</td></tr><tr><td>Ordinary loss and early removal of second freeze</td><td>success</td><td><a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/tx/ededd67ca6bbd75607ce11ca379370bc5c16ff9dd4295752eaf4282d1b9a8915">ededd67ca…9a8915 ↗</a></td></tr><tr><td>Publish verified trigger</td><td>success</td><td><a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/tx/afca27ee541c26d23a1172ac5fbaac488fa4c5521800ab047a867b7ec25ee2f5">afca27ee5…5ee2f5 ↗</a></td></tr><tr><td>Freeze protected account</td><td>success</td><td><a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/tx/4b16cae87e7f61e634fa124baeb33b38819f592206281eb9ea9cf58bfebbef3e">4b16cae87…bbef3e ↗</a></td></tr><tr><td>Old key attempts payment</td><td>rejected at submission · tx_bad_auth</td><td>—</td></tr><tr><td>Substituted key refused</td><td>refused in simulation · 7</td><td>—</td></tr><tr><td>Prove successor key control</td><td>success</td><td><a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/tx/3412d1396f05c59767cd7024ed2d6e130897bfc46e6559fb629a509afbbccb6d">3412d1396…bccb6d ↗</a></td></tr><tr><td>Replayed confirmation refused</td><td>refused in simulation · 4</td><td>—</td></tr></tbody></table></div></details>
+<details><summary>Trust assumptions and checkpoint</summary>
+<p>The drill operator controls the trigger, test issuer and committee keys. A silent attacker could change signers before the checkpoint. An unclaimed trigger provides no protection.</p>
+<p>Checkpoint ledger 6293716 · Account snapshot digest<br><code>6b01d884009b46e2d445cef54192e9f845e7139fc7eaaf1179317bb740895a59</code></p>
+<p>Registry <a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/contract/CCNU5E4CFUXR4LVGBLIG33XW4QORHGAZKIBMJPANIPXZG6G2S6IFCUPF">CCNU5E4CF…IFCUPF ↗</a> &nbsp; Issuer <a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/account/GCTE2XRN4L7BSPADOG5GOEDBUM5XFBBD5YJAJ7DET5FRRLGFVLBDI35Q">GCTE2XRN4…BDI35Q ↗</a></p>
+<p>The offline verifier checks the evidence bundle. Explorer links depend on testnet history and can expire after a reset.</p></details>
+<footer><span>AFTERLIGHT / TESTNET ONLY</span><a href="report.json">View evidence JSON ↗</a></footer>
+</main></body></html>
