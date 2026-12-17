@@ -37,3 +37,15 @@ for (const [label,mutate] of Object.entries({
   mutate(copy);
   assert.throws(()=>verifyReport(copy));
 });
+
+import { inspectArchive } from './evidence.mjs';
+test('inspect XDR operation contents and reject substituted or relabeled evidence',()=>{
+  const archive = JSON.parse(load('transactions.json'));
+  inspectArchive(original,archive);
+  const altered=structuredClone(original);
+  altered.issuer=original.canary;
+  assert.throws(()=>inspectArchive(altered,archive));
+  const records=Object.values(archive);
+  records[0].envelope=records[1].envelope;
+  assert.throws(()=>inspectArchive(original,archive));
+});
