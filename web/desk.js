@@ -1,7 +1,11 @@
+import {inspect,drill,corroborate} from './network.mjs';
+const hosted=document.documentElement.dataset.mode==='static';
+const runs=new Map();
+let reportUrl,checking=false;
 const $ = s=>document.querySelector(s);
 const picker = $('#history');
 const modal = $('dialog');
-let current, selected='', listing='', starting=false, connected=false;
+let current, selected='', listing='';
 function node(tag,value,cls) {
   const el=document.createElement(tag);
   el.textContent=value;
@@ -10,7 +14,7 @@ function node(tag,value,cls) {
 }
 function link(type,id) {
   if(!/^[a-zA-Z0-9]{32,64}$/.test(id)) return node('span','—');
-  const a=node('a',id.slice(0,7)+'…'+id.slice(-5)+' ↗');
+  const a=node('a',id.slice(0,7)+'…'+id.slice(-5));
   a.href='https://stellar.expert/explorer/testnet/'+type+'/'+id;
   a.target='_blank';
   a.rel='noopener noreferrer';
@@ -25,7 +29,7 @@ function events() {
   const tx=current?.transactions??[];
   const count=tx.filter(t=>t.result==='success').length;
   $('#count').textContent=count+' confirmed / '+tx.length+' events';
-  const rows=selected==='live'?[...tx].reverse():tx;
+  const rows=selected==='live'||current?.status==='running'?[...tx].reverse():tx;
   for(const t of rows) {
     if(filter && t.result!==filter) continue;
     if(![t.step,t.hash,t.ledger,t.code].join(' ').toLowerCase().includes(query)) continue;
@@ -42,8 +46,9 @@ function events() {
 }
 function render(r,id) {
   current=r;
-  const live=id==='live';
-  const finished=['complete','enrolled successor confirmed'].includes(r.status);
+  const browser=r.mode==='browser';
+  const live=id==='live'||r.status==='running';
+  const finished=['complete','enrolled successor confirmed','freeze confirmed'].includes(r.status);
   const final=finished && r.after?.length===3;
   const hasProof=r.status==='complete';
   const rows=r.transactions;
@@ -51,9 +56,17 @@ function render(r,id) {
   $('#export').hidden=live;
   $('#verify').hidden=!finished;
   $('#verdict').textContent='';
-  $('#export').href='/api/report/'+id;
+  if(reportUrl) URL.revokeObjectURL(reportUrl);
+  if(!live){
+    reportUrl=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));
+    $('#export').href=reportUrl;
+  }
+  $('#verify').textContent=hosted||browser?'Check receipts':'Verify locally';
+  const bar=$('#progress');
+  bar.hidden=!live;
+  if(browser){bar.max=6;bar.value=rows.length;}else bar.removeAttribute('value');
   $('#export').download='afterlight-'+(r.run??id)+'.json';
-  $('#state').textContent=live?'Live testnet drill':!finished?'Interrupted':id==='example'?'Recorded example':'Completed drill';
+  $('#state').textContent=live?'Live testnet drill':!finished?'Interrupted':id==='example'?'Recorded example':browser?'Browser drill complete':'Native drill complete';
   $('.sunbox').classList.toggle('active',live);
   $('#balance').textContent=final?Number(r.after[1].LFUND).toLocaleString('en-US'):live?rows.length:'—';
   $('#balance').append(node('small',final?' LFUND':live?' events':''));
@@ -68,7 +81,7 @@ function render(r,id) {
     const amount=node('div','—');
     if(final) {
       address.append(link('account',r.after[i].address));
-      amount.textContent=Number(r.before[i].LFUND).toLocaleString('en-US')+' → ';
+      amount.textContent=Number(r.before[i].LFUND).toLocaleString('en-US')+' before · ';
       amount.append(node('strong',Number(r.after[i].LFUND).toLocaleString('en-US')));
     }
     row.append(address,amount);
@@ -76,7 +89,9 @@ function render(r,id) {
   });
   const proof=$('#proof');
   proof.replaceChildren(node('h2',finished?'Successor confirmed':'Confirmation pending'));
-  if(finished) {
+  if(browser){
+    proof.replaceChildren(node('h2','Freeze-only exercise'),node('p','This run used a temporary trigger key. It did not enroll a successor or run a seed proof. Open the recorded example to inspect those steps.'));
+  } else if(finished) {
     proof.append(node('p','The registry confirmed control of the ML-DSA-65 key enrolled before the incident. The old key cannot spend the protected balance.'),
       node('p',hasProof?'[COMMITTEE] A native verifier checked seed knowledge off-chain. Two members controlled by one operator signed the verdict. The contract checked both signatures.':'[LIMITATION] Low memory prevented seed proof verification and the committee receipt.'),
       node('p','[REFERENCE IMPLEMENTATION] Delegation after Ed25519 retirement is a local model. No spending access has been restored.'),
@@ -90,61 +105,65 @@ async function request(url,options) {
   if(!response.ok) throw Error(data.error);
   return data;
 }
-async function refresh(wanted) {
-  const data=await request('/api/state');
+let local={runs:[]}, busy=false,revision=0;
+function choices(){
   const list=[['example','Recorded example']];
-  if(data.active) list.unshift(['live','Live · In progress']);
-  for(const r of data.runs) {
-    const date=new Date(r.started).toLocaleString(undefined,{dateStyle:'short',timeStyle:'short'});
-    const status=r.status==='enrolled successor confirmed'?'key only':r.status;
-    list.push([r.id,r.id.slice(0,6)+' · '+status+' · '+date]);
-  }
+  for(const [id,r] of runs) list.push([id,'Browser · '+r.status+' · '+id.slice(0,6)]);
+  if(local.active) list.push(['live','Native drill in progress']);
+  for(const r of local.runs) list.push([r.id,'Local · '+r.status+' · '+r.id.slice(0,6)]);
   const signature=JSON.stringify(list);
-  if(signature!==listing) {
+  if(signature!==listing){
     picker.replaceChildren(...list.map(([id,title])=>new Option(title,id)));
     listing=signature;
   }
-  const first=data.active?'live':data.runs[0]?.id??'example';
-  const id=wanted??(selected==='live'&&!data.active?data.last?.id: selected||first);
-  const choice=list.some(([key])=>key===id)?id:first;
-  if(choice!==selected||choice==='live'||!connected) {
-    const report=choice==='live'?data.active:await request('/api/report/'+choice);
-    if(choice!==selected) {
-      $('#filter').value='';
-      $('#search').value='';
-    }
-    selected=choice;
-    picker.value=choice;
-    render(report,choice);
+  picker.value=selected;
+  picker.disabled=busy||checking;
+  $('#start').disabled=busy||!!local.active||checking||!globalThis.StellarSdk;
+  $('#start').textContent=busy||local.active?'Drill in progress':'New drill';
+  $('#nativeChoice').hidden=!local.runnable;
+}
+async function show(id){
+  const ticket=++revision;
+  try{
+    const data=runs.get(id)??(id==='live'?local.active:await request(hosted?'/report.json':'/api/report/'+id));
+    if(ticket!==revision)return;
+    if(selected!==id){$('#filter').value='';$('#search').value='';}
+    selected=id;
+    choices();
+    render(data,id);
+  }catch{
+    $('#alert').textContent='Report unavailable. Check the network and try again.';
+    picker.value=selected;
   }
-  connected=true;
-  if(!data.runnable || data.last?.failed || $('#alert').dataset.transient!=='true')
-    $('#alert').textContent=!data.runnable?'Setup needed for new drills. Build the release CLI and install the drill dependencies as described in the README.':
-    data.last?.failed?'The last drill stopped early. Check local setup and testnet connectivity before retrying.':'';
-  $('#start').disabled=!data.runnable||!!data.active||starting;
 }
-let queue=Promise.resolve();
-function sync(id) {
-  queue=queue.then(()=>refresh(id)).catch(()=>{
-    connected=false;
-    $('#alert').textContent='Local runner unavailable. Restart node drill/server.mjs or check the selected report.';
-    $('#start').disabled=true;
-  });
-  return queue;
+async function refresh(){
+  if(hosted)return;
+  try{
+    local=await request('/api/state');
+    choices();
+    if(selected==='live')await show(local.active?'live':local.last?.id??'example');
+  }catch{
+    $('#alert').textContent='Local runner unavailable. Start node drill/server.mjs again.';
+  }
 }
-picker.onchange=()=>sync(picker.value);
+picker.onchange=()=>show(picker.value);
 $('#verify').onclick=async()=>{
   const id=selected;
+  checking=true;
+  choices();
   $('#verify').disabled=true;
-  $('#verdict').textContent='Checking local evidence…';
-  try {
-    const result=await request('/api/verify/'+id,{method:'POST',headers:{'X-Afterlight':'drill'}});
-    if(id===selected) $('#verdict').textContent=result.archive?
-      'Local checks passed, including archived transaction signatures. No network lookup.':
-      'Report checks passed. No transaction archive was available. Ledger inclusion was not checked.';
-  } catch(e) {
-    if(id===selected) $('#verdict').textContent=e.message;
-  } finally { $('#verify').disabled=false; }
+  $('#verdict').textContent='Checking evidence…';
+  try{
+    if(hosted||runs.has(id)){
+      const n=await corroborate(current);
+      if(id===selected)$('#verdict').textContent=n+' transaction hashes and ledger numbers confirmed by Horizon. This checks inclusion only.';
+    }else{
+      const result=await request('/api/verify/'+id,{method:'POST',headers:{'X-Afterlight':'drill'}});
+      if(id===selected)$('#verdict').textContent=result.archive?'Local checks passed, including archived transaction signatures.':'Local report checks passed. No archived transactions were available.';
+    }
+  }catch{
+    $('#verdict').textContent='Could not verify all evidence. Testnet history can expire. See Support for details.';
+  }finally{checking=false;$('#verify').disabled=false;choices();}
 };
 $('#filter').onchange=events;
 $('#search').oninput=events;
@@ -156,26 +175,86 @@ for(const btn of document.querySelectorAll('[data-panel]')) {
     }
   };
 }
+
+let next=0;
 $('#start').onclick=()=>modal.showModal();
 $('#cancel').onclick=()=>modal.close();
 $('#go').onclick=async()=>{
-  if(starting) return;
-  starting=true;
-  $('#alert').dataset.transient='false';
+  if(busy||checking)return;
   modal.close();
-  $('#start').disabled=true;
-  try {
-    await request('/api/run',{method:'POST',headers:{'X-Afterlight':'drill'}});
-    $('[data-panel="events"]').click();
-    await sync('live');
-  } catch(e) {
-    $('#alert').dataset.transient='true';
-    $('#alert').textContent=e.message;
-    $('#start').disabled=false;
-  } finally { starting=false; }
+  if(location.hash==='#check'||location.hash==='#start-drill')location.hash='main';
+  if(Date.now()<next){
+    $('#alert').textContent='Wait one minute between attempts.';
+    return;
+  }
+  busy=true;
+  choices();
+  $('#alert').textContent='';
+  $('[data-panel="events"]').click();
+  try{
+    if(!hosted&&local.runnable&&$('#native').checked){
+      await request('/api/run',{method:'POST',headers:{'X-Afterlight':'drill'}});
+      await refresh();
+      await show(local.active?'live':local.last?.id??'example');
+    }else{
+      next=Date.now()+60000;
+      await drill(report=>{
+        runs.set(report.run,report);
+        show(report.run);
+      });
+    }
+  }catch{
+    $('#alert').textContent='Drill interrupted. Review the last event and check testnet availability before retrying.';
+  }finally{busy=false;choices();}
 };
-async function poll() {
-  if(!document.hidden && !starting) await sync();
-  setTimeout(poll,2500);
+const check=$('#check');
+function route(){
+  const hash=location.hash;
+  check.hidden=hash!=='#check';
+  $('#runs').hidden=!check.hidden;
+  if(!check.hidden) $('#address').focus();
+  if(hash==='#start-drill'&&!$('#start').disabled&&!modal.open) modal.showModal();
+  if(hash==='#example'&&!busy&&!checking)show('example');
 }
-poll();
+$('#closeCheck').onclick=()=>{location.hash='main';};
+$('#address').oninput=()=>$('#audit').replaceChildren();
+$('#network').onchange=()=>$('#audit').replaceChildren();
+check.querySelector('form').onsubmit=async e=>{
+  e.preventDefault();
+  const output=$('#audit');
+  const address=$('#address').value.trim();
+  const network=$('#network').value;
+  const button=e.currentTarget.querySelector('button');
+  output.textContent='Loading public signer weights…';
+  button.disabled=true;
+  try{
+    const a=await inspect(address,network);
+    if(address!==$('#address').value||network!==$('#network').value)return;
+    output.replaceChildren(node('h3','Minimum Ed25519 keys'));
+    for(const [title,n] of [['Send a payment',a.payments],['Change signers',a.changes]]){
+      output.append(node('p',title+' · '+(n===null?'Ed25519 weight alone is insufficient':n+' key'+(n===1?'':'s'))));
+    }
+    output.append(node('p','Payment threshold '+a.limits.med_threshold+' · Signer change threshold '+a.limits.high_threshold+' · Other active signer types excluded: '+a.other));
+    for(const key of a.keys) output.append(node('code',key.key+' · weight '+key.weight));
+    output.append(node('p',a.payments===1?'One listed key has enough weight to authorize a payment. Review which keys your team controls.':'This is a public snapshot. A key count cannot establish independent ownership.'));
+    const learn=node('a','How to interpret this result','textlink');
+    learn.href='/docs#review';
+    output.append(learn);
+  }catch{
+    if(address===$('#address').value&&network===$('#network').value)
+      output.textContent='Unable to read the account. Check the G address, selected network and Horizon availability.';
+  }
+  finally{button.disabled=false;}
+};
+async function init(){
+  await refresh();
+  await show(local.active?'live':local.runs[0]?.id??'example');
+  if(!globalThis.StellarSdk) $('#alert').textContent='Stellar SDK unavailable. Install the project dependencies before running a new drill.';
+  addEventListener('hashchange',route);
+  route();
+  if(!hosted){
+    const poll=async()=>{if(!document.hidden&&!busy)await refresh();setTimeout(poll,3500);};
+    setTimeout(poll,3500);
+  }
+}
+init();

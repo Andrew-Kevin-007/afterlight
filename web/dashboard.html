@@ -1,54 +1,48 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0c0c0b">
-<title>Afterlight — Drill console</title>
-<link rel="icon" href="/mark.svg">
-<link rel="stylesheet" href="/style.css">
-<script defer src="/orbit.js"></script>
-</head>
-<body class="desk">
-<header><a class="brand" href="/"><img alt="" width="37" height="37" src="/mark.svg">Afterlight</a><div class="tag">Stellar testnet</div><a href="/#protocol">Field guide ↗</a></header>
-<main>
-<div class="line title"><h1>Drill console<span>.</span></h1><button id="start" class="primary" disabled>New testnet drill <span>＋</span></button></div>
-<div class="line toolbar">
-<div class="tools"><label for="history" class="micro">Run</label><select id="history"><option value="example">Recorded example</option></select></div>
-<div class="tools"><button id="verify" hidden>Verify locally</button><a id="export" download hidden>Export JSON ↓</a></div></div>
-<p id="verdict" role="status"></p>
-<p id="alert" role="alert"></p>
+Account console
+<div class="workspace">
+<div class="workspace-head line"><div><h1>Account security</h1><p>Inspect signer access or rehearse a compromised key on testnet.</p></div>
+<div class="tools"><a class="secondary" href="#check">Check account</a><button id="start" class="primary">New drill</button></div></div>
+<section id="check" hidden>
+<div class="line"><h2>Check signer access</h2><button id="closeCheck">Close</button></div>
+<p>Only public data is needed. Your address goes directly to Stellar Horizon. Never enter a secret key.</p>
+<form><label>Network<select id="network"><option value="public">Public network</option><option value="test">Testnet</option></select></label>
+<label>Stellar public address<input id="address" type="text" maxlength="56" pattern="G[A-Z2-7]{55}" placeholder="G…" autocomplete="off" spellcheck="false" required></label>
+<button class="primary">Read account</button></form>
+<div id="audit" role="status"></div>
+</section>
+<div id="runs">
+<section class="runbar line">
+<div class="tools"><label for="history">Run</label><select id="history"><option value="example">Recorded example</option></select></div>
+<div class="tools"><button id="verify" hidden>Check receipts</button><a id="export" download hidden>Export JSON</a></div></section>
+<p id="verdict" role="status"></p><p id="alert" role="alert"></p>
 <div id="summary" aria-live="polite"></div>
 <div class="panes">
-<section class="sunbox"><canvas aria-hidden="true"></canvas>
-<div id="state" class="tag"></div>
-<div class="metric" id="balance">—</div>
-<p id="caption">Connecting to your local runner…</p>
-</section>
-<section class="holdings"><div class="line"><h2>Accounts</h2><span class="micro">LFUND</span></div>
+<section class="sunbox"><div id="state">Loading report</div>
+<div class="metric" id="balance">—</div><p id="caption">Fetching public evidence…</p>
+<progress hidden id="progress" aria-label="Drill progress"></progress></section>
+<section class="holdings"><div class="line"><h2>Balances</h2><span>LFUND</span></div>
 <div id="accounts"></div></section>
 </div>
 <div class="tabs" role="group" aria-label="Drill details"><button aria-pressed="true" data-panel="events">Event log</button><button aria-pressed="false" data-panel="proof">Recovery</button><button aria-pressed="false" data-panel="help">Run guide</button></div>
 <section id="events">
-<div class="line filters"><div id="count" class="micro"></div><div class="tools">
+<div class="line filters"><div id="count"></div><div class="tools">
 <input id="search" type="search" placeholder="Search events or hashes" aria-label="Search events or hashes">
 <select id="filter" aria-label="Outcome"><option value="">All outcomes</option><option value="success">Confirmed</option><option value="rejected at submission">Rejected</option><option value="refused in simulation">Simulated</option></select>
 </div></div>
-<table><thead><tr><th>Step</th><th>Outcome</th><th>Ledger</th><th>Receipt ↗</th></tr></thead><tbody></tbody></table>
-<p id="empty"></p>
+<table class="bui-table"><thead><tr><th>Event</th><th>Outcome</th><th>Ledger</th><th>Receipt</th></tr></thead><tbody></tbody></table><p id="empty"></p>
 </section>
 <section id="proof" hidden></section>
 <section id="help" hidden>
-<h2>Run your own experiment</h2>
-<p>Choose New testnet drill. The runner requests test funds, deploys a Soroban registry, creates three accounts and tries the same compromise against different defenses. Follow each response in the event log. You can leave this page and return while the server runs.</p>
-<p>Use the run selector to compare attempts. Each starts with fresh disposable keys. If Friendbot or the testnet is unavailable, try again later. A partial report can still show the last successful operation.</p>
-<p>The seed proof uses up to several GiB of memory. If memory is low, the runner skips the committee stage. Use Export JSON to save evidence, then run <code>node drill/verify.mjs path/to/report.json --ledger</code> from the repository root for completed runs.</p>
+<h2>Follow the payment attempt</h2>
+<p>Choose New drill to begin with temporary testnet accounts. Leave the tab open while the network confirms the transactions. Find the freeze in the event log, then check the old key’s payment attempt. A rejection means the freeze worked.</p>
+<p>The recorded run includes the native successor proof. Browser runs cover the account freeze only. Export a browser report before closing the tab.</p>
+<a href="/docs">Read the full guide</a>
 </section>
-<p class="disclosure">[DRILL KEY] [SIMULATED CAPABILITY] Disposable keys model the attacker. No real funds or user credentials. Confirmed receipts open Stellar Expert.</p>
-</main>
-<dialog aria-labelledby="new-title"><div class="tag">Testnet only</div><h2 id="new-title">Start a fresh drill?</h2>
-<p>Afterlight will request free test XLM and submit public transactions using disposable accounts. This usually takes a few minutes. Keep the local server running.</p>
-<p>The optional native proof needs about 6 GiB of available memory. No wallet is connected.</p>
-<div class="actions"><button id="go" class="primary">Start drill ↗</button><button id="cancel">Cancel</button></div></dialog>
-<script src="/desk.js"></script>
-</body></html>
+<p class="disclosure">[DRILL KEY] [SIMULATED CAPABILITY] Disposable accounts model the attacker. Confirmed receipts open Stellar Expert.</p>
+</div>
+</div>
+<dialog aria-labelledby="new-title"><h2 id="new-title">Run a testnet drill</h2>
+<p>Afterlight will create temporary accounts and publish transactions on Stellar testnet. Friendbot supplies the test funds. Your own wallet is never connected.</p>
+<label id="nativeChoice" hidden><input type="checkbox" id="native"> Include the local registry and seed proof (about 6 GiB of memory)</label>
+<p>Keep this tab open. Browser drills usually take a minute and omit successor enrollment. The test funds stay on testnet.</p>
+<div class="actions"><button id="cancel" class="secondary">Cancel</button><button id="go" class="primary">Start drill</button></div></dialog>

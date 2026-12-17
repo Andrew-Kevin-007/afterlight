@@ -88,10 +88,8 @@ function coin(c,x,y,r,yaw,tilt,index) {
   disk(c,.99,shine);
   c.restore();
 }
-const surfaces=Array.from(document.querySelectorAll('canvas'),(el,i)=>{
+const surfaces=Array.from(document.querySelectorAll('.painting canvas'),el=>{
   const ctx=el.getContext('2d');
-  const hero=el.closest('.painting');
-  const desk=el.closest('.sunbox');
   const resize=()=>{
     const scale=Math.min(2,devicePixelRatio);
     el.width=Math.round(el.clientWidth*scale);
@@ -99,7 +97,7 @@ const surfaces=Array.from(document.querySelectorAll('canvas'),(el,i)=>{
   };
   new ResizeObserver(resize).observe(el);
   resize();
-  return {el,ctx,hero,desk,i};
+  return {el,ctx};
 });
 let last=0,mouse=0,offset=0,rotation=0,velocity=0,grab=null;
 const grip=document.querySelector('.spin');
@@ -168,22 +166,17 @@ function animate(ms) {
   }
   const t=reduced.matches?0:ms*.001;
   offset=reduced.matches?0:offset+(mouse-offset)*.07;
-  for(const {el,ctx:c,hero,desk,i} of surfaces) {
+  for(const {el,ctx:c} of surfaces) {
     const box=el.getBoundingClientRect();
     if(box.bottom<0||box.top>innerHeight) continue;
     const w=el.width,h=el.height;
     c.clearRect(0,0,w,h);
-    if(hero){
-      if(!reduced.matches) lettering(c,ms,w/box.width);
-      for(let j=0;j<5;j++){
-        const p=j/4;
-        const x=w*(.26+.48*p);
-        const y=h*(.40-.245*Math.sin(Math.PI*p)+.012*Math.sin(t*1.7+j));
-        coin(c,x,y,w*.031,t*.88+j*1.18+.3+offset+rotation,(p-.5)*1.3+.16*Math.sin(t+j),j%2);
-      }
-    } else {
-      const angle=desk ? .6:Math.min(1,Math.max(0,1-box.top/innerHeight));
-      coin(c,w/2,h/2,Math.min(w,h)*.397,t*.47+i*.94+offset+angle,-.38+.18*Math.sin(t),desk?0:(i+1)%3);
+    if(!reduced.matches) lettering(c,ms,w/box.width);
+    for(let j=0;j<5;j++){
+      const p=j/4;
+      const x=w*(.26+.48*p);
+      const y=h*(.40-.245*Math.sin(Math.PI*p)+.012*Math.sin(t*1.7+j));
+      coin(c,x,y,w*.031,t*.88+j*1.18+.3+offset+rotation,(p-.5)*1.3+.16*Math.sin(t+j),j%2);
     }
   }
 }

@@ -3,15 +3,11 @@ import { existsSync, readFileSync, readdirSync, lstatSync } from 'node:fs';
 import { fork, execFile } from 'node:child_process';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
+import {web,routes,files,page,policy,vendor,sdk} from './site.mjs';
 const root = new URL('../out/', import.meta.url);
-const web = new URL('../web/', import.meta.url);
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
-const assets = new Map([
-  ['/hands.png','hands.png'], ['/valley.png','valley.png'],
-  ['/', 'index.html'], ['/dashboard','dashboard.html'], ['/style.css','style.css'],
-  ['/orbit.js','orbit.js'], ['/desk.js','desk.js'], ['/mark.svg','mark.svg'],
-]);
-const mime = {html:'text/html',css:'text/css',js:'text/javascript',svg:'image/svg+xml'};
+const assets=new Map([...files,...vendor.keys()].map(name=>['/'+name,name]));
+const mime = {css:'text/css',js:'text/javascript',mjs:'text/javascript',svg:'image/svg+xml',txt:'text/plain',png:'image/png',ttf:'font/ttf'};
 function read(id) {
   if (id !== 'example' && !uuid.test(id)) return;
   const dir = new URL(id+'/',root);
@@ -44,7 +40,7 @@ export function dashboard(start=launch) {
     (process.platform==='win32'?'.exe':''),import.meta.url)) &&
     existsSync(new URL('node_modules/@stellar/stellar-sdk/package.json',import.meta.url));
   const server = createServer((req,res)=>{
-    res.setHeader('Content-Security-Policy',"default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'");
+    res.setHeader('Content-Security-Policy',policy);
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Cross-Origin-Resource-Policy','same-origin');
     res.setHeader('Referrer-Policy','no-referrer');
@@ -56,7 +52,7 @@ export function dashboard(start=launch) {
     const host = '127.0.0.1:'+server.address().port;
     if (req.headers.host!==host || (req.headers.origin && req.headers.origin!=='http://'+host))
       return send(403,{error:'Local requests only'});
-    const path=req.url;
+    const path=req.url.replace(/^\/(docs|support|dashboard)\/$/,'/$1');
     try {
       if (req.method==='POST' && (path==='/api/run'||path.startsWith('/api/verify/'))) {
         if (req.headers.origin!=='http://'+host || req.headers['x-afterlight']!=='drill'
@@ -99,13 +95,13 @@ export function dashboard(start=launch) {
         return send(202,{started:true});
       }
       if (req.method!=='GET') return send(405,{error:'Method unavailable'});
+      if(routes.has(path)) return send(200,page(path),'text/html');
       if (assets.has(path)) {
         const file=assets.get(path);
-        if (file.endsWith('.png')) {
-          res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'private, max-age=3600'});
-          return res.end(readFileSync(new URL(file,web)));
-        }
-        return send(200,readFileSync(new URL(file,web),'utf8'),mime[file.split('.').pop()]);
+        const url=vendor.has(file)?new URL(vendor.get(file),sdk):new URL(file,web);
+        if(!existsSync(url)) return send(404,{error:'Asset unavailable'});
+        res.writeHead(200,{'Content-Type':mime[file.split('.').pop()]});
+        return res.end(readFileSync(url));
       }
       if (path==='/api/state') return send(200,{active,last,runnable:runnable(),runs:history()});
       if (path.startsWith('/api/report/')) {

@@ -1,54 +1,38 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#faf8f2">
-<title>Afterlight — Stellar custody lab</title>
-<link rel="icon" href="/mark.svg">
-<link rel="stylesheet" href="/style.css">
-<script defer src="/orbit.js"></script>
-</head>
-<body class="home">
-<header><a class="brand" href="/"><img alt="" width="37" height="37" src="/mark.svg">Afterlight</a><nav><a href="#experiment">The experiment</a><a href="#protocol">How it works</a><a href="#limits">Trust model</a></nav><a class="enter" href="/dashboard">Open console <span>↗</span></a></header>
-<main>
+Stellar account security
 <section class="hero">
 <div class="painting"><canvas aria-hidden="true"></canvas>
 <button class="spin" aria-label="Spin the gold medallions. Drag horizontally or use the arrow keys."></button></div>
 <div class="copy">
-<div class="micro">Stellar testnet &nbsp; / &nbsp; Custody lab</div>
-<h1><span>When keys fail,</span><br><span>what stays <i>yours?</i></span></h1>
-<p>Rehearse a signing key compromise on Stellar. Discover how a timely freeze keeps tokens at their original address.</p>
-<a class="primary" href="/dashboard">Open drill console <span>↗</span></a>
+<h1><span>What if your</span><br><span>key is <i>stolen?</i></span></h1>
+<p>See how many keys can authorize a Stellar payment. Practice stopping a transfer without risking real funds.</p>
+<div class="actions"><a class="primary" href="/dashboard#check">Check an account</a><a class="secondary" href="/dashboard#start-drill">Try a testnet drill</a></div>
 </div>
-<div class="legend"><span>01 &nbsp; Preauthorize</span><b>✦</b><span>02 &nbsp; Freeze</span><b>✦</b><span>03 &nbsp; Prove control</span></div>
 </section>
 <section id="experiment">
-<div class="section-head"><h2>Three accounts.<br>One <i>narrow</i> window.</h2><p>Each starts with 1,000 LFUND, a test token that requires issuer approval. The same threat plays out three ways.</p></div>
-<div class="valley" role="img" aria-label="A sunset over a river and ancient city framed by a Roman arch and pine trees"></div>
+<div class="section-head"><h2>Can one key <i>move</i><br>your balance?</h2><div><p>Every signer on a Stellar account carries a weight. If a single key meets the payment threshold, whoever holds it can authorize a payment.</p>
+<p>Enter a public account address to compare signer weights with the thresholds for payments and signer changes. Your secret key stays out of the process.</p>
+<a class="textlink" href="/docs#review">Understand signer weights</a></div></div>
+<div class="valley" role="img" aria-label="A sunlit river through an Italian valley"></div>
 <section class="results" aria-label="Recorded testnet results">
-<div class="line"><span class="micro">Testnet results &nbsp; / &nbsp; 17 Dec 2026</span><a href="/api/report/example" download="afterlight-example.json">Download evidence ↓</a></div>
+<div class="line"><h3>A freeze on Stellar testnet</h3><a href="/dashboard#example">Inspect the recorded run</a></div>
 <dl>
-<div><dt>LFUND issued</dt><dd>3,000</dd></div>
-<div><dt>LFUND retained under freeze</dt><dd>1,000</dd></div>
+<div><dt>Test tokens issued</dt><dd>3,000</dd></div>
+<div><dt>Tokens held at the original address</dt><dd>1,000</dd></div>
 <div><dt>Confirmed transactions</dt><dd>11</dd></div>
 </dl>
+<p>Recorded on 17 December 2026 with LFUND, an issuer-authorized test asset. The browser drill runs the freeze portion of this experiment.</p>
 </section>
 </section>
 <section id="protocol">
-<div class="micro">The three outcomes &nbsp; / &nbsp; 01 — 03</div>
+<div class="section-head"><h2>Who acts first?</h2><p>Each account starts with 1,000 LFUND. Compare what happens when an attacker and a custodian both have time to act.</p></div>
 <div class="triptych">
-<article><h3>Ordinary<br>account</h3><canvas aria-hidden="true"></canvas><div class="micro">01 &nbsp; / &nbsp; 0 LFUND</div><p>A disposable key stands in for a compromised signer. It sends every token back to the issuer.</p></article>
-<article><h3>Freeze<br>in time</h3><canvas aria-hidden="true"></canvas><div class="micro">02 &nbsp; / &nbsp; 1,000 LFUND</div><p>A signed trigger enables a preauthorized freeze. The key loses spending power while the account keeps its tokens and authorized trustline.</p></article>
-<article><h3>Attacker<br>moves first</h3><canvas aria-hidden="true"></canvas><div class="micro">03 &nbsp; / &nbsp; 0 LFUND</div><p>The attacker removes the freeze signer and drains the tokens. A late trigger cannot undo the transfer.</p></article>
-</div>
-</section>
-<section id="limits" class="section-head">
-<h2>Frozen is not<br><i>recovered.</i></h2>
-<div><p>Afterlight checks control of a pre-enrolled ML-DSA-65 key. The full drill verifies a seed proof locally and records two attestations on Stellar. One operator controls both committee members.</p>
-<p>The attacker is simulated with disposable keys. Restoring spending authority is a local reference model. Protected test funds stay locked.</p>
-<a class="primary" href="/dashboard">Open console <span>↗</span></a></div>
-</section>
-</main>
-<footer><a class="brand" href="/"><img alt="" width="37" height="37" src="/mark.svg">Afterlight</a><a href="#">Back to top ↑</a></footer>
-</body></html>
+<article><div class="object"></div><h3>No freeze set up</h3><p>With no backup authorization in place, the compromised key sends every token back to the issuer.</p><strong>0 LFUND left</strong></article>
+<article><div class="object lock"></div><h3>The freeze wins</h3><p>The custodian triggers a preauthorized freeze. The original address keeps its balance and the issuer’s approval. The old key can no longer spend.</p><strong>1,000 LFUND frozen</strong></article>
+<article><div class="object broken"></div><h3>The attacker wins</h3><p>The attacker removes the freeze signer before the trigger arrives. The transfer succeeds, and a late freeze cannot reverse it.</p><strong>0 LFUND left</strong></article>
+</div></section>
+<section id="limits" class="section-head"><div><h2>Who can prove<br><i>ownership?</i></h2>
+<p>Before the incident, the account owner registers a post-quantum key. The recorded exercise shows the successor proving control of that key after the freeze.</p>
+<p>The funds stay locked. Restoring access would require a protocol change. Review the signatures and transaction receipts to see exactly what Stellar accepted.</p>
+<a class="primary" href="/docs#proofs">Explore recovery evidence</a></div>
+<img src="/keeper.png" loading="lazy" alt="A keeper studying an open ledger"></section>
+<section class="stack"><h3>Built with</h3><a href="https://developers.stellar.org/"><img src="/stellar.svg" alt="">Stellar</a><a href="https://rust-lang.org/"><img src="/rust.svg" alt="">Rust</a><a href="https://nodejs.org/"><img src="/node.svg" alt="Node.js"></a></section>

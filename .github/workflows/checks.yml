@@ -21,7 +21,8 @@ jobs:
       - run: cargo test --locked --workspace
       - run: cargo build --locked --release -p lb-cli
       - run: npm ci --prefix drill --ignore-scripts --no-audit --no-fund
-      - run: node --test drill/report.test.mjs
+      - run: node --test drill/*.test.mjs
+      - run: node drill/build-site.mjs
       - run: node drill/verify.mjs
       - run: node drill/proof-check.mjs
       - run: python3 scripts/mutations.py

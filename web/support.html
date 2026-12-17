@@ -1,0 +1,16 @@
+Support
+<div class="book support-body">
+<h1>How can we help?</h1>
+<p>Search common questions about account checks, drills and reports.</p>
+<input id="topics" type="search" placeholder="Search help topics" aria-label="Search help topics">
+<p id="noMatch" hidden>No matches. Try “funding”, “address” or “proof”.</p>
+<details id="limits"><summary>Can Afterlight freeze or recover my real account?</summary><p>No. Account checks only read public information. A drill uses new testnet accounts and cannot change your own account. If you suspect a real compromise, contact your custody or wallet provider through its verified support channel. Never send a seed phrase or private key.</p></details>
+<details id="privacy"><summary>What data leaves my device?</summary><p>The address you choose to inspect goes directly to Stellar Horizon with your network request. Testnet drills contact Friendbot and Horizon and create public ledger entries. The hosting provider can log normal page requests. Afterlight has no account database or tracking scripts. New browser drill keys stay in page memory. Download the public report before leaving. Native runs are saved under <code>out/</code> on the machine running the server.</p></details>
+<details><summary>Why can’t I find my address?</summary><p>Check the network and paste only the full G address of a funded classic account. Contract and muxed addresses are outside this check. A testnet reset may remove old accounts.</p></details>
+<details><summary>Why is test funding taking so long?</summary><p>Friendbot can be busy. Wait for the request to finish, check <a href="https://status.stellar.org/">Stellar status</a> and retry after a minute. If a network request was interrupted, check the last event before starting another drill.</p></details>
+<details><summary>Why did the old key payment fail?</summary><p>That rejection is the expected outcome. The protected account disabled the master signer. Look for the successful freeze receipt immediately before the rejected payment.</p></details>
+<details><summary>Why is a receipt missing?</summary><p>Only confirmed transactions have ledger receipts. Testnet history may also expire. Run a fresh test to check current network behavior.</p></details>
+<details><summary>Why was the proof skipped?</summary><p>The browser drill covers the freeze only. For the full exercise use the <a href="/docs#technical">native runner</a>. Close memory-heavy programs before retrying a low-memory run.</p></details>
+<h2>Still stuck?</h2><p>Save the public report and note the network, last completed step and time. When reporting an issue to your operator, share only the public transaction hash and the error message. Do not share secret keys.</p>
+<a class="textlink" href="/docs">Read the documentation</a>
+</div>

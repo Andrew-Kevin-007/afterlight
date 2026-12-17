@@ -1,0 +1,29 @@
+Documentation
+<div class="reading"><aside><b>Documentation</b><a href="#main">First steps</a><a href="#review">Account check</a><a href="#model">Freeze drill</a><a href="#proofs">Evidence</a><a href="#technical">Local setup</a><a href="#credits">Credits</a></aside>
+<div class="book">
+<h1>Get started</h1>
+<p>Afterlight helps wallet teams and account holders examine how much authority a single Stellar key has. Start with the recorded example if you don’t have an account.</p>
+<ol><li><a href="/dashboard#example">Open the recorded drill</a> and compare the three closing balances.</li><li>Filter the event log by <b>Rejected</b>. Look for the old key’s payment attempt after the freeze.</li><li>Choose <b>Recovery</b> to inspect the enrolled successor, or <b>New drill</b> to try the freeze yourself.</li></ol>
+<h2 id="review">Read an account</h2>
+<p>In <a href="/dashboard#check">Account check</a>, select the public network or testnet, then enter the 56-character public address starting with G. The browser requests the public record directly from Stellar Horizon. No wallet connection is needed.</p>
+<p>For each action, Afterlight adds active Ed25519 signer weights from highest to lowest until they reach the required threshold. A threshold of zero still requires a signature. For example, weights of 2, 1 and 1 require at least two keys to meet a payment threshold of 3.</p>
+<p>Payments use the medium threshold. Changes to signers use the high threshold. The estimate covers these operations on classic accounts. Other signer types, transaction conditions and custody arrangements may change practical access. A key count cannot tell you how many independent people control those keys.</p>
+<a href="https://developers.stellar.org/docs/learn/fundamentals/transactions/signatures-multisig">Stellar signatures and multisig</a>
+<h2 id="model">Run a freeze drill</h2>
+<p>The <a href="/dashboard#start-drill">browser drill</a> creates disposable testnet accounts. Friendbot provides test XLM. A temporary issuer authorizes three trustlines and sends 1,000 LFUND to each account. A trustline lets an account hold an issued asset.</p>
+<p>Two accounts install signers for specific preauthorized transactions. A separate trigger signature is required. The drill uses disposable keys to model an attacker, removes one freeze signer and triggers the other freeze. The protected account’s master weight drops to zero. The drill checks whether Stellar rejects a payment signed with that old key.</p>
+<p>Keep the tab open until the run finishes. Five transactions should succeed and the last payment should fail authorization. The browser exercise uses a temporary trigger key and omits the contract registry and native proof.</p>
+<h2 id="proofs">What the receipts prove</h2>
+<p>Confirmed events link to Stellar Expert. Rejections are submission responses and simulations are preflight checks. <b>Check receipts</b> compares successful transaction hashes and ledger numbers to Horizon. It does not authenticate every field of a report. Testnet resets can make older receipts unavailable.</p>
+<p>The bundled example includes a Soroban registry and a pre-enrolled ML-DSA-65 key. A native verifier checks seed knowledge off-chain. Two committee members controlled by the same operator sign a verdict, which the contract checks. A local reference implementation models future authority delegation. Testnet spending remains locked.</p>
+<h2 id="technical">Full native exercise</h2>
+<p>From a source checkout, use Node.js 26, npm and stable Rust with edition 2024 support. The compiled contract is included. Run from the repository root.</p>
+<pre><code>npm ci --prefix drill --ignore-scripts
+cargo build --release --locked -p lb-cli
+node drill/server.mjs</code></pre>
+<p>Open <code>http://127.0.0.1:4180/dashboard</code> and choose New drill. The native proof needs about 6 GiB of memory. On low-memory machines only the enrollment path may complete. Run this command to check the bundled signatures and archived transaction contents locally.</p>
+<pre><code>node drill/verify.mjs</code></pre>
+<p>Browser drill exports have a different format and use the console receipt check. Only the native exercise produces full reports for this command.</p>
+<h2 id="credits">Credits and licenses</h2>
+<p>Network access uses the <a href="/stellar-license.txt">Stellar JavaScript SDK</a>. The console adapts free <a href="https://www.boardui.com/">BoardUI</a> patterns to native browser controls. Local fonts include <a href="/manrope-OFL.txt">Manrope</a> and <a href="/newsreader-OFL.txt">Newsreader</a>. Project marks belong to their respective owners.</p>
+</div></div>
