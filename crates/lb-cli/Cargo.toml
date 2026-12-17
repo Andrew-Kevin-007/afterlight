@@ -10,6 +10,11 @@ name = "afterlight"
 path = "src/main.rs"
 
 [dependencies]
+hex = "0.4"
+zeroize = "1"
+lb-crypto = { path = "../lb-crypto" }
+lb-proof = { path = "../lb-proof" }
+lb-protocol-ref = { path = "../lb-protocol-ref" }
 lb-chain = { path = "../lb-chain" }
 stellar-xdr = "=30.0.0"
 sha2 = "0.11"

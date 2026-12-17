@@ -1,4 +1,5 @@
 //! Reconstruct a historical testnet transaction locally. No signing or RPC.
+mod bridge;
 use lb_chain::Freeze;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -109,11 +110,33 @@ Recorded outcomes
 }
 
 fn main() -> Result<(), &'static str> {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    match args.as_slice() {
+        [mode] if matches!(mode.as_str(), "inspect" | "prove" | "verify" | "recover") => {
+            return bridge::run(mode);
+        }
+        [cmd, flag, network] if cmd == "drill" && flag == "--network" && network == "testnet" => {
+            let result = std::process::Command::new("node")
+                .arg("drill/run.mjs")
+                .env(
+                    "AFTERLIGHT_BIN",
+                    std::env::current_exe().map_err(|_| "executable path")?,
+                )
+                .status()
+                .map_err(|_| "Node required")?;
+            return if result.success() {
+                Ok(())
+            } else {
+                Err("drill failed")
+            };
+        }
+        _ => {}
+    }
     if !std::env::args_os()
         .skip(1)
         .eq([std::ffi::OsString::from("replay")])
     {
-        return Err("Usage: afterlight replay");
+        return Err("Usage: afterlight replay | drill --network testnet");
     }
     println!(
         "{}",
