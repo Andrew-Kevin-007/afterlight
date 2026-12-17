@@ -3,6 +3,8 @@
 //! This is a planning calculation. Candidate public keys are hypothetical.
 //! It verifies neither a ledger source nor proof of control and grants no authority.
 
+pub mod recovery;
+
 pub type Key = [u8; 32];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

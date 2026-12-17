@@ -8,3 +8,9 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+lb-crypto = { path = "../lb-crypto" }
+lb-proof = { path = "../lb-proof" }
+sha2 = "0.11"
+stellar-xdr = "=30.0.0"

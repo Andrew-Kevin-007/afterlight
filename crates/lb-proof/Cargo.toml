@@ -1,0 +1,15 @@
+[package]
+name = "lb-proof"
+edition.workspace = true
+rust-version.workspace = true
+version = "0.1.0"
+publish.workspace = true
+
+[dependencies]
+lb-crypto = { path = "../lb-crypto" }
+ed25519-pokos = { git = "https://github.com/solana-program/ed25519-pokos-program", rev = "b86c9a2c86524e8c0c9f8e23f3acafb2061ac20b" }
+sha2 = "0.11"
+zeroize = "1"
+
+[lints]
+workspace = true
