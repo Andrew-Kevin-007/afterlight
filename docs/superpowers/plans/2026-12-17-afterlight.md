@@ -14,7 +14,7 @@ Preserve the versioned `LIFEBOAT/` domains and `lb-*` packages so the
 - [x] Check shared layouts against the recorded freeze trigger.
 - [x] Count distinct eligible Ed25519 keys at a trusted checkpoint. Test
   rotated keys, disabled masters, duplicates and insufficient weight.
-- [ ] Decode account entries from a trusted ledger export. Reject the wrong
+- [x] Decode account entries from a trusted ledger export. Reject the wrong
   network, account or ledger. Report the source and unresolved trust assumptions.
 
 ## 2. Contain a compromise on testnet
@@ -23,24 +23,31 @@ Preserve the versioned `LIFEBOAT/` domains and `lb-*` packages so the
   Run `cargo run --locked -p lb-cli -- replay` for the offline evidence check.
 - [x] Inspect unsigned envelopes against account entries and reject stale signer
   sets, unexpected operations, sequence changes and insufficient trigger reserves.
-- [ ] Fetch fresh same-ledger account entries and network settings. Verify the
+- [x] Fetch fresh same-ledger account entries and network settings. Verify the
   trigger signature before submitting on testnet. Recheck state after inclusion
   because a failed transaction can consume the preauthorization.
-- [ ] Compare an ordinary account, a successful freeze and a signer removed
+- [x] Compare an ordinary account, a successful freeze and a signer removed
   before the trigger. Record transaction results, balances and trustlines.
 
 ## 3. Demonstrate ownership and recovery limits
 
-- [ ] Bind seed proofs to the account, checkpoint configuration, network,
-  successor, epoch and nonce. Reject tampering, replay and mixed claims.
-- [ ] Distinguish native verification and committee attestations from testnet
+- [x] Bind seed proofs to the account, checkpoint configuration, network,
+  successor, epoch and nonce. Test each field and malformed input.
+- [x] Verify pre-enrolled ML-DSA control on testnet and simulate rejection of
+  key substitution and replay. This route works without generating a seed proof.
+- [ ] Exercise a fresh seed proof and the two-of-three committee path together
+  on a machine with 6 GiB free. The recorded run skipped this stage.
+- [x] Distinguish native verification and committee attestations from testnet
   execution. Only the protocol reference may model restoring authority.
-- [ ] Apply recovery to current state. Preserve surviving trustlines and never
+- [x] Apply recovery to current state. Preserve surviving trustlines and never
   restore spent balances. Show how a compromised checkpoint can mislead.
 
 ## 4. Package the exercise
 
-- [ ] Run from a clean checkout. Publish a local report with verifiable
-  evidence and explicit simulation labels. Check secrets, coverage and
-  mutation results before release. Keep the dashboard and extra signers
-  behind the working recovery exercise in priority.
+- [x] Verify a clean local clone, [report](../../../out/example/index.html),
+  recorded transactions, signatures and [trust boundaries](../../verification.md).
+- [x] Run the targeted credential scan and six checkpoint policy mutations.
+- [ ] Measure Rust line coverage on a host with the compiler profiling runtime.
+  Both local Windows GNU toolchains lacked profiler_builtins.
+- [ ] Obtain independent review of recovery authority and key handling before
+  treating the experiment as production software.

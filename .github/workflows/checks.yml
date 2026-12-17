@@ -1,0 +1,30 @@
+name: Afterlight checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: rustup component add rustfmt clippy llvm-tools-preview
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo test --locked --workspace
+      - run: cargo build --locked --release -p lb-cli
+      - run: npm ci --prefix drill --ignore-scripts --no-audit --no-fund
+      - run: node --test drill/report.test.mjs
+      - run: node drill/verify.mjs
+      - run: node drill/proof-check.mjs
+      - run: python3 scripts/mutations.py
+      - run: python3 scripts/scan.py
+      - run: cargo install cargo-llvm-cov --locked
+      - run: cargo llvm-cov --locked --workspace --fail-under-lines 80
