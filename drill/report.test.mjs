@@ -9,6 +9,19 @@ const original = JSON.parse(load('report.json'));
 test('the published view matches the inspected report',()=>{
   assert.equal(render(original).replaceAll('\r\n','\n'),load('index.html').replaceAll('\r\n','\n'));
 });
+test('replay exposes ledger receipts separately from rejected and simulated actions',()=>{
+  const html = render(original);
+  assert.doesNotMatch(html,/@@\w+@@|<script\b|<iframe\b/i);
+  const table = html.split('<tbody>')[1].split('</tbody>')[0];
+  for (const [group,count] of [['confirmed',11],['simulated',4],['rejected',2]]) {
+    const rows = table.split('</tr>').filter(row=>row.includes('class="'+group+'"'));
+    assert.equal(rows.length,count);
+    for (const row of rows) assert.equal(row.includes('/testnet/tx/'),group==='confirmed');
+  }
+  for (const t of original.transactions.filter(t=>t.result==='success')) {
+    assert.ok(table.includes('/testnet/tx/'+t.hash));
+  }
+});
 test('evidence cannot inject markup into the offline view',()=>{
   const report = structuredClone(original);
   report.started='<script>XX';

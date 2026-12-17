@@ -3,69 +3,191 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
-<title>Afterlight · Stellar recovery exercise</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Afterlight · Stellar incident replay</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#111722;color:#fff9ef;font:16px/1.55 system-ui,sans-serif}
-main{max-width:1160px;margin:auto;padding:0 4vw 64px}
-header,.switch,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
-header{padding:24px 0;border-bottom:1px solid #35404e;font-size:21px;letter-spacing:-.04em}
-small,a,th,.label,footer{font:13px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.025em}
-small,.label,th,footer{color:#bbc6d5}a{color:#99e8d8;text-underline-offset:4px;overflow-wrap:anywhere}
-.sigil{display:inline-block;width:23px;height:23px;vertical-align:-4px;margin-right:10px;background:repeating-linear-gradient(0deg,#ffb573 0 3px,transparent 3px 5px);border-radius:50%}
-.hero{position:relative;isolation:isolate;padding:5vw 0 3vw;overflow:hidden}
-.sun{position:absolute;z-index:-1;width:40%;aspect-ratio:1;right:0;top:6%;border-radius:50%;background:repeating-linear-gradient(0deg,#111722 0 3px,transparent 3px 9px),linear-gradient(#ffd59f,#e6775b 48%,#111722 75%);mask-image:linear-gradient(80deg,transparent,black 55%)}
-h1{font-size:clamp(44px,6.6vw,82px);line-height:1.04;letter-spacing:-.063em;font-weight:540;margin:18px 0 22px}
-h2{font-size:24px;font-weight:520;letter-spacing:-.035em;margin:0}
-p{color:#cad2dd;max-width:63ch;margin:12px 0}.hero p{max-width:55%;font-size:17px}
-.label{color:#ffbd82;text-transform:uppercase;letter-spacing:.1em}
-.switch{margin:28px 0 18px}.tabs{background:#080f19;padding:5px;border-radius:10px;display:flex}
+*{box-sizing:border-box}
+:root{--ink:#211d33;--muted:#625e76;--line:#e1dfeb;--violet:#6042c1}
+body{margin:0;background:#f6f5fa;color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+.wrap{width:min(1136px,92%);margin:auto}
+.row,nav,.steps,.filters,.brand,.network,label{display:flex;align-items:center;gap:14px}
+.row{justify-content:space-between;flex-wrap:wrap}
+header{background:white;border-bottom:1px solid var(--line)}
+header .row{min-height:76px}
+a{color:var(--violet);text-decoration:none;font-weight:600;font-size:14px}
+a:hover{text-decoration:underline;text-underline-offset:5px}
+.brand{font-size:24px;letter-spacing:-1.1px;gap:10px;font-weight:700;color:var(--ink)}
+.brand i{width:33px;height:33px;background:linear-gradient(155deg,#ffbc64,#ff756f 45%,#7241cb 85%);border-radius:50%;mask-image:linear-gradient(black 49%,transparent 49%),repeating-linear-gradient(transparent 0 2px,black 2px 5px)}
+nav{gap:34px}nav a{color:#514d63}
+.network,.badge{background:#e1f6ed;color:#12654c;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:650}
+.network{gap:8px;padding:7px 14px}
+.network:before{content:"";background:#178664;border-radius:50%;width:7px;height:7px}
+.title{padding:32px 0 21px}
+h1,h2,h3{margin:0;line-height:1.2;font-weight:650;letter-spacing:-.04em}
+h1{font-size:34px}h2{font-size:23px}h3{font-size:19px;letter-spacing:-.025em}
+small,.caption{color:var(--muted);font-size:13px}
+.title small,.case a,.eyebrow,td a{font:13px/1.5 Consolas,monospace}
+.hero{position:relative;isolation:isolate;background:#201837;color:white;border-radius:24px 24px 0 0;overflow:hidden}
+.sky,.hero:after{position:absolute;right:0;top:0;height:100%;width:82%;z-index:-2}
+.hero:after{content:"";width:100%;z-index:-1;background:linear-gradient(90deg,#201837 20%,#201837ed 32%,transparent 63%)}
+.story{padding:44px 4.4%;min-height:275px;display:grid;align-items:center}
+.story>div{max-width:46%}
+.eyebrow{color:#ffcfad;letter-spacing:.11em;text-transform:uppercase;font-weight:bold}
+.story h2{font-size:clamp(32px,4.4vw,58px);font-weight:600;letter-spacing:-.055em;margin:12px 0}
+em{font-style:normal;color:#ffc190}
+p{color:var(--muted);margin:12px 0 0}
+.story p{color:#ede7fc;max-width:43ch;line-height:1.55}
+.steps,.case,.panel,.scroll{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 4px 10px #2d155004}
+.steps{padding:10px;border-radius:0 0 22px 22px;border-top:none;gap:8px}
 input{position:absolute;opacity:0;width:1px;height:1px}
-label{cursor:pointer;color:#c5ced9;font-size:14px;font-weight:550;display:block;padding:8px 17px;border-radius:6px}
-#before:checked~.switch [for=before],#after:checked~.switch [for=after]{color:#151b25;background:#ffca99}
-#before:focus-visible~.switch [for=before],#after:focus-visible~.switch [for=after]{outline:3px solid #fff}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-article,details{border:1px solid #35404e;border-radius:14px;background:#192230;padding:22px}
-h3{font-size:19px;margin:26px 0 2px;letter-spacing:-.02em;font-weight:540}
-.amount{font-size:44px;letter-spacing:-.045em;line-height:1.35}
-.track{background:#35404e;height:5px;border-radius:5px;margin:18px 0}.track i{display:block;background:#8ce1ca;height:100%;border-radius:5px}
-#after:checked~.grid .case:not(.c1) i{width:0}
-#after:checked~.grid .c1{border-color:#67bfab;background:#132e32}
-#after:checked~.grid .c1 .amount{color:#9ff1d2}
-#before:checked~.grid .end,#after:checked~.grid .start{display:none}
-article p,details p{font-size:15px}
-.note{border-left:3px solid #ffbd82;margin:32px 0;padding:0 20px}
-.note p{max-width:86ch}
-details{margin:14px 0;padding:16px 20px}summary{cursor:pointer;font-weight:550}
-table{border-collapse:collapse;width:100%;text-align:left;margin-top:14px;font-size:14px}th,td{padding:12px 8px;border-top:1px solid #35404e}
-td:last-child{text-align:right}.scroll{overflow:auto}code{overflow-wrap:anywhere;color:#c6ddd6}
-footer{margin-top:32px}header small{font-size:12px}
-@media(max-width:760px){.grid{grid-template-columns:1fr}.hero p{max-width:100%}.hero{padding-top:35px}.sun{opacity:.36}.case{padding:16px}h3{margin-top:12px}.amount{font-size:34px}td,th{padding:10px 4px}td a{font-size:11px}header{gap:6px}}
+label{cursor:pointer;justify-content:center;font-size:14px;font-weight:600;color:var(--muted);gap:10px;border-radius:12px;padding:10px}
+.steps label{flex:1}label:hover{background:#f5f2fc}
+label b{border:1px solid #d5d1e1;width:25px;line-height:23px;text-align:center;border-radius:50%;font-size:12px}
+#before:checked~div [for=before],
+#freeze:checked~div [for=freeze],
+#proof:checked~div [for=proof],
+#all:checked~div [for=all],
+#confirmed:checked~div [for=confirmed],
+#rejected:checked~div [for=rejected],
+#simulated:checked~div [for=simulated]{background:#efeaff;color:#5936bb}
+#before:focus-visible~div [for=before],
+#freeze:focus-visible~div [for=freeze],
+#proof:focus-visible~div [for=proof],
+#all:focus-visible~div [for=all],
+#confirmed:focus-visible~div [for=confirmed],
+#rejected:focus-visible~div [for=rejected],
+#simulated:focus-visible~div [for=simulated]{outline:3px solid #704bda}
+#before:checked~.steps [for=before] b,#freeze:checked~.steps [for=freeze] b,#proof:checked~.steps [for=proof] b{background:var(--violet);color:white;border-color:transparent}
+#before:not(:checked)~section .start,#before:not(:checked)~.grid .start,#before:checked~.grid .end,
+#freeze:not(:checked)~section .frozen,#proof:not(:checked)~section .proof,
+#confirmed:checked~.scroll tbody tr:not(.confirmed),#rejected:checked~.scroll tbody tr:not(.rejected),#simulated:checked~.scroll tbody tr:not(.simulated){display:none}
+.heading{margin:34px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.case,.panel{padding:24px}
+.icon{width:42px;height:42px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;padding:10px;border-radius:13px;background:#f1eff7;color:#625d78}
+.case h3{margin:18px 0 4px}.case a{color:var(--muted)}
+.case p{font-size:14px}
+.amount{font-size:38px;letter-spacing:-.045em;font-weight:600;margin-top:18px}
+.amount small{letter-spacing:.04em}
+.track{background:#eceaf2;height:6px;border-radius:6px}
+.track i{display:block;background:#9273e5;height:100%;border-radius:6px;width:100%;transition:width .45s}
+#before:not(:checked)~.grid .case:not(.c1) i{width:0}
+#before:not(:checked)~.grid .c1{border-color:#86ceba;background:linear-gradient(140deg,#effdf8,white 85%)}
+.c1 .icon{color:#117159;background:#d5f5e8}
+.c1 .track i{background:#20a380}
+.c0 .end.badge,.rejected .badge{background:#ffedef;color:#a33247}
+.c2 .end.badge,.simulated .badge{background:#fff2dc;color:#8a4c0a}
+.start.badge,.heading .badge{color:#5837ae;background:#ede7ff}
+.panel p{max-width:84ch;font-size:15px}
+.milestones{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:16px;padding:0;margin:24px 0}
+.milestones li{display:grid;gap:4px;border-left:3px solid #9a80f1;padding-left:12px;font-size:15px}
+.milestones a{font:13px/1.5 Consolas,monospace}
+details{border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
+summary{cursor:pointer;font-weight:600}
+code{overflow-wrap:anywhere}
+.filters{flex-wrap:wrap;gap:4px;margin-bottom:14px}
+.filters label{padding:7px 14px}
+table{border-collapse:collapse;text-align:left;width:100%;font-size:14px}
+th,td{padding:15px;border-bottom:1px solid var(--line)}
+th{background:#eeecf5;color:var(--muted);font-size:13px}
+tr:last-child td{border:0}
+td a{white-space:nowrap}
+footer{border-top:1px solid var(--line);padding:28px 0;margin-top:44px}
+@media(max-width:900px){
+.story>div{max-width:55%}.hero:after{background:linear-gradient(90deg,#201837 18%,#201837dd 45%,transparent 83%)}
+.grid{gap:10px}.case{padding:16px}.case a{font-size:11px}th,td{padding:10px}
+}
+@media(max-width:760px){
+header .row{padding:14px 0}.brand{font-size:21px}.network{font-size:11px}
+nav{order:3;width:100%;justify-content:space-around}
+.title{padding:22px 0 15px;gap:5px}h1{font-size:28px}
+.story{padding:148px 20px 22px;min-height:342px}
+.story>div{max-width:100%}.story p{font-size:14px}
+.sky{height:224px;width:100%}.hero:after{background:linear-gradient(transparent 28%,#201837 58%)}
+.grid{grid-template-columns:1fr}.case,.panel{padding:20px}
+.steps{padding:6px;gap:2px}.steps label{flex-direction:column;gap:4px;font-size:12px;padding:8px 2px}
+.heading{gap:6px;margin-top:25px}h2{font-size:21px}
+.filters label{font-size:12px;padding:7px 9px}
+thead{position:absolute;clip-path:inset(100%)}table,tbody,td{display:block}
+tr{display:flex;flex-wrap:wrap;gap:10px;border-bottom:1px solid var(--line);padding:16px;align-items:center}
+td{padding:0;border:0}td:first-child{width:100%;font-weight:600}
+td:nth-child(3):before{content:"Ledger "}
+tr:not(.confirmed) td:nth-child(n+3){display:none}
+}
+@media(prefers-reduced-motion:reduce){.track i{transition:none}}
+
 </style>
 </head>
-<body><main>
-<header><strong><span class="sigil"></span>Afterlight</strong><small>STELLAR TESTNET &nbsp; / &nbsp; @@date@@</small></header>
-<section class="hero"><div class="sun"></div><div class="label">[DRILL KEY] &nbsp; Recorded exercise</div>
-<h1>Three accounts.<br>One timely freeze.</h1>
-<p>Each account held 1,000 LFUND, a test asset with an issuer-approved trustline. Only the account frozen in time kept its tokens.</p>
+<body>
+<header><div class="wrap row">
+<a class="brand" href="#replay"><i></i>Afterlight</a>
+<nav><a href="#replay">Replay</a><a href="#recovery">Recovery</a><a href="#evidence">Evidence</a></nav>
+<span class="network">Stellar Testnet</span>
+</div></header>
+<main class="wrap" id="replay">
+<div class="row title"><h1>Incident replay</h1><small>Recorded @@date@@ &nbsp; [DRILL KEY]</small></div>
+<input type="radio" name="phase" id="before">
+<input type="radio" name="phase" id="freeze" checked>
+<input type="radio" name="phase" id="proof">
+<section class="hero" aria-label="Recorded incident">
+<svg class="sky" viewBox="0 0 900 360" preserveAspectRatio="xMidYMid slice" fill="#ffd6c5" aria-hidden="true">
+<defs>
+<radialGradient id="glow" cx="61%" cy="60%" r="60%">
+<stop stop-color="#ffb75e"/><stop offset=".22" stop-color="#f66f72"/><stop offset=".56" stop-color="#7541ac"/><stop offset="1" stop-color="#201837"/>
+</radialGradient>
+<linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fffbd2"/><stop offset="1" stop-color="#ffa763"/></linearGradient>
+<linearGradient id="light"><stop stop-color="#5c45ae"/><stop offset=".35" stop-color="#aa73ef"/><stop offset=".61" stop-color="#ffc29b"/><stop offset="1" stop-color="#985be7"/></linearGradient>
+</defs>
+<path fill="url(#glow)" d="M0 0h900v360H0z"/>
+<g fill="none" stroke="#ffe7cc" opacity=".37"><circle cx="550" cy="208" r="134"/><circle cx="550" cy="208" r="176" stroke-dasharray="2 6"/>
+<ellipse cx="550" cy="208" rx="308" ry="76" transform="rotate(-18 550 208)"/></g>
+<circle cx="550" cy="208" r="100" fill="url(#sun)"/>
+<circle cx="550" cy="74" r="4"/><circle cx="668" cy="78" r="3"/>
+@@landscape@@
+</svg>
+<div class="story">
+<div class="start"><span class="eyebrow">01 &nbsp; / &nbsp; Before the breach</span>
+<h2>3,000 <em>LFUND</em> at risk</h2>
+<p>Each holds 1,000 LFUND. Two have a freeze ready. Only one has enrolled a post-quantum successor.</p></div>
+<div class="frozen"><span class="eyebrow">02 &nbsp; / &nbsp; Freeze executed</span>
+<h2>1,000 <em>LFUND</em> frozen</h2>
+<p>Two accounts lost all their LFUND. A timely freeze kept the third account’s tokens in place and blocked the compromised key.</p></div>
+<div class="proof"><span class="eyebrow">03 &nbsp; / &nbsp; Successor confirmed</span>
+<h2>New key proven</h2>
+<p>The registry confirmed the pre-enrolled ML-DSA-65 key. The same 1,000 LFUND remain frozen. Spending access is still disabled.</p></div>
+</div>
 </section>
-<input type="radio" name="phase" id="before"><input type="radio" name="phase" id="after" checked>
-<div class="switch"><h2>Balances on testnet</h2><div class="tabs"><label for="before">Before</label><label for="after">After</label></div></div>
+<div class="steps">
+<label for="before"><b>1</b>Setup</label>
+<label for="freeze"><b>2</b>Freeze</label>
+<label for="proof"><b>3</b>Successor</label>
+</div>
+<div class="row heading"><h2>Account comparison</h2><small>LFUND · Test asset</small></div>
 <div class="grid">@@cards@@</div>
-<div class="note"><h2>The old key failed. The funds remain locked.</h2>
-<p>The registry verified control of an ML-DSA-65 key enrolled before the incident. That confirmation does not restore spending access on Stellar. A new protocol mechanism would be required.</p>
-<p>@@proof@@</p></div>
-<details><summary>Model recovery after Ed25519 retirement</summary>
-<p>[REFERENCE IMPLEMENTATION] Under the proposed rule, the frozen account delegates authority to the confirmed successor. This assumes the master key controlled the account at a trusted checkpoint and enrollment preceded the compromise.</p>
-<p>Successor key digest<br><code>@@delegate@@</code></p>
-<p>The address and 1,000 LFUND stay with the same account. The other two accounts have no confirmed successor in this exercise. Their balances stay at zero. The model writes nothing to Stellar.</p></details>
-<details open><summary>Transaction evidence</summary>
-<p>[SIMULATED CAPABILITY] Disposable keys signed the attacker’s transactions. No cryptography was broken. Only successful submissions link to ledger records.</p>
-<div class="scroll"><table><thead><tr><th>Action</th><th>Outcome</th><th>Transaction</th></tr></thead><tbody>@@rows@@</tbody></table></div></details>
+<p class="caption">[SIMULATED CAPABILITY] Disposable keys signed the attacker’s transactions. No cryptography was broken.</p>
+<section id="recovery">
+<div class="row heading"><h2>Recovery status</h2><span class="badge">Final state</span></div>
+<div class="panel">
+<h3>New key confirmed. Spending locked.</h3>
+<ol class="milestones">@@milestones@@</ol>
+<p>Stellar rejected a payment signed by the old key. The registry checked control of the successor key enrolled before the incident.</p>
+<p>@@proof@@</p>
+<details><summary>How could spending resume?</summary>
+<p>[REFERENCE IMPLEMENTATION] A local model retires Ed25519 and delegates authority to the confirmed successor. It assumes the master key controlled the account at a trusted checkpoint and enrollment preceded compromise. This would require a protocol change. The model writes nothing to Stellar.</p>
+<p>Successor key digest<br><code>@@delegate@@</code></p></details>
 <details><summary>Trust assumptions and checkpoint</summary>
-<p>The drill operator controls the trigger, test issuer and committee keys. A silent attacker could change signers before the checkpoint. An unclaimed trigger provides no protection.</p>
+<p>One drill operator controls the trigger, issuer and committee keys. A silent attacker could change signers before the checkpoint. An unused trigger provides no protection.</p>
 <p>Checkpoint ledger @@ledger@@ · Account snapshot digest<br><code>@@pin@@</code></p>
-<p>Registry @@contract@@ &nbsp; Issuer @@issuer@@</p>
-<p>The offline verifier checks the evidence bundle. Explorer links depend on testnet history and can expire after a reset.</p></details>
-<footer><span>AFTERLIGHT / TESTNET ONLY</span><a href="report.json">View evidence JSON ↗</a></footer>
+<p>Registry @@contract@@ &nbsp; Issuer @@issuer@@</p></details>
+</div></section>
+<section id="evidence">
+<div class="row heading"><h2>Transaction evidence</h2><a href="report.json" download>Download JSON ↓</a></div>
+<input type="radio" name="filter" id="all" checked>
+<input type="radio" name="filter" id="confirmed">
+<input type="radio" name="filter" id="rejected">
+<input type="radio" name="filter" id="simulated">
+<div class="filters"><label for="all">All · @@all@@</label><label for="confirmed">Confirmed · @@confirmed@@</label><label for="rejected">Rejected · @@rejected@@</label><label for="simulated">Simulated · @@simulated@@</label></div>
+<div class="scroll"><table><thead><tr><th>Action</th><th>Outcome</th><th>Ledger</th><th>Transaction ↗</th></tr></thead><tbody>@@rows@@</tbody></table></div>
+<p class="caption">Only successful submissions link to Stellar Expert. Testnet history can expire after a reset.</p></section>
+<footer class="row"><strong>Afterlight</strong><a href="#replay">Back to replay ↑</a></footer>
 </main></body></html>
