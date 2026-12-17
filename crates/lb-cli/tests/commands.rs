@@ -70,3 +70,21 @@ fn rejects_oversized_input_and_unknown_actions() {
     assert!(!cli("mainnet", &[]).status.success());
     assert!(cli("replay", &[]).status.success());
 }
+
+#[test]
+fn recorded_stark_verifies_and_cannot_be_redirected() {
+    let data = report();
+    let mut claim = data["claim"].clone();
+    claim["holdings"] = data["after"][1].clone();
+    let valid = cli("recover", claim.to_string().as_bytes());
+    assert!(valid.status.success());
+    let result: Value = serde_json::from_slice(&valid.stdout).expect("recovery response");
+    assert_eq!(result["reference"], data["reference"]);
+    for field in ["successor", "registry"] {
+        let mut changed = claim.clone();
+        changed[field] = json!("00".repeat(32));
+        let refused = cli("verify", changed.to_string().as_bytes());
+        assert!(!refused.status.success());
+        assert!(String::from_utf8_lossy(&refused.stderr).contains("proof rejected"));
+    }
+}

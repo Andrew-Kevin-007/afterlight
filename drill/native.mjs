@@ -4,7 +4,12 @@ import { fileURLToPath } from 'node:url';
 import { createHash, generateKeyPairSync, sign, verify } from 'node:crypto';
 
 export const hex = bytes => Buffer.from(bytes).toString('hex');
-export const raw = value => Buffer.from(value, 'hex');
+export function raw(value) {
+  if (typeof value !== 'string' || value.length % 2 || !/^[a-f0-9]+$/.test(value)) {
+    throw Error('Expected canonical hexadecimal bytes');
+  }
+  return Buffer.from(value, 'hex');
+}
 export const sha = (...parts) => parts.reduce((h, p) => h.update(p), createHash('sha256')).digest();
 export function uint(n) {
   const b = Buffer.alloc(4);

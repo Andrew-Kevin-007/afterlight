@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { hex, raw, sha, uint, native } from './native.mjs';
 
 function checkPQ(key, signature, message, domain) {
+  assert.equal(key.length, 1952 * 2);
+  assert.equal(signature.length, 3309 * 2);
   // SubjectPublicKeyInfo for id-ml-dsa-65, followed by the 1952-byte public key.
   const der = Buffer.concat([raw('308207b2300b0609608648016503040312038207a100'),raw(key)]);
   const publicKey = createPublicKey({key:der,type:'spki',format:'der'});
@@ -29,8 +31,6 @@ export function verifyReport(r) {
     'Freeze protected account','Prove successor key control'];
   if (r.status === 'complete') {
     required.push('Record ML-DSA quorum receipt');
-    assert.equal(tx('Duplicate member refused').code,1);
-    assert.equal(tx('Second claim refused').code,4);
     assert.ok(r.claim.expiry >= tx('Record ML-DSA quorum receipt').ledger);
     assert.equal(r.committee.length,3);
     assert.equal(r.signatures.length,2);
@@ -38,6 +38,25 @@ export function verifyReport(r) {
     assert.ok(!r.claim && !r.signatures && !r.reference && r.limitation);
     assert.ok(!r.transactions.some(t=>t.step==='Record ML-DSA quorum receipt'));
   }
+  const refused = new Map([['Substituted key refused',7],['Replayed confirmation refused',4]]);
+  if (r.status === 'complete') {
+    refused.set('Duplicate member refused',1);
+    refused.set('Second claim refused',4);
+  }
+  for (const [name,code] of refused) {
+    const item = tx(name);
+    assert.equal(item.code,code);
+    assert.equal(item.result,'refused in simulation');
+    assert.ok(!('hash' in item) && !('ledger' in item));
+  }
+  for (const name of ['Stranger without trigger','Old key attempts payment']) {
+    const item=tx(name);
+    assert.equal(item.code,'tx_bad_auth');
+    assert.equal(item.result,'rejected at submission');
+    assert.match(item.attemptedHash,/^[0-9a-f]{64}$/);
+    assert.ok(!('hash' in item) && !('ledger' in item));
+  }
+  assert.equal(r.transactions.length,required.length + refused.size + 2);
   let previous = 0;
   for (const step of required) {
     const item = tx(step);
@@ -48,8 +67,6 @@ export function verifyReport(r) {
   }
   assert.equal(new Set(required.map(s=>tx(s).hash)).size, required.length);
   assert.equal(tx('Ordinary loss and early removal of second freeze').ledger,r.firstBreak);
-  assert.equal(tx('Substituted key refused').code,7);
-  assert.equal(tx('Replayed confirmation refused').code,4);
   assert.equal(r.before.length,3);
   assert.equal(new Set(r.before.map(a=>a.address)).size,3);
   assert.equal(r.removed.account,hex(StrKey.decodeEd25519PublicKey(r.before[2].address)));
@@ -80,8 +97,6 @@ export function verifyReport(r) {
   assert.equal(freeze,tx('Freeze protected account').hash);
   assert.equal(freeze,tx('Stranger without trigger').attemptedHash);
   assert.throws(()=>native('inspect',r.removed),/MissingAuthorization/);
-  assert.equal(tx('Old key attempts payment').code,'tx_bad_auth');
-  assert.equal(tx('Stranger without trigger').code,'tx_bad_auth');
   assert.deepEqual(r.before.map(a=>a.LFUND),Array(3).fill('1000.0000000'));
   assert.deepEqual(r.after.map(a=>a.LFUND),['0.0000000','1000.0000000','0.0000000']);
   assert.deepEqual(r.after.map(a=>a.address),r.before.map(a=>a.address));

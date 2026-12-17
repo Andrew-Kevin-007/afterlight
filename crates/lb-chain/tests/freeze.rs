@@ -170,3 +170,67 @@ fn rejects_wrong_account_excessive_input_and_invalid_arithmetic() {
     p.sequence = i64::MAX;
     assert_eq!(p.build(&[]), Err(Refusal::Sequence));
 }
+
+#[test]
+fn reject_ambiguous_arming_parameters() {
+    let mut p = plan();
+    let signer = SignerKey::Ed25519(key(8));
+    assert_eq!(p.build(&[signer.clone(), signer]), Err(Refusal::Template));
+    assert_eq!(
+        p.build(&[SignerKey::Ed25519(p.protected.clone())]),
+        Err(Refusal::Template)
+    );
+    p.sequence = -1;
+    assert_eq!(p.build(&[]), Err(Refusal::Sequence));
+    p.canary = p.trigger.clone();
+    assert_eq!(p.build(&[]), Err(Refusal::Template));
+}
+
+#[test]
+fn reject_trigger_account_liabilities_sponsorship_and_extra_entries() {
+    let p = plan();
+    let tx = p.build(&[]).expect("freeze");
+    let (g, mut t) = armed(&p, &tx);
+    let bytes = encode(tx);
+    let check = |t: &AccountEntry| inspect(&p, &bytes, &g, t, 5_000_000);
+    t.num_sub_entries = 2;
+    assert_eq!(check(&t), Err(Refusal::Reserve));
+    t.num_sub_entries = 1;
+    let mut v = AccountEntryExtensionV1::default();
+    v.liabilities.selling = 1;
+    t.ext = AccountEntryExt::V1(v.clone());
+    assert_eq!(check(&t), Err(Refusal::Reserve));
+    v.liabilities.selling = 0;
+    v.ext = AccountEntryExtensionV1Ext::V2(AccountEntryExtensionV2 {
+        num_sponsoring: 1,
+        ..Default::default()
+    });
+    t.ext = AccountEntryExt::V1(v);
+    assert_eq!(check(&t), Err(Refusal::Reserve));
+}
+#[test]
+fn only_unsigned_v1_envelopes_may_be_inspected() {
+    let p = plan();
+    let tx = p.build(&[]).expect("freeze");
+    let (g, t) = armed(&p, &tx);
+    for env in [
+        TransactionEnvelope::TxV0(TransactionV0Envelope::default()),
+        TransactionEnvelope::Tx(TransactionV1Envelope {
+            tx,
+            signatures: vec![DecoratedSignature::default()]
+                .try_into()
+                .expect("one signature"),
+        }),
+    ] {
+        assert_eq!(
+            inspect(
+                &p,
+                &env.to_xdr(Limits::none()).expect("encode"),
+                &g,
+                &t,
+                5_000_000
+            ),
+            Err(Refusal::Template)
+        );
+    }
+}

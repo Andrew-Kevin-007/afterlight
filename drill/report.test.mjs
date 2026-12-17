@@ -23,6 +23,10 @@ for (const field of ['triggerSignature','enrollment','successorKey','confirmatio
 }
 for (const [label,mutate] of Object.entries({
   missing: r=>r.transactions.pop(),
+  injected: r=>r.transactions.push({step:'extra',result:'success'}),
+  ambiguous: r=>r.enrollment+='0',
+  falseInclusion: r=>r.transactions.find(t=>t.step==='Substituted key refused').ledger=1,
+  wrongStatus: r=>r.transactions.find(t=>t.step==='Old key attempts payment').result='success',
   replay: r=>r.transactions[1].hash=r.transactions[0].hash,
   network: r=>r.network='other',
   balance: r=>r.after[1].LFUND='0.0000000',
@@ -62,4 +66,13 @@ test('reference retirement delegates only the enrolled account and never reverse
   assert.deepEqual(modeled.map(a=>a.holdings.LFUND),original.after.map(a=>a.LFUND));
   assert.deepEqual(modeled.map(a=>a.address),original.after.map(a=>a.address));
   assert.ok(modeled.every(a=>a.ed25519Retired && a.holdings.authorized));
+});
+
+test('reject a corrupted envelope signature even when the transaction ID is unchanged',()=>{
+  const archive=JSON.parse(load('transactions.json'));
+  const first=archive[original.transactions[0].hash];
+  const wire=Buffer.from(first.envelope,'base64');
+  wire[wire.length-1]^=1;
+  first.envelope=wire.toString('base64');
+  assert.throws(()=>inspectArchive(original,archive),/unverified transaction signature/);
 });
