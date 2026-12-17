@@ -1,4 +1,4 @@
-﻿# Verification and trust
+# Verification and trust
 
 ## What the drill establishes
 
@@ -63,6 +63,22 @@ no network requests. The scanner checks tracked paths and local Git history
 for common credential formats. It is a limited check, not a security audit.
 The mutation script runs a baseline and six specific checkpoint policy changes.
 The manual Linux workflow also targets 80% Rust workspace line coverage.
+
+### Windows GNU coverage
+
+On 17 December the Windows GNU debug build exercised 427 of 461 mapped
+production lines (92.62%). Both installed compilers lacked the LLVM profiling
+runtime. The local fallback uses Python-enabled GDB and GNU objdump on PATH.
+Run `python scripts/coverage_gnu.py` after fetching the locked dependencies.
+It collects DWARF statement lines for the root workspace's Rust source files
+and counts each line once across test binaries and the replay, inspect and
+recover commands. Inline test modules, integration test source, JavaScript and
+the separate Soroban workspace are excluded. Code with no emitted statement
+location cannot be measured this way. The result is specific to this debug
+build. LLVM coverage is a separate measurement and has not been run here.
+
+See the [security review notes](security-review.md) for the trust assumptions
+and the remaining independent review scope.
 
 ## Contract build
 

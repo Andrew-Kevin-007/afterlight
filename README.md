@@ -52,12 +52,13 @@ A public cryptographic break detector is outside this implementation.
 
 The native proof of seed knowledge uses two worker threads. It needs 6 GiB
 of free memory. On Windows the runner checks for 6 GiB of commit headroom
-and at least 4.5 GiB of physical memory available, allowing paging. On smaller machines the enrollment exercise still runs and reports
+and at least 4.5 GiB of physical memory available, allowing paging.
+On smaller machines the enrollment exercise still runs and reports
 the skipped proof explicitly. The published example includes
 a 65,433-byte proof, two ML-DSA-65 attestations and an [on-chain quorum receipt](https://stellar.expert/explorer/testnet/tx/82da74bf6efb1fb2e38ade51611c34b6538e8d2daa9871cbc8a539112e722a46).
 The same operator ran both committee members. The contract verified their
 signatures. The native verifier checked the proof.
-See [verification and trust](docs/verification.md) for boundaries and tests.
+See [verification and trust](docs/verification.md) and the [security review notes](docs/security-review.md).
 
 ## Verify the evidence
 

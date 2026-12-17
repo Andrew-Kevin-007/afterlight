@@ -35,8 +35,8 @@ Preserve the versioned `LIFEBOAT/` domains and `lb-*` packages so the
   successor, epoch and nonce. Test each field and malformed input.
 - [x] Verify pre-enrolled ML-DSA control on testnet and simulate rejection of
   key substitution and replay. This route works without generating a seed proof.
-- [ ] Exercise a fresh seed proof and the two-of-three committee path together
-  on a machine with 6 GiB free. The recorded run skipped this stage.
+- [x] Generate a fresh seed proof and confirm the two-of-three committee
+  receipt on testnet. The archived exercise reached ledger 6295433.
 - [x] Distinguish native verification and committee attestations from testnet
   execution. Only the protocol reference may model restoring authority.
 - [x] Apply recovery to current state. Preserve surviving trustlines and never
@@ -47,7 +47,8 @@ Preserve the versioned `LIFEBOAT/` domains and `lb-*` packages so the
 - [x] Verify a clean local clone, [report](../../../out/example/index.html),
   recorded transactions, signatures and [trust boundaries](../../verification.md).
 - [x] Run the targeted credential scan and six checkpoint policy mutations.
-- [ ] Measure Rust line coverage on a host with the compiler profiling runtime.
-  Both local Windows GNU toolchains lacked profiler_builtins.
+- [x] Measure workspace Rust source-line coverage. The Windows GNU fallback
+  recorded 427 of 461 executable lines (92.62%). See [method](../../verification.md).
+- [x] Record [security checks and residual risks](../../security-review.md).
 - [ ] Obtain independent review of recovery authority and key handling before
   treating the experiment as production software.
