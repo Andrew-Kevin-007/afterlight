@@ -7,9 +7,15 @@ three accounts that each hold 1,000 LFUND, a test token whose issuer must
 authorize each trustline. A freeze can preserve that authorization and the
 balance at the original address. Timing determines whether it works.
 
-[Open the recorded exercise locally](out/example/index.html) after cloning.
-Switch between **Before** and **After**, then expand the recovery model and
-transaction evidence. The page works offline without a wallet or build.
+[Open the interactive replay](out/example/index.html) · [Watch the 51-second walkthrough](docs/afterlight.webm) · [Read the pitch](docs/submission.md)
+
+![Afterlight replay showing the protected account retaining 1,000 LFUND while the other two lose their tokens](docs/dashboard.png)
+
+After cloning, open `out/example/index.html` in a browser. No wallet, build
+or server is needed. Select **Setup**, **Freeze** and **Successor** to follow
+the incident. Under **Evidence**, filter for **Rejected** to find the old
+key’s failed payment. Switch to **Confirmed** to inspect the freeze receipt.
+Explorer links require a connection. The dashboard and video replay a recorded run.
 
 | Testnet account | Incident | LFUND left |
 | --- | --- | ---: |
