@@ -35,8 +35,11 @@ export async function fund(k) {
 }
 export async function snapshot(k, issuer, minLedger) {
   for (let i = 0; i < 15; i++) {
-    const a = await json(horizon + '/accounts/' + id(k));
-    if (a.last_modified_ledger >= minLedger) {
+    // A credit payment can update only the trustline. The account entry's
+    // last_modified_ledger may stay behind even after Horizon has ingested it.
+    const head = await json(horizon + '/');
+    if (head.history_latest_ledger >= minLedger) {
+      const a = await json(horizon + '/accounts/' + id(k));
       const line = a.balances.find(b => b.asset_code === 'LFUND' && b.asset_issuer === id(issuer));
       assert.ok(line?.is_authorized, 'issuer authorization missing');
       return { address: id(k), LFUND: line.balance, authorized: line.is_authorized,
@@ -105,7 +108,7 @@ export function client(payer, record) {
   async function deploy(owner, canary, members) {
     const wasm = readFileSync(new URL('../contracts/dist/afterlight_recovery.wasm', import.meta.url));
     const wasmHash = sha(wasm);
-    assert.equal(hex(wasmHash), 'd01c9e0e25835f052a6e7a764ce3927fece034fb76473ec47c766693c0d3ac01');
+    assert.equal(hex(wasmHash), '58383a4f7f5047441f5ba25502c3590b5250f1078edb243adb5d9fd51fe1bedf');
     await invoke('Upload registry', Operation.uploadContractWasm({ wasm }));
     const result = await invoke('Deploy registry', Operation.createCustomContract({
       address: new Address(id(payer)), wasmHash, salt: randomBytes(32),

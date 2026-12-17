@@ -30,7 +30,9 @@ export function native(mode, request, seed) {
 export function member() {
   const { privateKey, publicKey } = generateKeyPairSync('ml-dsa-65');
   const key = publicKey.export({ format: 'der', type: 'spki' }).subarray(-1952);
-  return { key, attest(request) {
+  return { key, confirm(message) {
+    return sign(null, message, {key: privateKey, context: Buffer.from('AFTERLIGHT/RECOVERY/v1')});
+  }, attest(request) {
     const { verdict } = native('verify', request);
     const context = Buffer.from('LIFEBOAT/COMMITTEE/v1');
     const sig = sign(null, raw(verdict), { key: privateKey, context });

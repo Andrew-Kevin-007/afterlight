@@ -51,6 +51,13 @@ async function drill() {
   console.log('[DRILL KEY] Disposable testnet identities only. Run', run);
   const registry = await configure();
   const contract = StrKey.decodeContract(report.contract);
+  const successor = member();
+  const successorHash = sha(successor.key);
+  report.successorKey = hex(successor.key);
+  const binding = [networkId,contract,protectedKey.rawPublicKey(),successorHash];
+  const enrollment = protectedKey.sign(sha('AFTERLIGHT/ENROLL/v1', ...binding));
+  report.enrollment = hex(enrollment);
+  await invoke('Enroll post-quantum successor',registry.call('enroll', bytes(successorHash), bytes(enrollment)));
   const payload = sha('LIFEBOAT/FREEZE-TRIGGER/v1', networkId, contract);
   const extra = SignerKey.encodeSignerKey(xdr.SignerKey.signerKeyTypeEd25519SignedPayload(
     new xdr.SignerKeyEd25519SignedPayload({ed25519:canary.rawPublicKey(),payload})));
@@ -82,6 +89,7 @@ async function drill() {
   const sig = canary.signPayloadDecorated(payload);
   assert.ok(canary.verify(payload,sig.signature.value));
   await invoke('Publish verified trigger',registry.call('trigger',bytes(sig.signature.value)));
+  report.triggerSignature = hex(sig.signature.value);
   const current = await entries([protectedKey,trigger,struck,backup],firstBreak);
   const settings = (await server.getLatestLedger()).headerXdr;
   assert.ok(settings.baseFee <= 1000, 'fee bump needed');
@@ -109,13 +117,20 @@ async function drill() {
   assert.equal(report.before[1].address,report.after[1].address);
   report.firstBreak=firstBreak;
   console.log('[TESTNET] LFUND remaining',report.after.map(a=>a.LFUND).join(' / '));
+  const signature = successor.confirm(sha('AFTERLIGHT/CONFIRM/v1', ...binding, sig.signature.value));
+  report.confirmation = hex(signature);
+  const confirm = key => registry.call('confirm',bytes(key),bytes(signature));
+  await invoke('Substituted key refused',confirm(members[0].key),7);
+  const confirmed = await invoke('Prove successor key control',confirm(successor.key));
+  assert.equal(hex(scValToNative(confirmed.returnValue)),hex(successorHash));
+  await invoke('Replayed confirmation refused',confirm(successor.key),4);
+  report.enrolledControl = hex(successorHash);
   if (freemem() < 6 * 1024 ** 3) {
     report.limitation = 'Proof skipped. Less than 6 GiB of free RAM.';
     console.log('[LIMITATION]',report.limitation);
     return;
   }
-  const successor = member();
-  report.successorKey = hex(successor.key);
+
   const request = {...report.checkpoint,firstBreak,successor:hex(sha(successor.key)),expiry:frozen+600};
   const {proof,proofHash} = native('prove',request,Buffer.from(protectedKey.rawSecretKey()));
   request.proof = proof;
@@ -141,7 +156,7 @@ async function drill() {
 }
 try {
   await drill();
-  report.status = report.reference ? 'complete' : 'containment only';
+  report.status = report.reference ? 'complete' : 'enrolled successor confirmed';
 } catch (error) {
   report.status = 'interrupted';
   console.error('Stopped:',String(error.message).replace(/S[A-Z2-7]{55}/g,'[redacted]').slice(0,500));

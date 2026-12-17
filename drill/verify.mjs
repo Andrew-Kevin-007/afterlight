@@ -1,0 +1,83 @@
+import { createPublicKey, verify } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { Keypair, Networks, StrKey } from '@stellar/stellar-sdk';
+import assert from 'node:assert/strict';
+import { hex, raw, sha, uint, native } from './native.mjs';
+
+function checkPQ(key, signature, message, domain) {
+  // SubjectPublicKeyInfo for id-ml-dsa-65, followed by the 1952-byte public key.
+  const der = Buffer.concat([raw('308207b2300b0609608648016503040312038207a100'),raw(key)]);
+  const publicKey = createPublicKey({key:der,type:'spki',format:'der'});
+  assert.equal(publicKey.asymmetricKeyType,'ml-dsa-65');
+  assert.ok(verify(null,message,{key:publicKey,context:Buffer.from(domain)},raw(signature)),'ML-DSA signature mismatch');
+}
+
+export function verifyReport(r) {
+  assert.equal(r.network, Networks.TESTNET);
+  assert.ok(['complete','enrolled successor confirmed'].includes(r.status));
+  const tx = label => {
+    const events = r.transactions.filter(t=>t.step===label);
+    assert.equal(events.length,1);
+    return events[0];
+  };
+  const network = sha(r.network);
+  const contract = StrKey.decodeContract(r.contract);
+  const owner = Keypair.fromPublicKey(r.before[1].address);
+  const keyHash = sha(raw(r.successorKey));
+  assert.equal(hex(keyHash),r.enrolledControl);
+  const binding = [network,contract,owner.rawPublicKey(),keyHash];
+  assert.ok(owner.verify(sha('AFTERLIGHT/ENROLL/v1',...binding),raw(r.enrollment)));
+  const trigger = raw(r.triggerSignature);
+  assert.ok(Keypair.fromPublicKey(r.canary).verify(sha('LIFEBOAT/FREEZE-TRIGGER/v1',network,contract),trigger));
+  checkPQ(r.successorKey,r.confirmation,sha('AFTERLIGHT/CONFIRM/v1',...binding,trigger),'AFTERLIGHT/RECOVERY/v1');
+  const pin = r.checkpoint;
+  assert.equal(pin.account,hex(owner.rawPublicKey()));
+  assert.equal(pin.registry,hex(contract));
+  assert.equal(pin.checkpoint,hex(sha('AFTERLIGHT/CHECKPOINT/v1',network,uint(pin.ledger),raw(pin.entry))));
+  assert.ok(pin.ledger<=r.firstBreak);
+  assert.equal(r.inspection.registry,pin.registry);
+  assert.equal(r.inspection.account,pin.account);
+  assert.equal(r.inspection.canary,hex(StrKey.decodeEd25519PublicKey(r.canary)));
+  const freeze = native('inspect',r.inspection).hash;
+  assert.equal(freeze,tx('Freeze protected account').hash);
+  assert.equal(freeze,tx('Stranger without trigger').attemptedHash);
+  assert.throws(()=>native('inspect',r.removed),/MissingAuthorization/);
+  assert.equal(tx('Old key attempts payment').code,'tx_bad_auth');
+  assert.equal(tx('Stranger without trigger').code,'tx_bad_auth');
+  assert.deepEqual(r.before.map(a=>a.LFUND),Array(3).fill('1000.0000000'));
+  assert.deepEqual(r.after.map(a=>a.LFUND),['0.0000000','1000.0000000','0.0000000']);
+  assert.deepEqual(r.after.map(a=>a.address),r.before.map(a=>a.address));
+  assert.equal(r.after[1].XLM,r.before[1].XLM);
+  assert.equal(r.after[1].active,0);
+  assert.equal(r.after[1].authorized,true);
+  if (r.status==='complete') {
+    for (const [key,value] of Object.entries(pin)) assert.equal(r.claim[key],value);
+    assert.equal(r.claim.successor,r.enrolledControl);
+    assert.equal(r.claim.firstBreak,r.firstBreak);
+    const result = native('recover',{...r.claim,holdings:r.after[1]});
+    assert.deepEqual(result.reference,r.reference);
+    assert.equal(new Set(r.committee).size,3);
+    for (const i of [0,1]) checkPQ(r.committee[i],r.signatures[i],raw(result.verdict),'LIFEBOAT/COMMITTEE/v1');
+  }
+}
+
+// Optional network corroboration checks ledger inclusion separately from local evidence.
+export async function verifyLedger(r) {
+  for (const item of r.transactions.filter(t=>t.result==='success')) {
+    assert.match(item.hash,/^[a-f0-9]{64}$/);
+    const resp = await fetch('https://horizon-testnet.stellar.org/transactions/'+item.hash,{signal:AbortSignal.timeout(20000)});
+    assert.ok(resp.ok,'Transaction unavailable, HTTP '+resp.status);
+    const tx = await resp.json();
+    assert.ok(tx.successful);
+    assert.equal(tx.ledger,item.ledger);
+    assert.equal(tx.hash,item.hash);
+    console.log('Confirmed',item.step,item.ledger);
+  }
+}
+if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
+  const data = JSON.parse(readFileSync(process.argv[2] ?? 'out/example/report.json'));
+  verifyReport(data);
+  console.log('Offline checks passed.',data.status);
+  if (process.argv.includes('--ledger')) await verifyLedger(data);
+}

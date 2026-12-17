@@ -22,6 +22,7 @@ pub enum Failure {
     Consumed = 4,
     Malformed = 5,
     Missing = 6,
+    WrongKey = 7,
 }
 
 #[contract]
@@ -60,6 +61,62 @@ impl Recovery {
         store.extend_ttl(ttl, ttl);
         Ok(())
     }
+    /// The holder of the classic key must authorize enrollment before the
+    /// canary fires. This record cannot change Stellar's own signer list.
+    pub fn enroll(e: Env, successor: Id, signature: BytesN<64>) -> Result<(), Failure> {
+        let store = e.storage().instance();
+        if store.has(&3u32) || store.has(&5u32) {
+            return Err(Failure::Consumed);
+        }
+        let account: Id = store.get(&0u32).ok_or(Failure::Missing)?;
+        let mut pre = Bytes::from_slice(&e, b"AFTERLIGHT/ENROLL/v1");
+        pre.append(&e.ledger().network_id().into());
+        pre.append(&Bytes::from_array(&e, &registry(&e)?));
+        pre.append(&account.clone().into());
+        pre.append(&successor.clone().into());
+        e.crypto().ed25519_verify(
+            &account,
+            &e.crypto().sha256(&pre).to_bytes().into(),
+            &signature,
+        );
+        store.set(&5u32, &successor);
+        Ok(())
+    }
+    /// Separate evidence of pre-enrolled key possession. It cannot create or
+    /// overwrite the native proof committee receipt.
+    pub fn confirm(e: Env, key: Member, signature: BytesN<3309>) -> Result<Id, Failure> {
+        let store = e.storage().instance();
+        if !store.has(&3u32) {
+            return Err(Failure::NotTriggered);
+        }
+        if store.has(&6u32) {
+            return Err(Failure::Consumed);
+        }
+        let expected: Id = store.get(&5u32).ok_or(Failure::Missing)?;
+        if e.crypto().sha256(&key.clone().into()).to_bytes() != expected {
+            return Err(Failure::WrongKey);
+        }
+        let account: Id = store.get(&0u32).ok_or(Failure::Missing)?;
+        let mut pre = Bytes::from_slice(&e, b"AFTERLIGHT/CONFIRM/v1");
+        pre.append(&e.ledger().network_id().into());
+        pre.append(&Bytes::from_array(&e, &registry(&e)?));
+        pre.append(&account.into());
+        pre.append(&expected.clone().into());
+        let trigger: BytesN<64> = store.get(&3u32).ok_or(Failure::Missing)?;
+        pre.append(&trigger.into());
+        e.crypto().ml_dsa_65_verify(
+            &key,
+            &e.crypto().sha256(&pre).to_bytes().into(),
+            &signature,
+            &Bytes::from_slice(&e, b"AFTERLIGHT/RECOVERY/v1"),
+        );
+        store.set(&6u32, &expected);
+        Ok(expected)
+    }
+    pub fn confirmed(e: Env) -> Option<Id> {
+        e.storage().instance().get(&6u32)
+    }
+
     pub fn trigger(e: Env, signature: BytesN<64>) -> Result<(), Failure> {
         let store = e.storage().instance();
         if store.has(&3u32) {
