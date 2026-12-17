@@ -19,8 +19,13 @@ Preserve the versioned `LIFEBOAT/` domains and `lb-*` packages so the
 
 ## 2. Contain a compromise on testnet
 
-- [ ] Port the gate 2 trigger and freeze checks into the chain client. Refuse
-  stale signer sets before submission because failure can consume the signer.
+- [x] Reconstruct the gate 2 freeze in Rust and match both recorded preauthorizations.
+  Run `cargo run --locked -p lb-cli -- replay` for the offline evidence check.
+- [x] Inspect unsigned envelopes against account entries and reject stale signer
+  sets, unexpected operations, sequence changes and insufficient trigger reserves.
+- [ ] Fetch fresh same-ledger account entries and network settings. Verify the
+  trigger signature before submitting on testnet. Recheck state after inclusion
+  because a failed transaction can consume the preauthorization.
 - [ ] Compare an ordinary account, a successful freeze and a signer removed
   before the trigger. Record transaction results, balances and trustlines.
 
