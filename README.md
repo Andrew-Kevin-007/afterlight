@@ -1,8 +1,9 @@
 # Afterlight
 
-**What can a Stellar custodian save if a signing key stops being trustworthy?**
+**Check who can authorize a Stellar payment and rehearse a signing key compromise.**
 
-Afterlight is a testnet incident drill for existing classic accounts. It compares
+Afterlight reads classic Stellar signer weights directly from Horizon. Its
+browser drill runs on testnet with disposable accounts. It compares
 three accounts that each hold 1,000 LFUND, a test token whose issuer must
 authorize each trustline. A freeze can preserve that authorization and the
 balance at the original address. Timing determines whether it works.
@@ -11,10 +12,12 @@ balance at the original address. Timing determines whether it works.
 
 ![Afterlight landing page with painted hands and rotating gold medallions](docs/home.png)
 
-**Try the console with Node.js 26.** Run `node drill/server.mjs` from the
-repository root, then open [Afterlight](http://127.0.0.1:4180/) and select
-**Launch dashboard**. Browse the bundled example without installing dependencies.
-Follow [setup](#how-to-run) to start live testnet drills or verify reports.
+**Try the console with Node.js 26.** From the repository root, run
+`npm ci --prefix drill --ignore-scripts`, then `node drill/server.mjs`.
+Open [Afterlight](http://127.0.0.1:4180/). Choose **Check an account** for
+a public G address, or **Try a testnet drill** for an independent rehearsal.
+The [static deployment guide](docs/deployment.md) covers Pages and Vercel.
+The [native setup](#how-to-run) adds the registry and seed proof.
 
 ![Testnet drill console showing the protected balance and event history](docs/console.png)
 
@@ -49,8 +52,9 @@ cargo build --release --locked -p lb-cli
 node drill/server.mjs
 ```
 
-Open [the console](http://127.0.0.1:4180/dashboard). Select **New testnet drill**
-and **Start drill**. Keep the server running while the worker requests free
+Open [the console](http://127.0.0.1:4180/dashboard). Select **New drill**,
+enable **Include the local registry and seed proof**, and select **Start drill**.
+Keep the server running while the worker requests free
 test funds, deploys the contract and reports events. Use **Recovery** to
 inspect the result. **Verify locally** checks report evidence and any archived
 transactions. **Export JSON** saves a copy of the selected report.
