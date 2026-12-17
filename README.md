@@ -50,9 +50,13 @@ represent a future compromise. The transfers, freeze and successor confirmation
 are real Stellar testnet operations. A controlled drill key releases the trigger.
 A public cryptographic break detector is outside this implementation.
 
-With 6 GiB of free RAM or more the runner also attempts a native proof of seed
-knowledge. On smaller machines the enrollment exercise still runs and reports
-the skipped proof explicitly. The published example followed this smaller path.
+The native proof of seed knowledge uses two worker threads. It needs 6 GiB
+of free memory. On Windows the runner checks for 6 GiB of commit headroom
+and at least 4.5 GiB of physical memory available, allowing paging. On smaller machines the enrollment exercise still runs and reports
+the skipped proof explicitly. The published example includes
+a 65,433-byte proof, two ML-DSA-65 attestations and an [on-chain quorum receipt](https://stellar.expert/explorer/testnet/tx/82da74bf6efb1fb2e38ade51611c34b6538e8d2daa9871cbc8a539112e722a46).
+The same operator ran both committee members. The contract verified their
+signatures. The native verifier checked the proof.
 See [verification and trust](docs/verification.md) for boundaries and tests.
 
 ## Verify the evidence
@@ -71,9 +75,9 @@ public XDR, then use `node drill/verify.mjs` with that path.
 
 ### Recorded testnet run, 17 December 2026
 
-- [Registry CCNU5E4C…IFCUPF](https://stellar.expert/explorer/testnet/contract/CCNU5E4CFUXR4LVGBLIG33XW4QORHGAZKIBMJPANIPXZG6G2S6IFCUPF)
-- [Owner enrollment](https://stellar.expert/explorer/testnet/tx/28c79d35bdf9028ba4712d81630b2eab10350216eb5227385b0baa2c42b6c751) · [Freeze](https://stellar.expert/explorer/testnet/tx/4b16cae87e7f61e634fa124baeb33b38819f592206281eb9ea9cf58bfebbef3e) · [ML-DSA confirmation](https://stellar.expert/explorer/testnet/tx/3412d1396f05c59767cd7024ed2d6e130897bfc46e6559fb629a509afbbccb6d)
-- [Public report](out/example/report.json) · [Ten envelopes and results](out/example/transactions.json) · [Contract source](contracts/recovery/src/lib.rs)
+- [Registry CCSZHMS5…TBIKA5](https://stellar.expert/explorer/testnet/contract/CCSZHMS53O4F6XHIEU5SEUXCFHIRL23Z57NXFERXFMIEOB3KKKTBIKA5)
+- [Owner enrollment](https://stellar.expert/explorer/testnet/tx/2062300a6d29fb9134c4c65127330f59cbc7b4d9b184442f43f8618c6068e162) · [Freeze](https://stellar.expert/explorer/testnet/tx/31edbf4fc0b5de404e43e815a6fa6d61930a9f39fa45885745d79bde4c3f5943) · [ML-DSA confirmation](https://stellar.expert/explorer/testnet/tx/41c0b7a139c07c8efd08b48fde2244db304028bcbedc448dea2b1ee534c8ca54)
+- [Public report](out/example/report.json) · [Eleven envelopes and results](out/example/transactions.json) · [Contract source](contracts/recovery/src/lib.rs)
 
 The earlier feasibility experiment remains available through
 `cargo run --locked -p lb-cli -- replay`. Its transaction is separate from the exercise above.

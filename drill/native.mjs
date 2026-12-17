@@ -11,14 +11,29 @@ export function uint(n) {
   b.writeUInt32BE(n);
   return b;
 }
+// Windows can page out inactive data. Check both physical headroom and
+// uncommitted capacity. Never change system memory or page file settings.
+export function canProve() {
+  const gib = 1024 ** 3;
+  const available = freemem();
+  if (process.platform !== 'win32') return available >= 6 * gib;
+  if (available < 4.5 * gib) return false;
+  const query = String.raw`$s=(Get-Counter '\Memory\Commit Limit','\Memory\Committed Bytes' -ErrorAction Stop).CounterSamples; [long]($s[0].CookedValue-$s[1].CookedValue)`;
+  const result = spawnSync(process.env.SystemRoot + '/System32/WindowsPowerShell/v1.0/powershell.exe',
+    ['-NoProfile', '-NonInteractive', '-Command', query],
+    { timeout: 8000, encoding:'utf8', windowsHide:true });
+  return result.status===0 ? Number(result.stdout.trim()) >= 6 * gib : available >= 6 * gib;
+}
 export function native(mode, request, seed) {
   const path = process.env.AFTERLIGHT_BIN ?? fileURLToPath(new URL(
     '../target/release/afterlight' + (process.platform === 'win32' ? '.exe' : ''), import.meta.url));
-  if (mode === 'prove' && freemem() < 6 * 1024 ** 3) throw Error('Proving requires 6 GiB of free memory');
+
   const json = Buffer.from(JSON.stringify(request));
   const input = seed ? Buffer.concat([seed, json]) : json;
   try {
-    const r = spawnSync(path, [mode], { input, timeout: 180000, maxBuffer: 1024 * 1024 });
+    if (mode === 'prove' && !canProve()) throw Error('Insufficient proving memory');
+    const r = spawnSync(path, [mode], { input, timeout: 180000, maxBuffer: 1024 * 1024,
+      env: {...process.env, RAYON_NUM_THREADS:'2'} });
     if (r.error) throw Error('Native process failed. Build the release CLI and check free memory.');
     if (r.status !== 0) throw Error(mode + ' refused. ' + r.stderr.toString().slice(0, 180));
     return JSON.parse(r.stdout);

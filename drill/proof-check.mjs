@@ -1,4 +1,4 @@
-import { freemem } from 'node:os';
+import { canProve } from './native.mjs';
 import { readFileSync } from 'node:fs';
 import { Keypair, Networks, xdr } from '@stellar/stellar-sdk';
 import assert from 'node:assert/strict';
@@ -6,8 +6,8 @@ import { hex, native, raw, sha, uint, member } from './native.mjs';
 
 // Independent of network access. Adapt the public checkpoint shape to a new
 // throwaway account. Never read a user key or persist the proof or seed.
-if (freemem() < 6 * 1024 ** 3) {
-  console.error('[LIMITATION] Native proving test needs 6 GiB free RAM.');
+if (!canProve()) {
+  console.error('[LIMITATION] Insufficient available memory for native proving.');
   process.exitCode = 2;
 } else {
   const owner = Keypair.random();

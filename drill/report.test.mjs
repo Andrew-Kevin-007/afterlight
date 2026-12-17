@@ -30,7 +30,12 @@ for (const [label,mutate] of Object.entries({
   stale: r=>r.checkpoint.ledger=r.firstBreak+1,
   trigger: r=>r.inspection.sequence='5',
   threshold: r=>r.after[1].weight=1,
-  mislabel: r=>r.status='complete',
+  mislabel: r=>r.status='enrolled successor confirmed',
+  proof: r=>r.claim.proof=r.claim.proof.slice(0,-4),
+  quorum: r=>r.signatures[1]=r.signatures[0],
+  expiry: r=>r.claim.expiry+=1,
+  mix: r=>r.claim.account=r.removed.account,
+  successor: r=>r.claim.successor='00'.repeat(32),
   replacement: r=>r.removed=r.inspection,
 })) test('reject altered evidence / '+label,()=>{
   const copy=structuredClone(original);

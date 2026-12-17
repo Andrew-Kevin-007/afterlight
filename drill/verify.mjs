@@ -27,7 +27,17 @@ export function verifyReport(r) {
     'Deploy registry','Enroll post-quantum successor','Install both gated freezes',
     'Ordinary loss and early removal of second freeze','Publish verified trigger',
     'Freeze protected account','Prove successor key control'];
-  if (r.status === 'complete') required.push('Record ML-DSA quorum receipt');
+  if (r.status === 'complete') {
+    required.push('Record ML-DSA quorum receipt');
+    assert.equal(tx('Duplicate member refused').code,1);
+    assert.equal(tx('Second claim refused').code,4);
+    assert.ok(r.claim.expiry >= tx('Record ML-DSA quorum receipt').ledger);
+    assert.equal(r.committee.length,3);
+    assert.equal(r.signatures.length,2);
+  } else {
+    assert.ok(!r.claim && !r.signatures && !r.reference && r.limitation);
+    assert.ok(!r.transactions.some(t=>t.step==='Record ML-DSA quorum receipt'));
+  }
   let previous = 0;
   for (const step of required) {
     const item = tx(step);

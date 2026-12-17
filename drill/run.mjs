@@ -2,7 +2,7 @@
 import { Asset, Keypair, Operation as op, SignerKey, StrKey, xdr } from '@stellar/stellar-sdk';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { freemem } from 'node:os';
+import { canProve } from './native.mjs';
 import assert from 'node:assert/strict';
 import { id, server, network, fund, entries, snapshot, build, client, vector, bytes, u32, scValToNative } from './chain.mjs';
 import { hex, raw, sha, uint, member, native } from './native.mjs';
@@ -126,8 +126,8 @@ async function drill() {
   assert.equal(hex(scValToNative(confirmed.returnValue)),hex(successorHash));
   await invoke('Replayed confirmation refused',confirm(successor.key),4);
   report.enrolledControl = hex(successorHash);
-  if (freemem() < 6 * 1024 ** 3) {
-    report.limitation = 'Proof skipped. Less than 6 GiB of free RAM.';
+  if (!canProve()) {
+    report.limitation = 'Proof skipped. Insufficient available proving memory.';
     console.log('[LIMITATION]',report.limitation);
     return;
   }
