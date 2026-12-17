@@ -7,15 +7,24 @@ three accounts that each hold 1,000 LFUND, a test token whose issuer must
 authorize each trustline. A freeze can preserve that authorization and the
 balance at the original address. Timing determines whether it works.
 
-[Open the interactive replay](out/example/index.html) · [Watch the 51-second walkthrough](docs/afterlight.webm) · [Read the pitch](docs/submission.md)
+[Run the app](#how-to-run) · [Offline replay](out/example/index.html) · [Watch the replay walkthrough](docs/afterlight.webm) · [Read the pitch](docs/submission.md)
 
-![Afterlight replay showing the protected account retaining 1,000 LFUND while the other two lose their tokens](docs/dashboard.png)
+![Afterlight landing page with a procedural eclipse](docs/home.png)
+
+**Try the console with Node.js 26.** Run `node drill/server.mjs` from the
+repository root, then open [Afterlight](http://127.0.0.1:4180/) and select
+**Launch dashboard**. Browse the bundled example without installing dependencies.
+Follow [setup](#how-to-run) to start live testnet drills or verify reports.
+
+![Testnet drill console showing the protected balance and event history](docs/console.png)
+
+### Offline replay
 
 After cloning, open `out/example/index.html` in a browser. No wallet, build
 or server is needed. Select **Setup**, **Freeze** and **Successor** to follow
 the incident. Under **Evidence**, filter for **Rejected** to find the old
 key’s failed payment. Switch to **Confirmed** to inspect the freeze receipt.
-Explorer links require a connection. The dashboard and video replay a recorded run.
+Explorer links require a connection. The standalone HTML and video replay a recorded run.
 
 | Testnet account | Incident | LFUND left |
 | --- | --- | ---: |
@@ -37,9 +46,23 @@ mainnet funds or user keys are required for the exercise.
 ```sh
 npm ci --prefix drill --ignore-scripts --no-audit --no-fund
 cargo build --release --locked -p lb-cli
+node drill/server.mjs
 ```
 
-**Run a fresh exercise** with one command after setup.
+Open [the console](http://127.0.0.1:4180/dashboard). Select **New testnet drill**
+and **Start drill**. Keep the server running while the worker requests free
+test funds, deploys the contract and reports events. Use **Recovery** to
+inspect the result. **Verify locally** checks report evidence and any archived
+transactions. **Export JSON** saves a copy of the selected report.
+
+The local server binds to IPv4 loopback. Use the exact address above. Do
+not expose this single-user development server through a public proxy.
+It accepts one drill at a time with a minute between starts and a 15-minute
+timeout. Closing the tab leaves the worker running. Finished and interrupted
+reports live under `out/<run-id>/`. A testnet outage may require a fresh run.
+Press Ctrl+C after the drill to stop the server.
+
+**CLI alternative** after setup
 
 ```sh
 cargo run --release --locked -p lb-cli -- drill --network testnet

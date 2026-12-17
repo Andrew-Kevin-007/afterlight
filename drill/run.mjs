@@ -12,8 +12,10 @@ const run = randomUUID();
 const dir = new URL('../out/' + run + '/', import.meta.url);
 mkdirSync(dir, { recursive: true });
 const report = { run, network, started: new Date().toISOString(), transactions: [] };
+process.send?.({run,started:report.started});
 function record(step, result) {
   report.transactions.push({ step, ...result });
+  process.send?.({event:{step,...result}});
   console.log('[TESTNET]', step, result.hash ?? result.result, result.code ?? '');
 }
 const payer = Keypair.random();

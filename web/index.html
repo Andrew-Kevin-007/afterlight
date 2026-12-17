@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c0c0b">
+<title>Afterlight — Stellar custody lab</title>
+<link rel="icon" href="/mark.svg">
+<link rel="stylesheet" href="/style.css">
+<script defer src="/orbit.js"></script>
+</head>
+<body class="home">
+<header><a class="brand" href="/"><img alt="" width="37" height="37" src="/mark.svg">Afterlight</a><nav><a href="#protocol">How it works</a><a href="#limits">Trust model</a></nav><a class="enter" href="/dashboard">Open console <span>↗</span></a></header>
+<main>
+<section class="hero">
+<canvas aria-hidden="true"></canvas>
+<div class="copy">
+<div class="tag">Stellar testnet &nbsp; / &nbsp; Incident lab</div>
+<h1>When keys<br>go <i>dark.</i></h1>
+<p>Rehearse a signing key compromise on Stellar. See how a timely freeze can keep tokens at their original address.</p>
+<div class="actions"><a class="primary" href="/dashboard">Launch dashboard <span>↗</span></a><a class="plain" href="#protocol">Explore the drill ↓</a></div>
+</div>
+<div class="legend"><span>01 — 03 &nbsp; / &nbsp; Custody experiments</span><span>Fig. 01 &nbsp; Totality &nbsp; +</span></div>
+</section>
+<section id="protocol" class="paper">
+<div class="tag">The exercise &nbsp; / &nbsp; 01</div>
+<h2>Three accounts.<br>One <i>narrow</i> window.</h2>
+<div class="scenario">
+<div class="diagram"><svg viewBox="0 0 500 420" aria-hidden="true">
+<defs><pattern id="hatch" width="6" height="6" patternTransform="rotate(35)" patternUnits="userSpaceOnUse"><path d="M0 0V6" stroke="currentColor" stroke-width="2"/></pattern></defs>
+<g fill="none" stroke="currentColor"><circle cx="250" cy="210" r="194" stroke-dasharray="2 5"/><circle cx="250" cy="210" r="155"/>
+<path d="M0 210H500M250 0V420" opacity=".35"/><circle cx="250" cy="210" r="116" fill="url(#hatch)"/>
+<ellipse cx="250" cy="210" rx="244" ry="68" transform="rotate(-27 250 210)"/></g>
+<circle cx="250" cy="210" r="66" fill="#ff5825"/><g class="satellite"><circle cx="250" cy="55" r="12"/><circle cx="250" cy="365" r="7"/></g></svg></div>
+<div><p>Each starts with 1,000 LFUND, a test token that requires issuer approval. The same threat plays out three ways.</p>
+<details open><summary>01 &nbsp; Ordinary account</summary><p>A disposable key stands in for a compromised signer. It can send every token back to the issuer.</p></details>
+<details><summary>02 &nbsp; Freeze in time</summary><p>A signed trigger enables a preauthorized freeze. The old key loses spending power while the account keeps its tokens and authorized trustline.</p></details>
+<details><summary>03 &nbsp; Attacker moves first</summary><p>The attacker removes the freeze signer and drains the tokens. A late trigger cannot undo the transfer.</p></details>
+</div></div>
+</section>
+<section id="limits" class="limits">
+<div class="tag">Trust model &nbsp; / &nbsp; 02</div>
+<h2>Frozen is not <i>recovered.</i></h2>
+<p>Afterlight checks control of a pre-enrolled ML-DSA-65 key. The full drill also verifies a seed proof locally and records two attestations on Stellar. One operator controls both committee members.</p>
+<p>The compromised signer is simulated with disposable keys. Restoring spending authority is a local reference model. Protected test funds stay locked.</p>
+<a class="primary" href="/dashboard">Inspect the evidence <span>↗</span></a>
+</section>
+</main>
+<footer><a class="brand" href="/"><img alt="" width="37" height="37" src="/mark.svg">Afterlight</a><a href="#">Back to top ↑</a></footer>
+</body></html>
