@@ -9,7 +9,7 @@ balance at the original address. Timing determines whether it works.
 
 [Run the app](#how-to-run) · [Offline replay](out/example/index.html) · [Watch the replay walkthrough](docs/afterlight.webm) · [Read the pitch](docs/submission.md)
 
-![Afterlight landing page with a procedural eclipse](docs/home.png)
+![Afterlight landing page with painted hands and rotating gold medallions](docs/home.png)
 
 **Try the console with Node.js 26.** Run `node drill/server.mjs` from the
 repository root, then open [Afterlight](http://127.0.0.1:4180/) and select

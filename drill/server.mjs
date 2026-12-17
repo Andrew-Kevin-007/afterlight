@@ -7,6 +7,7 @@ const root = new URL('../out/', import.meta.url);
 const web = new URL('../web/', import.meta.url);
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const assets = new Map([
+  ['/hands.png','hands.png'], ['/valley.png','valley.png'],
   ['/', 'index.html'], ['/dashboard','dashboard.html'], ['/style.css','style.css'],
   ['/orbit.js','orbit.js'], ['/desk.js','desk.js'], ['/mark.svg','mark.svg'],
 ]);
@@ -100,6 +101,10 @@ export function dashboard(start=launch) {
       if (req.method!=='GET') return send(405,{error:'Method unavailable'});
       if (assets.has(path)) {
         const file=assets.get(path);
+        if (file.endsWith('.png')) {
+          res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'private, max-age=3600'});
+          return res.end(readFileSync(new URL(file,web)));
+        }
         return send(200,readFileSync(new URL(file,web),'utf8'),mime[file.split('.').pop()]);
       }
       if (path==='/api/state') return send(200,{active,last,runnable:runnable(),runs:history()});

@@ -13,7 +13,7 @@ test('only a same-origin console request can launch a single fixed drill',async 
   const get=path=>fetch(origin+path);
   const run=(headers,body)=>fetch(origin+'/api/run',{method:'POST',headers,body});
   const headers={origin,'x-afterlight':'drill'};
-  for(const path of ['/','/dashboard','/style.css','/mark.svg','/desk.js','/orbit.js']) {
+  for(const path of ['/','/dashboard','/style.css','/mark.svg','/desk.js','/orbit.js','/hands.png','/valley.png']) {
     const res=await get(path);
     assert.equal(res.status,200);
     assert.match(res.headers.get('content-security-policy'),/frame-ancestors 'none'/);
@@ -24,7 +24,13 @@ test('only a same-origin console request can launch a single fixed drill',async 
   if ((await (await get('/api/state')).json()).runnable) {
     assert.deepEqual(await (await verify('example',headers)).json(),{archive:true});
   }
-  assert.equal((await get('/api/report/example')).status,200);
+  const example=await (await get('/api/report/example')).json();
+  const landing=await (await get('/')).text();
+  const total=accounts=>accounts.reduce((sum,a)=>sum+Number(a.LFUND),0);
+  const values=[total(example.before),total(example.after),example.transactions.filter(t=>t.result==='success').length];
+  assert.deepEqual([...landing.matchAll(/<dd>([\d,]+)<\/dd>/g)].map(m=>m[1]),values.map(n=>n.toLocaleString('en-US')));
+  assert.ok(landing.includes('href="/dashboard"'));
+  assert.doesNotMatch(landing,/desk\.js|<iframe|class="preview"/);
   assert.equal((await get('/api/report/..%2Fpackage.json')).status,404);
   assert.equal((await get('/.git/config')).status,404);
   assert.equal((await run({origin})).status,403);
