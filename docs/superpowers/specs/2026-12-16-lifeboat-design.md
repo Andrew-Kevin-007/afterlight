@@ -1,11 +1,11 @@
-# Lifeboat: design
+# Afterlight design
 
 **Status:** direction approved by Kevin on 2026-12-16 ("finalise the idea ... we can start building right away"). This is the build specification.
 - Start from `CLAUDE.md` at the repository root. It gives the order of work: setup, then the day-1 gates (`docs/gates/day1-gates.md`), then `superpowers:writing-plans` on this document.
 
 **Event:** Stellar Hacks: Full Orbit, DoraHacks hackathon 2507. Rules, versions, limits and sources are in `docs/research/facts-and-sources.md`.
 
-**Pitch:** Everyone else is building wallets for the post-quantum world. Lifeboat gets the accounts that already exist there, including the ones nobody is watching.
+**Pitch:** Afterlight helps Stellar custodians rehearse an emergency freeze and assess who could recover an existing account after a signing key compromise.
 
 ---
 
@@ -20,7 +20,7 @@ SDF's Quantum Preparedness Plan has three stages:
 
 In December 2026 this plan dominates SDF's posts: it is the pinned post, and SDF says it is "accelerating".
 
-Lifeboat is a working answer to the open parts:
+Afterlight proposes an answer to the open parts:
 1. Protect accounts against the failure of any single family of signature mathematics.
 2. Detect a demonstrated break and react automatically.
 3. Freeze enrolled classic accounts in place on today's real network, with no signature from the account at trigger time.
@@ -137,7 +137,7 @@ Ideas dropped for this event: an on-chain "authorized participant" vault for tok
 
 ```
                          PUBLIC STELLAR TESTNET (real, verifiable)
-  owner ──CLI / web──► lb-account      OpenZeppelin smart account + Lifeboat family policy + verifiers (6.2)
+  owner ──CLI / web──► lb-account      OpenZeppelin smart account + Afterlight family policy + verifiers (6.2)
                        lb-status       canaries + one-way crypto status registry (6.3)
                        lb-succession   enrollment, correction, PoKoS claims, lifeboat records (6.4-6.7)
                        lb-relay        bound fee reimbursement (6.8, should)
@@ -168,14 +168,14 @@ Ideas dropped for this event: an on-chain "authorized participant" vault for tok
 - signers: delegated addresses, or external keys checked by verifier contracts;
 - policies: external contracts that enforce limits and can keep state.
 
-Lifeboat ships:
+Afterlight plans to ship:
 - **Verifier contracts per scheme:**
   - OpenZeppelin's Ed25519 and WebAuthn (P-256) verifiers;
   - an ML-DSA verifier that calls the CAP-87 host functions (check Perch's `perch-mldsa-verifier` 0.2.0, and its licence, before writing one);
   - the hash-based verifier.
 - **The family policy contract.** It maps each verifier to its family, reads `lb-status`, and enforces the table below.
 
-Then any wallet built on Smart Account Kit can adopt Lifeboat without migrating. That is the market-fit story.
+Then any wallet built on Smart Account Kit can adopt Afterlight without migrating. That is the market-fit story.
 
 **Settled by gate 1f** (spike: `spikes/gate1-costs/oz-policy/`):
 - A policy sees which signers authenticated and can read `lb-status`; this shape is used.
@@ -324,11 +324,11 @@ One contract holds the successor state for each account. The builder may split i
      `SHA-256("LIFEBOAT/VERDICT/v1" ‖ network_id ‖ contract_id ‖ claim_id ‖ statement_hash ‖ proof_hash ‖ verdict ‖ expiry_ledger)`
   3. `attest` needs k-of-n distinct members' signatures (drill: 2-of-3), checked with the CAP-87 host function.
   4. **Trust assumption:** the committee can accept a false claim or withhold a true one, so both correctness and liveness of recovery rest on it. The drill runs fresh committee keys each run, labelled. In production they would be independent parties, or be replaced by on-chain verification.
-  5. Anyone can check any claim with `lifeboat verify`. The proof bytes come from the submit transaction; RPC keeps history for about a week, so the keeper saves every proof it sees, and the evidence run commits them.
+  5. Anyone can check any claim with `afterlight verify`. The proof bytes come from the submit transaction; RPC keeps history for about a week, so the keeper saves every proof it sees, and the evidence run commits them.
 - **R4, native:** always used in the reference implementation (6.12).
 
 **Prover UX:**
-- `lifeboat prove` reads the seed from an interactive prompt or stdin. It never logs the seed and never sends it anywhere.
+- `afterlight prove` reads the seed from an interactive prompt or stdin. It never logs the seed and never sends it anywhere.
 - It runs as a short-lived native process, never in a browser, because PoKoS does not wipe its working memory.
 - The crate fixes log blowup 10 (its settings are private): proving peaks at 5.1 GiB, so the README states that the drill needs about 8 GB of RAM. Never go below 100 bits of conjectured security.
 
@@ -402,7 +402,7 @@ The checkpoint decides **who** may recover. The recovery applies to the **curren
 - **`lifeboat` CLI.** Rust, clap derive. Follow the conventions of Kevin's `D:\Core\etch`: edition 2024, clap, ed25519-dalek. Commands (the builder may rename them):
   - `drill`
   - `account create|add-signer|pay|rotate|evacuate`
-  - `lifeboat arm|refresh|status|trigger`
+  - `afterlight arm|refresh|status|trigger`
   - `enroll|claim|attest|finalize`
   - `prove|verify`
   - `keeper run`
@@ -415,7 +415,7 @@ The checkpoint decides **who** may recover. The recovery applies to the **curren
 - **Deployment model.** A tripped registry can never be reset, so every drill run needs its own instances.
   - Contract code is uploaded to testnet once, and its Wasm hashes are recorded in the repository.
   - Uploaded code is content-addressed, so each drill run deploys fresh instances from those hashes (drill registry, succession, policy, and verifiers as needed), cheaply and without a build.
-  - The release Wasm is committed under `contracts/dist/` with its SHA-256 hashes. It is built in one place (Linux CI with the pinned toolchain, `--locked` and `--remap-path-prefix`, or Stellar's build-verification workflow); other machines compare against it and do not expect their own builds to be byte-equal. `lifeboat deploy` re-uploads it if the code has expired or testnet was reset.
+  - The release Wasm is committed under `contracts/dist/` with its SHA-256 hashes. It is built in one place (Linux CI with the pinned toolchain, `--locked` and `--remap-path-prefix`, or Stellar's build-verification workflow); other machines compare against it and do not expect their own builds to be byte-equal. `afterlight deploy` re-uploads it if the code has expired or testnet was reset.
   - At deploy time, extend the TTL of the uploaded code and of the production registry to the 6-month maximum. Per-run instances may expire, except the evidence run's: extend those too.
   - The README lists the Wasm hashes, the production registry ID, and one recorded evidence run with its instance IDs and transaction hashes. Its envelopes, results and proofs are committed under `out/`. Each judge's run prints its own, and that run is the primary proof.
 - **Judges' path.** Judges clone, build and run. Running the drill needs only Rust: `lb-cli` talks to RPC and Horizon itself, so the judge's machine needs no Stellar CLI and no Wasm target. Provide three routes:
@@ -424,7 +424,7 @@ The checkpoint decides **who** may recover. The recovery applies to the **curren
   3. A live link: the drill viewer hosted as a static site showing the evidence run (needs Kevin's yes).
 
   Document the full contract build (`stellar contract build`) and `cargo test` separately.
-- **Secrets.** No secret key, testnet included, is ever written to the repository, logs or drill output. Drill keys live in memory, or in a gitignored local folder (`.lifeboat/`).
+- **Secrets.** No secret key, testnet included, is ever written to the repository, logs or drill output. Drill keys live in memory, or in a gitignored local folder (`.afterlight/`).
 
 ### 6.12 Protocol track: CAP-style draft and reference implementation (must)
 - **`docs/protocol/cap-draft-classic-recovery.md`:** "Recovery of classic accounts after Ed25519 retirement". Clearly marked as an independent proposal, not SDF's. It covers:
@@ -440,7 +440,7 @@ The checkpoint decides **who** may recover. The recovery applies to the **curren
   - Delegated signers are modelled as a local extension type that mirrors the CAP-72 draft.
   - It verifies PoKoS natively and checks the ledger invariants.
   - **Tests:** property tests over generated signer configurations, plus fixtures fetched read-only from real testnet account entries (RPC `getLedgerEntries`).
-  - **`lifeboat protocol-sim`** runs it and prints each account entry before and after.
+  - **`afterlight protocol-sim`** runs it and prints each account entry before and after.
 
 ### 6.13 Experimental core (skipped on 16 Dec)
 **Status: not built.** WSL isn't installed, setup alone would cost one track about two days, and judges would have to pull a large custom image to confirm anything. The CAP draft and the runnable reference implementation carry the protocol track. The plan below is kept as the draft's implementation notes and is not reopened during the hackathon.
@@ -452,7 +452,7 @@ The checkpoint decides **who** may recover. The recovery applies to the **curren
   - a native recovery path that uses the `lb-protocol-ref` logic and the PoKoS verifier through core's Rust bridge.
 
 ## 7. The Q-Day drill (demo script)
-`lifeboat drill --network testnet` creates fresh accounts (friendbot) and deploys fresh drill contract instances on every run (6.11). It writes `out/drill-<timestamp>.json` and `docs/testnet-evidence.md`. The output holds public keys, hashes and proofs only, never secrets.
+`afterlight drill --network testnet` creates fresh accounts (friendbot) and deploys fresh drill contract instances on every run (6.11). It writes `out/drill-<timestamp>.json` and `docs/testnet-evidence.md`. The output holds public keys, hashes and proofs only, never secrets.
 
 **Setup.** The run deploys its instances first, because lifeboats are bound to the run's registry. A drill issuer creates two test assets:
 - `LUSD`, a plain asset;
@@ -481,7 +481,7 @@ It then creates these accounts:
 6. The attacker tries B and C again and is rejected. `[TESTNET]`
 7. The attacker submits a recovery claim for C with a forged proof. The committee verifies it natively and attests it invalid. `[TESTNET + COMMITTEE]`
 
-**Act III, The Lifeboat.**
+**Act III, Recovery.**
 1. E's owner submits a real PoKoS proof bound to the owner's successor. The committee attests it, it overrides the attacker's enrollment, and `finalize` follows. `[TESTNET + COMMITTEE]`
 2. C's owner does the same for the frozen account, with another account paying the fees. `[TESTNET + COMMITTEE]`
 3. B's owner rotates out the elliptic signer and keeps using B. If gate 1 cut the hash family, B has two families and this step shows evacuation instead. `[TESTNET]`
@@ -522,14 +522,14 @@ Every on-chain step prints its transaction hash. A step the network refuses befo
 
 ## 9. Repository layout (proposed; the builder may adjust)
 ```
-lifeboat/
+afterlight/
   CLAUDE.md            session handoff and rules (entry point for agents)
   README.md            judges' entry point (written on 26 Dec)
   AGENTS.md            "How to run" for judges and agents
   NOTICE               attributions (PoKoS, Apache-2.0; others as used)
   contracts/           lb-account (policy + verifiers), lb-status, lb-succession, lb-relay
   contracts/dist/      release Wasm + SHA-256 hashes (CI checks them against a fresh build)
-  crates/              lb-crypto, lb-protocol-ref, lb-cli (binary: lifeboat)
+  crates/              lb-crypto, lb-protocol-ref, lb-cli (binary: afterlight)
   web/                 drill viewer, readiness page
   spikes/              day-1 gate code (throwaway; delete or label before the freeze)
   docs/                this spec, gates (+ results.md), research, protocol/, testnet-evidence.md
@@ -537,7 +537,7 @@ lifeboat/
   out/                 drill outputs (gitignored except one example run)
 ```
 - **Licence:** Apache-2.0 is proposed (it matches PoKoS). Kevin decides.
-- **Testnet resets:** SDF resets testnet periodically. A `lifeboat deploy` command redeploys the contracts and rewrites the recorded IDs if they are gone.
+- **Testnet resets:** SDF resets testnet periodically. An `afterlight deploy` command redeploys the contracts and rewrites the recorded IDs if they are gone.
 
 ## 10. Scope tiers
 - **Must:**

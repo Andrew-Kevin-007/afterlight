@@ -8,6 +8,7 @@ out/*
 !out/example/
 
 # Secrets and local key stores. Never commit these: the hackathon rules disqualify exposed private keys.
+.afterlight/
 .lifeboat/
 .stellar/
 .env
