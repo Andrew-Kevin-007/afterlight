@@ -1,7 +1,7 @@
-﻿import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
-import { verifyReport } from './verify.mjs';
+import { modelDelegation } from './model.mjs';
 
 const escape = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;')
   .replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
@@ -12,7 +12,7 @@ function link(type, value) {
 }
 
 export function render(r) {
-  verifyReport(r);
+  const modeled = modelDelegation(r);
   const labels = ['Ordinary account','Protected account','Attacker moved first'];
   const ends = ['The simulated attacker transferred all tokens back to the issuer.',
     'The freeze disabled spending. The issuer-authorized trustline survived.',
@@ -25,7 +25,7 @@ export function render(r) {
   const rows=r.transactions.map(t=>'<tr><td>'+escape(t.step)+'</td><td>'+escape(t.result)+
     (t.code?' · '+escape(t.code):'')+'</td><td>'+(t.hash?link('tx',t.hash):'—')+'</td></tr>').join('');
   const template=readFileSync(new URL('template.html',import.meta.url),'utf8');
-  const fields={cards,rows,contract:link('contract',r.contract),issuer:link('account',r.issuer),
+  const fields={cards,rows,delegate:escape(modeled[1].successor),contract:link('contract',r.contract),issuer:link('account',r.issuer),
     date:escape(r.started.slice(0,10)),pin:escape(r.checkpoint.checkpoint),ledger:String(Number(r.checkpoint.ledger)),
     proof:r.status==='complete'?'[COMMITTEE] Two local members verified a seed proof and attested on testnet. [REFERENCE IMPLEMENTATION] A local model applied delegation to the current balance.':
     '[LIMITATION] The seed proof and committee path did not run. This exercise demonstrates pre-enrolled key control only.'};

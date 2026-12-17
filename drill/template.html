@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -55,6 +55,10 @@ footer{margin-top:32px}header small{font-size:12px}
 <div class="note"><h2>The old key failed. The funds remain locked.</h2>
 <p>The registry verified control of an ML-DSA-65 key enrolled before the incident. That confirmation does not restore spending access on Stellar. A new protocol mechanism would be required.</p>
 <p>@@proof@@</p></div>
+<details><summary>Model recovery after Ed25519 retirement</summary>
+<p>[REFERENCE IMPLEMENTATION] Under the proposed rule, the frozen account delegates authority to the confirmed successor. This assumes the master key controlled the account at a trusted checkpoint and enrollment preceded the compromise.</p>
+<p>Successor key digest<br><code>@@delegate@@</code></p>
+<p>The address and 1,000 LFUND stay with the same account. The other two accounts have no confirmed successor in this exercise. Their balances stay at zero. The model writes nothing to Stellar.</p></details>
 <details open><summary>Transaction evidence</summary>
 <p>[SIMULATED CAPABILITY] Disposable keys signed the attacker’s transactions. No cryptography was broken. Only successful submissions link to ledger records.</p>
 <div class="scroll"><table><thead><tr><th>Action</th><th>Outcome</th><th>Transaction</th></tr></thead><tbody>@@rows@@</tbody></table></div></details>

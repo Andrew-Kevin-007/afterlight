@@ -49,3 +49,12 @@ test('inspect XDR operation contents and reject substituted or relabeled evidenc
   records[0].envelope=records[1].envelope;
   assert.throws(()=>inspectArchive(original,archive));
 });
+
+import { modelDelegation } from './model.mjs';
+test('reference retirement delegates only the enrolled account and never reverses a loss',()=>{
+  const modeled=modelDelegation(original);
+  assert.deepEqual(modeled.map(a=>a.successor),[null,original.enrolledControl,null]);
+  assert.deepEqual(modeled.map(a=>a.holdings.LFUND),original.after.map(a=>a.LFUND));
+  assert.deepEqual(modeled.map(a=>a.address),original.after.map(a=>a.address));
+  assert.ok(modeled.every(a=>a.ed25519Retired && a.holdings.authorized));
+});
