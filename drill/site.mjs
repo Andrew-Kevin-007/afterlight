@@ -2,11 +2,11 @@ import {readFileSync} from 'node:fs';
 
 export const web=new URL('../web/',import.meta.url);
 export const routes=new Map([['/','index.html'],['/dashboard','dashboard.html'],['/docs','docs.html'],['/support','support.html']]);
-export const files=['style.css','orbit.js','desk.js','site.js','network.mjs','mark.svg','hands.png','valley.png','objects.png','keeper.png',
+export const files=['style.css','orbit.js','desk.js','site.js','network.mjs','scenarios.mjs','mark.svg','hands.png','valley.png','objects.png','keeper.png',
   'stellar.svg','rust.svg','node.svg','manrope.ttf','newsreader.ttf','newsreader-OFL.txt','manrope-OFL.txt'];
 export const sdk=new URL('node_modules/@stellar/stellar-sdk/',import.meta.url);
 export const vendor=new Map([['stellar-sdk.js','dist/stellar-sdk.min.js'],['stellar-license.txt','LICENSE']]);
-export const policy="default-src 'self'; connect-src 'self' https://horizon-testnet.stellar.org https://friendbot.stellar.org https://horizon.stellar.org; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'";
+export const policy="default-src 'self'; connect-src 'self' https://horizon-testnet.stellar.org https://friendbot.stellar.org https://horizon.stellar.org; base-uri 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'none'";
 const load=file=>readFileSync(new URL(file,web),'utf8');
 export function page(path,hosted=false){
   const name=routes.get(path);
