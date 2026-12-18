@@ -60,3 +60,23 @@ for(const tour of document.querySelectorAll('[data-tour]')){
   observer.observe(tour);
   update(false);
 }
+
+const scene=document.querySelector('.mapping');
+const toggle=scene.querySelector('.playback');
+let playing=allowAutoplay();
+let onscreen=false;
+function syncScene(){
+  scene.classList.toggle('paused',!playing||!onscreen||document.hidden);
+  if(playing)scene.classList.add('motion-enabled');
+  toggle.querySelector('use').setAttribute('href',playing?'/icons.svg#pause':'/icons.svg#play');
+  toggle.setAttribute('aria-label',(playing?'Pause':'Play')+' device example');
+  toggle.hidden=reduced.matches;
+}
+toggle.onclick=()=>{playing=!playing;syncScene();};
+new IntersectionObserver(entries=>{
+  onscreen=entries.at(-1).isIntersecting;
+  syncScene();
+},{threshold:0.2}).observe(scene);
+document.addEventListener('visibilitychange',syncScene);
+reduced.addEventListener('change',()=>{playing=allowAutoplay();syncScene();});
+syncScene();

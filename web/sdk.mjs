@@ -1,5 +1,5 @@
 // The public review and recorded evidence need no signing library. Load
-// the pinned same-origin SDK only after a user chooses a live test.
+// the pinned same-origin SDK only after a user chooses wallet verification or a live test.
 export const integrity='sha384-XFLlFedMV0w1RG+x1e/VrR49BGtuDQzvn5/guUY+sDYOP/+yiKIVgBn8OuTH/eye';
 let loading;
 export function loadSdk(){

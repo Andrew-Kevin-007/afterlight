@@ -1,4 +1,5 @@
 // Run node drill/build-site.mjs first. All Horizon reads here are fixtures.
+import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 import {setTimeout as delay} from 'node:timers/promises';
 import {sample} from '../web/policy.mjs';
@@ -20,6 +21,31 @@ function intercept(account){
   };
 }
 
+// Mimic only the extension message protocol in an isolated profile. The
+// ephemeral signing key stays in Node, and all lookups use the local fixture.
+function walletBridge(address){
+  accountFixture.signers.find(s=>s.key===accountFixture.account_id).key=address;
+  accountFixture.account_id=address;
+  window.proofRequests=[];
+  window.mode='valid';
+  window.accountKey=address;
+  window.replyToWallet=(messageId,body)=>window.postMessage({
+    source:'FREIGHTER_EXTERNAL_MSG_RESPONSE',messagedId:messageId,...body,
+  },location.origin);
+  addEventListener('message',({data})=>{
+    if(data?.source!=='FREIGHTER_EXTERNAL_MSG_REQUEST')return;
+    const respond=body=>replyToWallet(data.messageId,body);
+    if(data.type==='REQUEST_CONNECTION_STATUS')respond({isConnected:true});
+    else if(data.type==='REQUEST_ACCESS')respond({publicKey:address});
+    else if(data.type==='REQUEST_PUBLIC_KEY')respond({publicKey:mode==='switch'?'':address});
+    else if(data.type==='REQUEST_NETWORK_DETAILS')respond({networkDetails:{
+      networkPassphrase:mode==='wrong'?'other':'Public Global Stellar Network ; September 2015',
+    }});
+    else if(data.type==='SUBMIT_BLOB')proofRequests.push(data);
+    else throw Error('Unexpected wallet action');
+  });
+}
+
 async function exercise(client,origin){
   const {send,js,errors}=client;
   async function waitFor(expression){
@@ -38,7 +64,7 @@ async function exercise(client,origin){
   }
   await client.attach();
   await send('Page.addScriptToEvaluateOnNewDocument',{source:'('+intercept.toString()+')('+JSON.stringify(fixture)+')'});
-  for(const path of ['/','/review/','/dashboard','/docs/','/support']){
+  for(const path of ['/','/review/','/dashboard','/drill','/docs/','/support']){
     await open(path);
     for(const width of [320,390,768,1024,1440]){
       await send('Emulation.setDeviceMetricsOverride',{width,height:850,mobile:false,deviceScaleFactor:1});
@@ -75,6 +101,57 @@ async function exercise(client,origin){
       assert.ok(await js('!document.getElementById("navigation").hidden'));
     }
   }
+  await open('/dashboard');
+  const {Keypair}=createRequire(new URL('../drill/package.json',import.meta.url))('@stellar/stellar-sdk');
+  const key=Keypair.random();
+  await js('('+walletBridge.toString()+')('+JSON.stringify(key.publicKey())+')');
+  let previous;
+  const seen=new Set();
+  for(const variant of ['wrong','cancel','switch','invalid','expired','replay','valid']){
+    await js('window.mode='+JSON.stringify(variant));
+    await click('connect');
+    if(variant==='wrong'){
+      await waitFor('!document.getElementById("walletDialog").open');
+      assert.match(await text('message'),/same network/);
+      continue;
+    }
+    await waitFor('!document.getElementById("verifyKey").hidden');
+    await click('verifyKey');
+    await waitFor('proofRequests.length===1');
+    const request=await js('proofRequests.shift()');
+    assert.equal(request.accountToSign,key.publicKey());
+    assert.ok(request.blob.includes(origin)&&request.blob.includes(key.publicKey()));
+    const nonce=request.blob.match(/Nonce ([a-f0-9]{64})$/)[1];
+    assert.ok(!seen.has(nonce));
+    seen.add(nonce);
+    if(variant==='cancel')await click('abortWallet');
+    if(variant==='expired')await js('window.realTime=Date.now;Date.now=()=>realTime()+91000');
+    const signature=variant==='replay'?previous:Buffer.from((variant==='invalid'?Keypair.random():key).signMessage(request.blob)).toString('base64');
+    previous=signature;
+    await js('replyToWallet('+request.messageId+','+JSON.stringify({signedBlob:signature,signerAddress:key.publicKey()})+')');
+    await waitFor('!document.getElementById("walletDialog").open');
+    if(variant==='expired')await js('Date.now=realTime');
+    if(variant!=='valid'){
+      assert.equal(await js('readCount'),0);
+      assert.equal(await js('document.getElementById("verified").hidden'),true);
+      if(variant==='invalid'||variant==='replay')assert.match(await text('message'),/Invalid wallet signature/);
+      if(variant==='expired')assert.match(await text('message'),/expired/);
+    }
+  }
+  await waitFor('!document.getElementById("work").hidden');
+  assert.equal(await js('readCount'),1);
+  assert.match(await text('verified'),/Address key verified/);
+  assert.equal(await js('document.querySelectorAll("#riskRows tr").length'),3);
+  await js('document.querySelector("#riskRows button").click()');
+  assert.match(await text('headline'),/replace a key/);
+  await js('document.querySelectorAll("#riskRows button")[1].click()');
+  await click('test');
+  assert.match(await text('numbers'),/Exposed keys · 1/);
+  await click('cancel');
+  assert.equal(await js('localStorage.length+sessionStorage.length'),0);
+  await click('clear');
+  assert.equal(await text('verified'),'');
+  assert.equal(await js('document.getElementById("address").value'),'');
   await open('/review#laptop');
   assert.match(await text('deviceSummary'),/2 devices/);
   assert.match(await text('headline'),/Neither/);
@@ -122,11 +199,15 @@ async function exercise(client,origin){
   await click('forget');
   await click('clear');
   assert.equal(await js('localStorage.length'),0);
-  await open('/dashboard#start-drill');
-  await waitFor('document.querySelector("dialog").open');
+  await open('/drill#start-drill');
+  await waitFor('document.querySelector("#newDrill").open');
   await click('cancel');
   assert.equal(await js('document.querySelectorAll("#steps button").length'),7);
+  await click('playRun');
+  assert.match(await text('balance'),/3,000/);
+  await click('playRun');
   await js('document.querySelectorAll("#steps button")[4].click()');
+  assert.match(await text('accounts'),/Old key refused/);
   assert.match(await text('ledger'),/tx_bad_auth/);
   assert.equal(await js('document.querySelectorAll("#ledger a").length'),0);
   await click('inspectStep');
@@ -154,7 +235,7 @@ async function exercise(client,origin){
   await waitFor('!document.getElementById("detail").open&&!document.getElementById("proof").hidden');
   assert.equal(await js('readCount'),0);
   assert.deepEqual(errors,[],'Uncaught browser or network errors');
-  console.log('Passed five responsive pages, video playback, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
+  console.log('Passed six responsive pages, wallet signature verification, video playback, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
 }
 
 await withPreview(exercise);

@@ -2,10 +2,10 @@ Test your Stellar signing rules
 <div class="wrap">
   <section class="hero">
     <h1>Would one lost key<br>lock your team out?</h1>
-    <p>Afterlight tests your Stellar signing rules without connecting a wallet.</p>
+    <p>Test your Stellar wallet’s signing rules without risking real funds.</p>
     <div class="actions">
-      <a class="primary" href="/review#check">Check an account</a>
-      <a class="primary phone-drill" href="/dashboard">Open console</a>
+      <a class="primary" href="/dashboard">Check an account</a>
+      <a class="primary phone-drill" href="/drill">Run a freeze drill</a>
       <a class="secondary" href="/review">Try an example</a>
     </div>
   </section>
@@ -18,34 +18,37 @@ Test your Stellar signing rules
       <div class="screen">
         <picture>
           <source media="(max-width: 650px)" srcset="/access-phone.webp">
-          <img src="/access.webp" alt="Afterlight’s signer review for a three-key Stellar treasury" width="1380" height="820" fetchpriority="high">
+          <img src="/access.webp" alt="Afterlight’s signer review for a three-key Stellar treasury" width="1656" height="984" fetchpriority="high">
         </picture>
         <video id="signerMovie" muted playsinline loop preload="none" aria-label="Signer review walkthrough" aria-describedby="signerText"></video>
       </div>
     </div>
     <div class="dock" aria-hidden="true"><img src="/dock.svg" width="344" height="70" alt=""></div>
     <button class="playback icon-btn" hidden aria-controls="signerMovie" aria-label="Play signer walkthrough">@@icon:play@@</button>
-    <figcaption id="signerText" class="sr-only">The team needs two signatures to pay and three to replace a signer. With one key lost they can still pay. If two keys are exposed together, whoever holds those keys can meet the payment threshold.</figcaption>
+    <figcaption id="signerText" class="sr-only">With one of three keys lost, the team can pay but cannot replace a key. Losing two keys blocks both actions. The operator restores one key and previews the disposable testnet check without submitting.</figcaption>
   </figure>
 
   <section id="experiment" class="chapter">
     <h2>Two keys can disappear together.</h2>
     <figure class="mapping">
-      <div class="map-window" aria-hidden="true">
-        <div class="map-wall"></div>
-        <div class="map-content">
-          <strong>@@icon:team@@ Three-key treasury</strong>
-          <div class="map-meta">@@icon:laptop@@ 3 keys on 2 devices</div>
-          <div><span>Finance lead</span> Laptop <b>Lost</b></div>
-          <div><span>Operations</span> Laptop <b>Lost</b></div>
-          <div><span>Backup key</span> Phone <b>Available</b></div>
+      <div id="deviceScene" aria-hidden="true">
+        <div class="computer"><i></i><span>Laptop · 2 keys</span></div>
+        <div class="phone"><i></i><span>Phone · 1 key</span></div>
+        <div class="map-window">
+          <div class="map-wall"></div>
+          <div class="map-content">
+            <strong>Three-key treasury</strong>
+            <div class="map-meta">3 keys on 2 devices</div>
+            <div><span>Finance lead</span> Laptop <b class="switch-key">Lost</b></div>
+            <div><span>Operations</span> Laptop <b class="switch-key">Lost</b></div>
+            <div><span>Backup key</span> Phone <b>Available</b></div>
+          </div>
         </div>
+        <div class="caption ready-note"><b>All three keys available</b><span>Two signatures can approve a payment.</span></div>
+        <div class="caption lost-note"><b>One key left</b><span>It takes two to send a payment.</span></div>
       </div>
-      <div class="device-icons" aria-hidden="true">
-        <span>@@icon:laptop@@</span><span>@@icon:key@@</span><span>@@icon:team@@</span>
-        <span>@@icon:shield@@</span><span>@@icon:lock@@</span><span>@@icon:key@@</span>
-      </div>
-      <figcaption><b>One key left</b><span>It takes two to send a payment.</span></figcaption>
+      <button class="playback icon-btn" hidden aria-controls="deviceScene" aria-label="Play device example">@@icon:play@@</button>
+      <figcaption class="sr-only">Losing the shared laptop removes two of three signing keys. The one on the phone falls short of the payment threshold.</figcaption>
     </figure>
     <div class="thirds">
       <div><h3>Start with an address</h3><p>Use a public Stellar address to see which keys can approve payments and replace other signers.</p></div>
@@ -71,7 +74,7 @@ Test your Stellar signing rules
         <div class="screen">
           <picture>
             <source media="(max-width: 650px)" srcset="/freeze-phone.webp">
-            <img src="/freeze.webp" alt="A recorded freeze with before and after balances for three accounts" width="1380" height="820" loading="lazy">
+            <img src="/freeze.webp" alt="A recorded freeze with before and after balances for three accounts" width="1656" height="984" loading="lazy">
           </picture>
           <video id="freezeMovie" muted playsinline loop preload="none" aria-label="Freeze console walkthrough" aria-describedby="freezeText"></video>
         </div>
@@ -97,9 +100,9 @@ Test your Stellar signing rules
     </div>
     <div class="cases">
       <a href="/review#laptop"><h3>A missing laptop</h3><p>See what one backup key can do.</p><img loading="lazy" src="/laptop.webp" width="588" height="1044" alt="Two lost keys on a shared laptop"></a>
-      <a href="/review#check"><h3>A signer rotation</h3><p>Save a baseline before you change keys.</p><img loading="lazy" src="/lookup.webp" width="588" height="1044" alt="Public account lookup"></a>
-      <a href="/dashboard#rejected"><h3>A stolen key</h3><p>Inspect a rejected payment.</p><img loading="lazy" src="/rejected.webp" width="588" height="1044" alt="A testnet rejection in the event inspector"></a>
-      <a href="/dashboard#proof"><h3>A frozen account</h3><p>Check the evidence for the next signer.</p><img loading="lazy" src="/successor.webp" width="588" height="1044" alt="Successor control evidence"></a>
+      <a href="/dashboard"><h3>A signer rotation</h3><p>Save a baseline before you change keys.</p><img loading="lazy" src="/lookup.webp" width="588" height="1044" alt="Public account lookup"></a>
+      <a href="/drill#rejected"><h3>A stolen key</h3><p>Inspect a rejected payment.</p><img loading="lazy" src="/rejected.webp" width="588" height="1044" alt="A testnet rejection in the event inspector"></a>
+      <a href="/drill#proof"><h3>A frozen account</h3><p>Check the evidence for the next signer.</p><img loading="lazy" src="/successor.webp" width="588" height="1044" alt="Successor control evidence"></a>
     </div>
   </section>
 
@@ -107,8 +110,8 @@ Test your Stellar signing rules
     <h2>Find the gap before a key goes missing.</h2>
     <p>Account checks are read-only. Drills use disposable Stellar testnet accounts.</p>
     <div class="actions">
-      <a class="primary" href="/review#check">Check an account</a>
-      <a class="secondary" href="/dashboard">Open console</a>
+      <a class="primary" href="/dashboard">Check an account</a>
+      <a class="secondary" href="/review">Try an example</a>
     </div>
   </section>
 </div>

@@ -1,4 +1,3 @@
-.title-icon{color:#2375b9;font-size:31px}
 #start{flex:none}
 .runbar{padding:11px 0;border-block:1px solid var(--line)}
 .runbar label,.runbar time{color:#686863;font-size:13px}
@@ -7,7 +6,10 @@
 .runbar select:hover{background:var(--soft);border-color:transparent}
 .runbar .tools{max-width:100%}
 .runbar time{border-left:1px solid var(--line);padding-left:13px;margin-left:3px}
-#steps{display:flex;align-items:start;margin:30px 0 21px}
+#playbar{margin:18px 0 0;font-size:16px}
+#playRun{font-size:13px;min-width:106px}
+#steps{display:flex;align-items:start;margin:17px 0 20px}
+.phase{width:100%;font-weight:450;color:#5f676d;font-size:12px}
 #steps button{width:100%;display:grid;justify-items:center;gap:7px;position:relative;color:#71716b}
 #steps button:not(:last-child)::after{
   content:"";position:absolute;top:12px;left:calc(50% + 17px);width:calc(100% - 34px);
@@ -128,3 +130,5 @@
   .amounts{gap:4px}
   .finding{padding:18px}
 }
+#steps button span{transition:background .25s,color .25s,box-shadow .22s}
+#steps button::after{transition:background .25s}

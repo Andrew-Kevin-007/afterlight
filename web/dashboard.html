@@ -1,7 +1,6 @@
 Freeze console
 <div class="page-heading">
   <div>
-    <div class="title-icon">@@icon:freeze@@</div>
     <h1>Freeze console</h1>
     <p>Compare what happens when a compromised key or a freeze reaches Stellar first.</p>
   </div>
@@ -22,6 +21,10 @@ Freeze console
   <p id="verdict" role="status"></p>
   <p id="alert" role="alert"></p>
   <div id="summary" class="sr-only" aria-live="polite"></div>
+  <div class="line" id="playbar" hidden>
+    <strong>Incident timeline</strong>
+    <button id="playRun" class="secondary" aria-controls="steps">Play timeline</button>
+  </div>
   <div id="storyline" hidden>
     <div id="steps" role="group" aria-label="Incident timeline"></div>
   </div>
@@ -39,7 +42,7 @@ Freeze console
     <section class="holdings" aria-labelledby="accountTitle">
       <div class="amounts"><h3 id="accountTitle">Final balances</h3><span>Before</span><span>After</span></div>
       <div id="accounts"></div>
-      <p id="assetNote">LFUND is an issuer-approved test token. Balances show the whole run.</p>
+      <p id="assetNote">LFUND is an issuer-approved test token. Status follows the selected step. Balances compare the start and end.</p>
     </section>
   </div>
   <div class="tabs" role="group" aria-label="Drill details">
@@ -72,7 +75,7 @@ Freeze console
       <li><b>Inspect the old key.</b> Choose Payment attempt and inspect the event to see why the old key could no longer spend. Only confirmed transactions have a ledger number.</li>
       <li><b>Check your own run.</b> Start a new testnet drill. Keep the tab open and export your report before leaving. A browser drill ends at the payment attempt.</li>
     </ol>
-    <p>For a key you actually use, <a class="textlink" href="/review#check">check a public address</a> to see the signing rules. This drill uses separate test accounts.</p>
+    <p>For a key you actually use, <a class="textlink" href="/dashboard">check a public address</a> to see the signing rules. This drill uses separate test accounts.</p>
     <a class="textlink" href="/docs#model">Read the protocol</a>
   </section>
   <p class="disclosure">This exercise simulates an attacker with disposable keys on Stellar testnet. Receipt links open Stellar Expert. <a class="textlink" href="/docs#proofs">How to verify the report</a></p>

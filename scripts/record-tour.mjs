@@ -5,7 +5,7 @@ import {writeFileSync} from 'node:fs';
 import {setTimeout as delay} from 'node:timers/promises';
 import {withPreview} from './browser.mjs';
 
-const fps=24;
+const fps=60;
 const save=(name,data)=>writeFileSync(new URL('../web/'+name,import.meta.url),data);
 const bytes=n=>Buffer.from(n.toString(16).padStart(Math.ceil(n.toString(16).length/2)*2,'0'),'hex');
 function element(id,...children){
@@ -44,7 +44,7 @@ function webm(width,height,frames){
 
 // This function runs in the local browser. Every scene is a real page capture
 // after a click. Only the pointer and click feedback are composited separately.
-async function encode(scenes,width,height,scale,fps){
+async function encode(width,height,scale,fps){
   const canvas=document.createElement('canvas');
   canvas.width=width*scale;
   canvas.height=height*scale;
@@ -63,32 +63,31 @@ async function encode(scenes,width,height,scale,fps){
     },
     error:e=>{error=e;},
   });
-  encoder.configure({codec:'vp09.00.10.08',width:canvas.width,height:canvas.height,
-    framerate:fps,bitrate:1700000,latencyMode:'quality',hardwareAcceleration:'prefer-software'});
-  let index=0;
-  for(const [s,scene] of scenes.entries()){
-    const png=Uint8Array.from(atob(scene.data),c=>c.charCodeAt(0));
-    const image=await createImageBitmap(new Blob([png],{type:'image/png'}));
-    const start=scenes.at(s-1);
-    const length=Math.round(scene.seconds*fps);
-    for(let i=0;i<length;i++){
+  encoder.configure({codec:'vp09.00.41.08',width:canvas.width,height:canvas.height,
+    framerate:fps,bitrate:2700000,latencyMode:'quality',hardwareAcceleration:'prefer-software'});
+  let index=0,image;
+  window.addFrames=async(data,points)=>{
+    if(data){
+      const png=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+      image?.close();
+      image=await createImageBitmap(new Blob([png],{type:'image/png'}));
+    }
+    for(const [x,y,click] of points){
       if(error)throw error;
       ctx.drawImage(image,0,0,width,height);
-      const t=Math.max(0,1-(length-i-1)/(fps*.85));
-      const progress=t*t*(3-2*t);
-      const x=start.x+(scene.x-start.x)*progress;
-      const y=start.y+(scene.y-start.y)*progress-12*Math.sin(Math.PI*progress);
       ctx.save();
       ctx.translate(x,y);
-      if(i<10){
-        ctx.strokeStyle='rgba(22,111,228,'+(.6-i*.06)+')';
+      if(click<1){
+        ctx.strokeStyle='rgba(22,111,228,'+(.45*(1-click))+')';
         ctx.lineWidth=2;
         ctx.beginPath();
-        ctx.arc(0,0,6+i*1.8,0,2*Math.PI);
+        ctx.arc(0,0,5+16*click,0,2*Math.PI);
         ctx.stroke();
+        const press=1-.17*Math.sin(Math.PI*click);
+        ctx.scale(press,press);
       }
-      ctx.shadowColor='#0005';
-      ctx.shadowBlur=3;
+      ctx.shadowColor='#0004';
+      ctx.shadowBlur=4;
       ctx.lineWidth=2.5;
       ctx.lineJoin='round';
       ctx.strokeStyle='white';
@@ -97,77 +96,136 @@ async function encode(scenes,width,height,scale,fps){
       ctx.fill(cursor);
       ctx.restore();
       const frame=new VideoFrame(canvas,{timestamp:Math.round(index*1e6/fps)});
-      encoder.encode(frame,{keyFrame:i===0});
+      encoder.encode(frame,{keyFrame:index%(fps*3)===0});
       frame.close();
       index++;
-      if(encoder.encodeQueueSize>8)await new Promise(resolve=>encoder.addEventListener('dequeue',resolve,{once:true}));
+      if(encoder.encodeQueueSize>10)await new Promise(resolve=>encoder.addEventListener('dequeue',resolve,{once:true}));
     }
+  };
+  window.finishClip=async()=>{
+    await encoder.flush();
+    encoder.close();
     image.close();
-  }
-  await encoder.flush();
-  encoder.close();
-  return frames;
+    if(frames.length!==index)throw Error('Encoder lost frames');
+    return frames;
+  };
 }
 
-const review=[
-  ['label[for=state-1-lost]',3],['label[for=state-0-exposed]',2.6],
-  ['label[for=state-1-exposed]',2],['#reset',3],['label[for=state-0-lost]',2.6],
-];
-const freeze=[
-  ['#steps button:nth-child(3)',2.8],['#steps button:nth-child(4)',3.2],
-  ['#steps button:nth-child(5)',2.8],['#inspectStep',3],['#closeDetail',3.8],
-  ['#steps button:nth-child(4)',2],
-];
-
+// Drive the built app with real pointer events. Step its animation clock at the
+// output rate so capture time never affects scroll, focus or playback speed.
 async function record({send,attach,js,errors},origin){
   await attach();
+  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+  await send('Animation.enable');
+  await send('Animation.setPlaybackRate',{playbackRate:0});
   for(const phone of [false,true]){
-    const [width,height,scale]=phone?[392,696,1.5]:[1104,656,1.25];
+    const [width,height,scale]=phone?[392,696,1.5]:[1104,656,1.5];
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:scale,mobile:false});
-    for(const [page,tour,name] of [['/review/',review,'access'],['/dashboard/#example',freeze,'freeze']]){
+    for(const [page,name] of [['/review/','access'],['/drill/#example','freeze']]){
       const file=name+(phone?'-phone':'');
+      const signer=name==='access';
+      const startTop=phone?(signer?175:258):0;
       await send('Page.navigate',{url:origin+page});
       for(let i=0;i<100;i++){
         await delay(50);
-        if(await js('document.readyState==="complete"&&!!document.querySelector('+JSON.stringify(tour[0][0])+')'))break;
+        if(await js('document.readyState==="complete"&&!!document.querySelector("#signers input,#steps button")'))break;
       }
       await js('document.fonts.ready.then(()=>true)');
-      if(phone)await js('window.scrollTo(0,'+(name==='freeze'?310:230)+')');
-      const scenes=[];
-      for(const [selector,seconds] of tour){
-        await delay(100);
-        const target=await js('document.querySelector('+JSON.stringify(selector)+').getBoundingClientRect().toJSON()');
-        const x=Math.round(target.x+target.width*.53),y=Math.round(target.y+target.height*.56);
-        assert.ok(x>0&&x<width&&y>45&&y<height,file+' offscreen '+selector+' '+x+' '+y);
-        const {data}=await send('Page.captureScreenshot',{format:'png'});
-        if(!scenes.length){
-          const poster=await send('Page.captureScreenshot',{format:'webp',quality:96});
-          save(file+'.webp',Buffer.from(poster.data,'base64'));
+      await js('window.scrollTo(0,'+startTop+')');
+      await js('('+encode.toString()+')('+[width,height,scale,fps].join(',')+')');
+      const initial=[width*.68,height*.56];
+      let point=initial;
+      const ease=t=>t*t*t*(10+t*(6*t-15));
+      const shot=async(points,refresh=false)=>{
+        const data=refresh?(await send('Page.captureScreenshot',{format:'png',optimizeForSpeed:true})).data:'';
+        await js('addFrames("'+data+'",'+JSON.stringify(points)+')');
+      };
+      async function settle(){
+        await js('document.getAnimations().forEach(a=>a.finish())');
+      }
+      function hold(duration){
+        return shot(Array.from({length:Math.round(duration*fps)},()=>[...point,1]),true);
+      }
+      async function travel(to,duration){
+        const [x,y]=point;
+        const n=Math.round(fps*duration);
+        await shot(Array.from({length:n},(_,i)=>{
+          const t=ease((i+1)/n);
+          return [x+(to[0]-x)*t,y+(to[1]-y)*t-14*Math.sin(Math.PI*t),1];
+        }));
+        point=to;
+      }
+      async function scroll(top,seconds){
+        const from=await js('scrollY');
+        const n=Math.round(fps*seconds);
+        for(let i=1;i<=n;i++){
+          const pos=Math.round(from+(top-from)*ease(i/n));
+          await js('scrollTo(0,'+pos+')');
+          await shot([[...point,1]],true);
         }
-        scenes.push({x,y,seconds,data});
+      }
+      async function click(selector,wait=.75){
+        const target=await js('document.querySelector('+JSON.stringify(selector)+').getBoundingClientRect().toJSON()');
+        const x=Math.round(target.x+target.width*.53),y=Math.round(target.y+target.height*.55);
+        assert.ok(x>0&&x<width&&y>35&&y<height,file+' offscreen '+selector+' '+x+' '+y);
+        await travel([x,y],.78);
         for(const type of ['mouseMoved','mousePressed','mouseReleased']){
           await send('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1});
         }
         if(selector.startsWith('#steps'))assert.equal(await js('document.querySelector('+JSON.stringify(selector)+').getAttribute("aria-pressed")'),'true');
         if(selector.startsWith('label'))assert.ok(await js('document.querySelector('+JSON.stringify(selector)+').control.checked'));
-        if(selector==='#inspectStep')assert.ok(await js('document.querySelector("#detail").open'));
+        const animated=await js('document.getAnimations().length');
+        for(let i=0;i<22;i++){
+          if(animated)await js('document.getAnimations().forEach(a=>{a.currentTime='+Math.round(1000*i/fps)+'})');
+          await shot([[x,y,Math.min(1,i/17)]],!!animated||i===0);
+        }
+        await settle();
+        await hold(wait);
       }
+      await settle();
+      const poster=await send('Page.captureScreenshot',{format:'webp',quality:97});
+      save(file+'.webp',Buffer.from(poster.data,'base64'));
+      if(signer){
+        await js('document.getElementById("reset").click()');
+        await settle();
+      }
+      await hold(.22);
+      if(signer){
+        await click('label[for=state-0-lost]',1.12);
+        await click('label[for=state-1-lost]',.8);
+        await click('label[for=state-1-available]',.68);
+        const bottom=await js('document.documentElement.scrollHeight-innerHeight');
+        await scroll(bottom,phone?1.55:1);
+        await click('#test',1.65);
+        assert.ok(await js('document.querySelector("#confirm").open'));
+        await click('#cancel',.28);
+        await scroll(startTop,phone?1.45:1);
+        await click('#reset',.4);
+      }else{
+        await click('#steps button:nth-child(3)',.95);
+        await click('#steps button:nth-child(4)',1.05);
+        await click('#steps button:nth-child(5)',.8);
+        await click('#inspectStep',1.65);
+        assert.ok(await js('document.querySelector("#detail").open'));
+        await click('#closeDetail',.25);
+        await click('#steps button:nth-child(4)',.45);
+      }
+      await travel(initial,.78);
       assert.deepEqual(errors,[]);
-      const args=[scenes,width,height,scale,fps].map(v=>JSON.stringify(v)).join(',');
-      const frames=await js('('+encode.toString()+')('+args+')');
-      assert.equal(frames.length,scenes.reduce((n,scene)=>n+Math.round(scene.seconds*fps),0));
+      const frames=await js('finishClip()');
       const video=webm(width*scale,height*scale,frames);
       save(file+'.webm',video);
       console.log(file,frames.length,'frames',video.length,'bytes');
     }
   }
+  await send('Animation.setPlaybackRate',{playbackRate:1});
 
   // Phone stills use the same example pages. Account lookup stays empty.
   for(const [name,path,target] of [
     ['laptop','/review/#laptop','.keys'],
-    ['lookup','/review/#check','#lookup'],
-    ['rejected','/dashboard/#rejected','#detail'],
-    ['successor','/dashboard/#proof','#proof'],
+    ['lookup','/dashboard/','#lookup'],
+    ['rejected','/drill/#rejected','#detail'],
+    ['successor','/drill/#proof','#proof'],
   ]){
     await send('Page.navigate',{url:origin+path});
     for(let i=0;i<100;i++){
@@ -180,7 +238,7 @@ async function record({send,attach,js,errors},origin){
     }else{
       await js('document.querySelector('+JSON.stringify(target)+').scrollIntoView()');
     }
-    await delay(100);
+    await delay(400);
     assert.equal(await js('!!document.querySelector("dialog[open]")'),name==='rejected',name);
     const {data}=await send('Page.captureScreenshot',{format:'webp',quality:94});
     save(name+'.webp',Buffer.from(data,'base64'));
@@ -188,4 +246,4 @@ async function record({send,attach,js,errors},origin){
   assert.deepEqual(errors,[]);
 }
 
-await withPreview(record,240000);
+await withPreview(record,900000);

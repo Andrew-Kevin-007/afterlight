@@ -3,6 +3,7 @@ Documentation
   <aside aria-label="Documentation">
     <b>Getting started</b>
     <a href="#main">First review</a>
+    <a href="#verification">Verify a wallet</a>
     <a href="#review">Account checks</a>
     <a href="#devices">Shared devices</a>
     <a href="#rehearsal">Test a prediction</a>
@@ -20,23 +21,28 @@ Documentation
     <p class="lead">If a signer loses a key, can someone still pay an invoice? Can they replace the key? Try a Stellar account where those answers differ.</p>
     <div class="actions">
       <a class="primary" href="/review">Open the example</a>
-      <a class="secondary" href="/review#check">Check an account</a>
+      <a class="secondary" href="/dashboard">Check an account</a>
     </div>
     <figure>
       <a href="/review">
         <picture>
           <source media="(max-width: 650px)" srcset="/access-phone.webp">
-          <img src="/access.webp" width="1380" height="820" alt="Signer review showing three keys and two operation thresholds">
+          <img src="/access.webp" width="1656" height="984" alt="Signer review showing three keys and two operation thresholds">
         </picture>
       </a>
       <figcaption>In the example, the finance lead’s key is missing. The two remaining keys can pay but cannot replace it.</figcaption>
     </figure>
+    <h2 id="verification">Verify a wallet</h2>
+    <p>Open the <a href="/dashboard">wallet console</a> and choose the network matching your Varial (Freighter) extension. Select <b>Connect wallet</b>. Compare the public address and origin before choosing <b>Verify key</b>. Approve only the Afterlight message. Reject any transaction prompt.</p>
+    <p>The browser verifies a <a href="https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md">Stellar signed message</a> bound to this site, address, network, a random nonce and a 90-second expiry. The signature stays in memory during the check. The result proves possession of the address key at the time shown. Even a disabled master key can sign a message. The account’s signing rules still determine authority.</p>
+    <p>Afterlight has no server login. Clear the review to discard its local result. Remove site permissions separately in the wallet. To use another wallet, skip verification and read a public address.</p>
     <h2 id="review">Check an account</h2>
     <ol>
-      <li>In <a href="/review#check">Signer review</a>, choose the public network or testnet. Paste the 56-character address beginning with G from your wallet’s receive screen. Never enter a secret key or recovery phrase.</li>
+      <li>In <a href="/dashboard">Wallet console</a>, choose the public network or testnet. Paste the 56-character address beginning with G from your wallet’s receive screen. Never enter a secret key or recovery phrase.</li>
       <li>Choose <b>Read account</b>. Your browser sends the public address directly to Stellar Horizon. Check the network, address and time displayed above the keys.</li>
       <li>Mark a key <b>Lost</b> to remove it from use. Choose <b>Exposed</b> to give its weight to a possible attacker and remove it from your side.</li>
     </ol>
+    <p>In <b>If a device goes missing</b>, choose a team or thief result to load that scenario and inspect it. The table tests one device at a time against the original policy.</p>
     <p>Stellar gives each signer a weight. An operation needs a minimum total called a threshold. A key with weight 2 contributes as much as two keys with weight 1.</p>
     <table>
       <caption>Three-key example with one lost key</caption>
@@ -57,12 +63,12 @@ Documentation
     <p>With one to eight active keys, choose <b>Review testnet run</b>. Check the numbers and select the available or exposed group before starting. Afterlight creates disposable keys, sends one stroop of test XLM and tries a signer setting with the same master weight. A separate account pays the fee and signs as transaction source.</p>
     <p>Only the numeric policy and signing group are reproduced. The original keys and address are excluded. A distinctive weight pattern could still be recognizable on public testnet. Download the result before leaving the page.</p>
     <h2 id="model">Run a freeze drill</h2>
-    <p>The <a href="/dashboard">freeze console</a> uses separate test accounts. Start with the recorded example or choose <b>New testnet drill</b> and review the confirmation. Leave the tab open until the run finishes.</p>
+    <p>The <a href="/drill">freeze console</a> uses separate test accounts. Start with the recorded example or choose <b>New testnet drill</b> and review the confirmation. Leave the tab open until the run finishes.</p>
     <figure>
-      <a href="/dashboard#example">
+      <a href="/drill#example">
         <picture>
           <source media="(max-width: 650px)" srcset="/freeze-phone.webp">
-          <img src="/freeze.webp" width="1380" height="820" alt="Freeze console showing one protected account and two empty ones" loading="lazy">
+          <img src="/freeze.webp" width="1656" height="984" alt="Freeze console showing one protected account and two empty ones" loading="lazy">
         </picture>
       </a>
       <figcaption>The incident timeline changes the event under inspection. Balances always compare the start and end of the drill.</figcaption>
@@ -75,7 +81,7 @@ Documentation
       <li><b>Payment attempt.</b> The old signer tries to pay again. A rejection with <code>tx_bad_auth</code> is the expected outcome.</li>
     </ol>
     <h2 id="proofs">Check receipts</h2>
-    <p>Select an event in <b>Transactions</b> to inspect its outcome. A browser drill should have five confirmed transactions and one rejection. The <a href="/dashboard#example">recorded native exercise</a> also covers registry operations and simulations.</p>
+    <p>Select an event in <b>Transactions</b> to inspect its outcome. A browser drill should have five confirmed transactions and one rejection. The <a href="/drill#example">recorded native exercise</a> also covers registry operations and simulations.</p>
     <ul>
       <li><b>Confirmed</b> transactions have a ledger and a transaction hash. Open the receipt on Stellar Expert.</li>
       <li><b>Rejected</b> submissions have an attempted hash and error code. There is no confirmation ledger for these attempts.</li>
@@ -83,14 +89,14 @@ Documentation
     </ul>
     <p>Use <b>Check receipts</b> to compare successful hashes and ledger numbers with Horizon. That checks inclusion only. <a href="https://developers.stellar.org/docs/learn/fundamentals/networks">Testnet resets</a> may remove historical records. Export JSON to keep the selected run.</p>
     <h2 id="recovery">What remains locked?</h2>
-    <p>The browser exercise stops after the old key fails. In the <a href="/dashboard#proof">recorded recovery evidence</a>, a Soroban registry also confirms control of a previously enrolled ML-DSA-65 key. A local verifier checks proof of seed knowledge. Two committee keys controlled by one operator attest to the result. The contract verifies their signatures.</p>
+    <p>The browser exercise stops after the old key fails. In the <a href="/drill#proof">recorded recovery evidence</a>, a Soroban registry also confirms control of a previously enrolled ML-DSA-65 key. A local verifier checks proof of seed knowledge. Two committee keys controlled by one operator attest to the result. The contract verifies their signatures.</p>
     <p>Restoring spending authority is a local reference model. The protected test account stays locked. Afterlight cannot freeze or restore a real wallet.</p>
     <h2 id="technical">Run the native exercise</h2>
     <p>Use Node.js 26, npm and stable Rust with edition 2024 support. The compiled contract is included. Run these commands from the repository root.</p>
     <pre><code>npm ci --prefix drill --ignore-scripts
 cargo build --release --locked -p lb-cli
 node drill/server.mjs</code></pre>
-    <p>Open <code>http://127.0.0.1:4180/dashboard</code>. Choose <b>New testnet drill</b> and enable the local registry and seed proof. The proof needs about 6 GiB of memory. A low-memory run may end after confirming successor control. Keep the local service on loopback.</p>
+    <p>Open <code>http://127.0.0.1:4180/drill</code>. Choose <b>New testnet drill</b> and enable the local registry and seed proof. The proof needs about 6 GiB of memory. A low-memory run may end after confirming successor control. Keep the local service on loopback.</p>
     <p>Check the bundled native report, archived transactions and signatures from a separate shell.</p>
     <pre><code>node drill/verify.mjs</code></pre>
     <p>Browser exports use a different format. Use the console receipt check for those files while the original run is still open.</p>
@@ -98,8 +104,8 @@ node drill/server.mjs</code></pre>
     <div class="tech">
       <a href="https://developers.stellar.org/"><img src="/stellar.svg" width="30" height="30" alt=""> Stellar</a>
       <a href="https://rust-lang.org/"><img src="/rust.svg" width="31" height="31" alt=""> Rust</a>
-      <a href="https://nodejs.org/"><img src="/node.svg" width="35" height="35" alt=""> Node.js</a>
+      <a href="https://nodejs.org/"><img class="node-wordmark" src="/node.svg" width="99" height="30" alt="Node.js"></a>
     </div>
-    <p>The browser loads the <a href="/stellar-license.txt">Stellar JavaScript SDK</a> for testnet signing after confirmation. The interface adapts free <a href="https://www.boardui.com/">BoardUI</a> patterns to native controls and serves <a href="/dm-sans-OFL.txt">DM Sans</a> locally. Project marks belong to their respective owners.</p>
+    <p>The browser loads the <a href="/stellar-license.txt">Stellar JavaScript SDK</a> for wallet verification or testnet signing after confirmation. The interface adapts free <a href="https://www.boardui.com/">BoardUI</a> patterns to native controls and serves <a href="/dm-sans-OFL.txt">DM Sans</a> locally. Project marks belong to their respective owners.</p>
   </article>
 </div>

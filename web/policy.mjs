@@ -84,6 +84,18 @@ export function evaluate(snapshot,states,trial,devices){
   return {team,exposed,trial,policy:forGroup('available'),exposedPolicy:forGroup('exposed')};
 }
 
+// Each row models one failure from the original public policy. Removing a
+// device leaves the same available group whether it is lost or stolen.
+export function deviceRisks(snapshot,devices){
+  const entries=assess(snapshot).signers;
+  const actions=side=>({pay:side.payments.canAuthorize,change:side.changes.canAuthorize});
+  return Array.from(byDevice(entries,devices),([device,keys])=>{
+    const statuses=entries.map((_,i)=>keys.includes(i)?'exposed':'available');
+    const {team,exposed}=evaluate(snapshot,statuses,undefined,devices);
+    return {device,count:keys.length,remaining:actions(team),stolen:actions(exposed)};
+  });
+}
+
 // Only persist a deliberately selected, public, unmodified baseline.
 // Never save contingency choices, secret inputs, observations of balances or a drill.
 export function baseline(snapshot){

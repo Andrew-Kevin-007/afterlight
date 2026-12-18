@@ -71,7 +71,7 @@ export async function withPreview(exercise,timeoutMs=90000){
   const server=preview().listen(0,'127.0.0.1');
   await once(server,'listening');
   const profile=mkdtempDisposableSync(join(tmpdir(),'afterlight-browser-'));
-  const child=spawn(browser,['--headless=new','--disable-gpu','--no-first-run','--disable-background-networking',
+  const child=spawn(browser,['--headless=new','--disable-gpu','--disable-lcd-text','--no-first-run','--disable-background-networking',
     '--remote-debugging-pipe','--user-data-dir='+profile.path],{stdio:['ignore','ignore','ignore','pipe','pipe'],windowsHide:true});
   const exit=once(child,'exit');
   const timeout=setTimeout(()=>child.kill(),timeoutMs);

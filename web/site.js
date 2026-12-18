@@ -38,7 +38,7 @@ if(app){
   narrow.addEventListener('change',()=>sidebar(!narrow.matches,false));
   sidebar(!narrow.matches,false);
   const guide=document.querySelector('.help-link');
-  guide.hash=document.body.classList.contains('review')?'review':'model';
+  guide.hash=document.body.classList.contains('review')?'verification':'model';
 }else{
   const mast=document.querySelector('.mast');
   const resources=document.querySelector('.resources');

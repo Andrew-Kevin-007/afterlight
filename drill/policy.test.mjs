@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {customPolicy,evaluate,windowFor,sample,baseline,changes} from '../web/policy.mjs';
+import {deviceRisks,customPolicy,evaluate,windowFor,sample,baseline,changes} from '../web/policy.mjs';
 
 test('paying can succeed after signer changes are blocked',()=>{
   const states=['lost','available','available'];
@@ -78,4 +78,18 @@ test('custom examples reject invalid numbers, weights and identifiers',()=>{
   assert.throws(()=>customPolicy([1,1],1,'2',3));
   assert.throws(()=>customPolicy([1],1,1,256));
   assert.throws(()=>baseline(customPolicy([1],1,1,1)));
+});
+
+test('device review separates remaining approvals from a thief’s approvals',()=>{
+  const both={pay:true,change:true};
+  const none={pay:false,change:false};
+  const payment={pay:true,change:false};
+  assert.deepEqual(deviceRisks(sample(),[0,0,2]),[
+    {device:0,count:2,remaining:none,stolen:payment},
+    {device:2,count:1,remaining:payment,stolen:none},
+  ]);
+  assert.deepEqual(deviceRisks(customPolicy([2,1,1],1,2,3),[1,1,1]),[
+    {device:1,count:3,remaining:none,stolen:both},
+  ]);
+  assert.throws(()=>deviceRisks(sample(),[0,2]));
 });

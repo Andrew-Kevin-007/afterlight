@@ -1,31 +1,21 @@
 # Afterlight
 
-**An emergency freeze drill for Stellar custodians who need to preserve an existing account and its issuer-approved trustline.**
+**Can your team still pay after losing a key? Can it replace that signer?** Afterlight helps a Stellar account holder answer both questions and test the answer without changing the account.
 
 ## The problem
 
-A custodian suspects a signing key is compromised. Moving the tokens to
-a new address may require the issuer to authorize another trustline.
-Can the custodian keep the assets at the original address and stop the old
-key from spending them? How much does the order of operations matter?
+A ledger can show three signers. It cannot tell you that two keys live on one laptop. Losing that device can put payroll out of reach. A thief who gets both keys might be able to pay from the account before the team can respond.
 
-## What we built
+## The demonstration
 
-Afterlight runs three accounts through the same incident on Stellar testnet.
-Each starts with 1,000 LFUND. Two accounts install a preauthorized freeze
-that requires a signed trigger. One also registers a post-quantum successor
-with a Soroban contract before the incident.
+1. [Open the three-key example](../web/access.webm). Remove one signer. Payments still work, while a signer change falls short. Put the two remaining keys on one device and test a theft.
+2. In the wallet console, read a public G address or prove possession of a key with a short-lived signed message. Assign keys to devices privately. Pick a single-device loss or theft to inspect both sides.
+3. Recreate the weights with disposable keys. In our 18 December test, the [payment reached ledger 6318898](https://stellar.expert/explorer/testnet/tx/d85dcc9096474ed732d28b17adbed3953fbf82974b8406881f453cbfe3b2602b) and the signer-setting operation failed with `op_bad_auth`.
+4. [Follow the freeze race](../web/freeze.webm). All three test accounts start with 1,000 LFUND. The ordinary account and the one whose freeze signer was removed both empty. Only the account frozen in time keeps its tokens and issuer-approved trustline. The old signer’s next payment fails.
 
-The ordinary account loses all its LFUND. On the second, the freeze executes
-in time. Stellar rejects a payment from the compromised key and the authorized
-trustline survives. On the third, the attacker removes the freeze signer
-first and transfers the tokens away. That failure shows operators exactly
-where the protection ends.
+The public app performs no mainnet transactions. A full native exercise adds evidence of successor control. Spending remains disabled.
 
-A custody team can use the drill to rehearse its response, inspect which
-signer changes defeat containment, and decide who should hold the trigger.
-
-## Walkthrough
+## Offline native replay
 
 [Watch the silent demo](afterlight.webm) or open the [dashboard](../out/example/index.html) locally.
 

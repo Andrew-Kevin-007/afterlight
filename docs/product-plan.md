@@ -14,7 +14,7 @@ Let the operator combine those two sources in the browser. Keep the device map l
 
 Start with operations leads maintaining classic Stellar accounts. Give the lead a review they can bring to a key rotation, an access incident or a quarterly controls meeting.
 
-1. Open `/review` with a sample or a public G address. Record the network and observation time. Show active signer weights and the thresholds each action requires.
+1. Open `/review` for the sample or `/dashboard` for a public G address. Record the network and observation time. Show active signer weights and the thresholds each action requires.
 2. Group keys held together. Mark devices unavailable or exposed. Calculate what trusted and exposed groups can each authorize. Explain which keys are essential and which can act alone. A lost key is unavailable to the team. Loss alone does not establish attacker control.
 3. With explicit consent, test the selected weights on Stellar testnet. Compare a one-stroop payment and a signer-authority operation with their predicted outcomes. Keep errors separate from rejected authorizations.
 4. Export or print the review. Optionally keep one baseline in this browser. Recheck the same address and network after rotation. Highlight signer additions, removals, weight changes and threshold changes. Flag a network mismatch instead of comparing unrelated accounts.
@@ -23,9 +23,9 @@ Start with operations leads maintaining classic Stellar accounts. Give the lead 
 
 | Time | Demonstrate | Evidence |
 | --- | --- | --- |
-|| 0–25 s | Start with three equal keys. Payments need two, signer changes need three. Lose one device. | The team can pay but cannot replace the missing key. Start a disposable test. |
+| 0–25 s | Start with three equal keys. Payments need two, signer changes need three. Lose one device. | The team can pay but cannot replace the missing key. Start a disposable test. |
 | 25–55 s | In a second tab, show the same three keys with two on one laptop. Expose it. | The laptop alone meets the payment threshold. No threshold both blocks that device and survives its loss. Return to the confirmed payment and rejected signer change. |
- 55–90 s | Open the separate freeze exercise. Contrast the successful freeze with the attacker who removed the signer first. | The [recorded report](../out/example/report.json) and [transaction archive](../out/example/transactions.json) show 1,000 LFUND preserved in place. Spending remains disabled. |
+| 55–90 s | Open the separate freeze exercise. Contrast the successful freeze with the attacker who removed the signer first. | The [recorded report](../out/example/report.json) and [transaction archive](../out/example/transactions.json) show 1,000 LFUND preserved in place. Spending remains disabled. |
 
 If the network is slow, show the recorded exercise with its date and leave the live test pending. [Stellar testnet resets](https://developers.stellar.org/docs/learn/fundamentals/networks) can invalidate old explorer links. Demonstrate the offline checks in [verification](verification.md). A browser rehearsal on 18 December confirmed [a payment at ledger 6310723](https://stellar.expert/explorer/testnet/tx/d6d86856dce0814e2dce2cd695f3dc628f491af06df54de13022077886d300c9). The separate signer-change attempt returned `op_bad_auth`. A rejection at submission has no confirmation ledger. The distinguishing claim to test with judges is whether predicting, rehearsing and documenting one decision improves on a manual signer inventory.
 
@@ -36,7 +36,7 @@ If the network is slow, show the recorded exercise with its date and leave the l
 | Read-only review | Horizon receives the selected address. Validate network, account, distinct keys and weights. Exclude other signer types visibly. A public snapshot cannot prove independent key custody. Model one group per active key and one device event at a time when assessing feasible thresholds. Overlapping backups require separate scenarios. |
 | Authorization model | Count active Ed25519 weights under Stellar’s [signature rules](https://developers.stellar.org/docs/learn/fundamentals/transactions/signatures-multisig). For a self-sourced transaction also check the low threshold. [Transaction and operation sources](https://developers.stellar.org/docs/learn/fundamentals/transactions/operations-and-transactions) can differ. Threshold sufficiency does not guarantee settlement. |
 | Testnet rehearsal | Pass only 1–8 weights, selected indices and medium/high thresholds. Generate disposable keys. A separate payer satisfies source authorization. Reassert the existing master weight to exercise signer-change authority. Disclose that the numeric pattern becomes public and could identify an unusual policy. |
-| Evidence and privacy | No login, analytics, paid infrastructure or mainnet signing. Keep the baseline optional and erasable. Treat it as an editable local record. Warn that exported addresses reveal relationships. Never request private keys. |
+| Evidence and privacy | Optional in-tab proof of key possession. No server login, analytics, paid infrastructure or mainnet signing. Keep the baseline optional and erasable. Treat it as an editable local record. Warn that exported addresses reveal relationships. Never request private keys. |
 | Recovery research | The native exercise verifies a seed proof off-chain. One operator controls both committee members. The [testnet receipt](https://stellar.expert/explorer/testnet/tx/82da74bf6efb1fb2e38ade51611c34b6538e8d2daa9871cbc8a539112e722a46) records their verdict. Spending restoration remains a reference model subject to [independent review](security-review.md). |
 
 ## Validation and release decisions

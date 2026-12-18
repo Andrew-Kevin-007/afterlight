@@ -51,7 +51,7 @@ export function dashboard(start=launch) {
     const host = '127.0.0.1:'+server.address().port;
     if (req.headers.host!==host || (req.headers.origin && req.headers.origin!=='http://'+host))
       return send(403,{error:'Local requests only'});
-    const path=req.url.replace(/^\/(docs|support|dashboard|review)\/$/,'/$1');
+    const path=req.url.replace(/^\/(docs|support|dashboard|review|drill)\/$/,'/$1');
     try {
       if (req.method==='POST' && (path==='/api/run'||path.startsWith('/api/verify/'))) {
         if (req.headers.origin!=='http://'+host || req.headers['x-afterlight']!=='drill'

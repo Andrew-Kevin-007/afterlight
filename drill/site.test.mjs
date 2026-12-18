@@ -56,3 +56,15 @@ test('landing page contains responsive recordings of both example workflows only
     }
   }
 });
+
+test('wallet checks are message-only and independent from testnet signing',()=>{
+  const bridge=readFileSync(new URL('wallet.mjs',web),'utf8');
+  assert.doesNotMatch(bridge,/SUBMIT_TRANSACTION|AUTH_ENTRY|localStorage|sessionStorage|fetch\(|signTransaction|\.secret\(/);
+  assert.ok(bridge.includes('verifyMessage(message,bytes)'));
+  assert.ok(bridge.includes('event.origin!==location.origin'));
+  assert.ok(bridge.includes('window.top!==window'));
+  for(const name of ['network.mjs','rehearsal.mjs']){
+    const code=readFileSync(new URL(name,web),'utf8');
+    assert.doesNotMatch(code,/wallet\.mjs|window\.postMessage|signedBlob/);
+  }
+});

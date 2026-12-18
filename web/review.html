@@ -2,7 +2,6 @@ Signer review
 <span id="check" aria-hidden="true"></span><span id="laptop" aria-hidden="true"></span>
 <div class="page-heading">
   <div>
-    <div class="title-icon">@@icon:key@@</div>
     <h1>Signer review</h1>
     <p>See which keys can send a payment or change who controls a Stellar account.</p>
   </div>
@@ -11,25 +10,32 @@ Signer review
   </div>
 </div>
 <section id="lookup" aria-label="Read a public account" hidden>
+<div class="network"><label>Network<select id="network"><option value="public">Public network</option><option value="test">Testnet</option></select></label><span>Read-only access</span></div>
+<div class="wallet-start" id="walletStart"><div><h2>Use your own wallet</h2><p>Verify your address with a message in Varial (Freighter). No transaction or spending permission.</p></div><button id="connect" class="primary">Connect wallet</button></div>
+<div id="verified" hidden></div>
 <form novalidate>
-<label>Network<select id="network"><option value="public">Public network</option><option value="test">Testnet</option></select></label>
 <label>Public Stellar address<input id="address" maxlength="56" inputmode="text" translate="no" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="G… (56 characters)" required></label>
 <button class="primary" id="read">Read account</button>
 </form>
-<p>Only public G addresses. Never enter a secret key or recovery phrase. Reading an account sends its address directly to Stellar Horizon. No wallet connection.</p>
+<p>Only public G addresses. Never enter a secret key or recovery phrase. Reading an account sends its address directly to Stellar Horizon. Address lookup requires no signature.</p>
 <div class="tools"><button id="loadSaved" hidden>Load saved address</button><button id="forget" hidden>Forget baseline</button><button id="clear">Clear review</button></div>
 <p id="message" role="status"></p>
 </section>
-<div id="intro" hidden>
-<div><h2>Where to find your address</h2>
-<p>Open Receive in your wallet and copy the 56-character address beginning with G. Afterlight reads current signer weights and thresholds. Changes you try here only affect the calculation.</p>
-<p>You can also start with a three-key example that stays entirely in this tab.</p>
-<button class="secondary" id="introDemo">Open the example</button></div>
-<div class="address-sample" aria-hidden="true">
-    <div>@@icon:lock@@ Public address</div>
-    <span>G…</span><small>Never share a secret key</small>
+<section id="intro" hidden>
+  <h2>What can you test?</h2>
+  <div class="jobs">
+    <button id="introDemo"><b>A signer leaves</b><span>Can your team pay and replace the key?</span></button>
+    <a href="/review#laptop"><b>A laptop goes missing</b><span>What if two keys were on one device?</span></a>
+    <a href="/drill#example"><b>A key is stolen</b><span>See a preauthorized freeze on testnet.</span></a>
   </div>
-</div>
+</section>
+<dialog id="walletDialog" aria-labelledby="walletTitle">
+  <h2 id="walletTitle">Check your wallet</h2>
+  <p id="walletStatus" role="status"></p>
+  <code id="walletAddress"></code>
+  <p id="walletScope">Only approve an Afterlight wallet check message. Reject requests for transactions, secrets or recovery phrases.</p>
+  <div class="actions"><button id="abortWallet" class="secondary" autofocus>Cancel</button><button class="primary" id="verifyKey" hidden>Verify key</button></div>
+</dialog>
 <div id="work" hidden>
 <p class="printOnly">Afterlight · Signer review. This document contains a local scenario. Sharing it can reveal signer relationships and possible access gaps.</p>
 <div class="review-id">
@@ -43,6 +49,15 @@ Signer review
   </div>
 </div>
 <div id="difference" hidden></div>
+<section id="risk" hidden>
+  <h2>If a device goes missing</h2>
+  <p>Each row tests one device against the original rules. Select a result to inspect the weights. Group keys below if they share a device.</p>
+  <table>
+    <thead><tr><th scope="col">Device</th><th scope="col">Team after loss</th><th scope="col">Thief with device</th></tr></thead>
+    <tbody id="riskRows"></tbody>
+  </table>
+  <p>Results cover payment and signer changes using active Ed25519 keys only. Other signers and transaction conditions may change the outcome.</p>
+</section>
 <div class="review-grid">
 <section class="keys">
 <button id="quick" aria-label="Jump to the operation comparison"></button>
@@ -63,6 +78,7 @@ Signer review
 <div class="decision" aria-live="polite"><span id="mode"></span><h2 id="headline"></h2><p id="reason"></p></div>
 <div class="matrix" id="matrix" role="table" aria-label="Signing weight required and available"></div>
 <p id="low"></p>
+<button id="jumpTest" class="secondary" hidden>Check these weights on testnet</button>
 </section>
 </div>
 <div class="review-grid second">
@@ -73,7 +89,7 @@ Signer review
 <button id="try" class="secondary"></button>
 <p id="caveat">Only active Ed25519 signers count. Test each risk separately. These calculations leave your real account unchanged.</p>
 </section>
-<section class="confirm">
+<section id="testPanel" class="confirm">
 <h3>Verify on Stellar testnet</h3>
 <p>Recreate the numbers with disposable keys on Stellar testnet. Try a payment and a signer change. Only the selected group will sign for the temporary account.</p>
 <label id="cohort" hidden>Signing group<select id="side"><option value="team">Available keys</option><option value="exposed">Exposed keys</option></select></label>

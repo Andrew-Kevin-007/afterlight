@@ -1,10 +1,10 @@
 import {readFileSync} from 'node:fs';
 
 export const web=new URL('../web/',import.meta.url);
-export const routes=new Map([['/','index.html'],['/review','review.html'],['/dashboard','dashboard.html'],['/docs','docs.html'],['/support','support.html']]);
+export const routes=new Map([['/','index.html'],['/review','review.html'],['/dashboard','review.html'],['/drill','dashboard.html'],['/docs','docs.html'],['/support','support.html']]);
 export const files=[
   'style.css','workspace.css','home.css','guide.css','console.css','review.css',
-  'sdk.mjs','timeline.mjs','review.js','policy.mjs','rehearsal.mjs','tour.js','desk.js',
+  'wallet.mjs','sdk.mjs','timeline.mjs','review.js','policy.mjs','rehearsal.mjs','tour.js','desk.js',
   'site.js','network.mjs','scenarios.mjs','mark.svg','icons.svg','help.svg','wallpaper.webp',
   'dock.svg','access.webp','freeze.webp','access-phone.webp','freeze-phone.webp',
   'access.webm','freeze.webm','access-phone.webm','freeze-phone.webm',
@@ -17,13 +17,13 @@ export const policy="default-src 'self'; connect-src 'self' https://horizon-test
 const load=file=>readFileSync(new URL(file,web),'utf8');
 export function page(path,hosted=false){
   const name=routes.get(path);
-  const workspace=path==='/dashboard'||path==='/review';
+  const workspace=path==='/drill'||path==='/review'||path==='/dashboard';
   const layout=load(workspace?'workspace.html':'public.html');
   const template=load('shell.html').replace('@@layout@@',()=>layout);
-  const styles=path==='/'?'home':path==='/dashboard'?'console':path==='/review'?'review':'guide';
-  const script=path==='/dashboard'?'desk':path==='/review'?'review':path==='/'?'tour':null;
+  const styles=path==='/'?'home':path==='/drill'?'console':workspace?'review':'guide';
+  const script=path==='/drill'?'desk':workspace?'review':path==='/'?'tour':null;
   const [title,body]=load(name).trim().split(/\r?\n([\s\S]*)/);
-  return template.replaceAll('@@title@@',()=>title).replace('@@mode@@',hosted?'static':'local')
+  return template.replaceAll('@@title@@',()=>path==='/dashboard'?'Wallet console':title).replace('@@mode@@',hosted?'static':'local')
     .replace('@@class@@',name.split('.')[0]).replace('@@body@@',()=>body)
     .replace('@@styles@@',(workspace?'<link rel="stylesheet" href="/workspace.css">\n':'')+
       '<link rel="stylesheet" href="/'+styles+'.css">')

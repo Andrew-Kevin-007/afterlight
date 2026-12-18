@@ -12,7 +12,7 @@ Help center
     <a href="#limits">Security limits</a>
     <b>Learn by doing</b>
     <a href="/review#laptop">Lost laptop example</a>
-    <a href="/dashboard#example">Recorded testnet drill</a>
+    <a href="/drill#example">Recorded testnet drill</a>
     <a href="/docs">Documentation</a>
     <b>Network</b>
     <a href="https://status.stellar.org/">Stellar status</a>
@@ -46,9 +46,14 @@ Help center
       <summary>Can Afterlight freeze or recover my real account?</summary>
       <p>No. Account checks only read public information. Drills use new testnet accounts. If you suspect a real compromise, contact your wallet or custody provider through its verified support channel. Never send anyone a recovery phrase, private key or backup file.</p>
     </details>
+    <details id="wallet-help">
+      <summary>What should my wallet ask me to sign?</summary>
+      <p>Use the Varial (Freighter) browser extension on the same network as the console. Check the full address and site origin. Approve only the short-lived Afterlight wallet check message. Reject unexpected transaction prompts. Afterlight never needs a private key.</p>
+      <p>The signature is checked in this tab. The check records a moment in time. It does not create an online account or prove spending authority. Clear the review to remove the result, then revoke the site connection in the extension if you no longer need it. Other wallets can use a public address without signing.</p>
+    </details>
     <details id="address-help">
       <summary>Why can’t I find my address?</summary>
-      <p>In your wallet, choose Receive and copy a public address beginning with G. Choose the matching network in <a href="/review#check">Check an account</a>. A funded classic account has a public record on its own network. A testnet reset may remove that record.</p>
+      <p>In your wallet, choose Receive and copy a public address beginning with G. Choose the matching network in <a href="/dashboard">Check an account</a>. A funded classic account has a public record on its own network. A testnet reset may remove that record.</p>
       <p>Contract addresses, muxed addresses, secret keys and recovery phrases are unsupported. If the account is correct and the service is unavailable, check <a href="https://status.stellar.org/">Stellar status</a>.</p>
     </details>
     <details id="device-help">
@@ -61,7 +66,7 @@ Help center
     </details>
     <details id="baseline">
       <summary>How do I compare or delete a saved baseline?</summary>
-      <p>In <a href="/review#check">Check an account</a>, select <b>Load saved address</b> and then <b>Read account</b>. Compare the new weights with your saved copy. <b>Forget baseline</b> removes the saved copy. <b>Clear review</b> clears the current screen. Do both on a shared computer.</p>
+      <p>In <a href="/dashboard">Check an account</a>, select <b>Load saved address</b> and then <b>Read account</b>. Compare the new weights with your saved copy. <b>Forget baseline</b> removes the saved copy. <b>Clear and change account</b> clears the current screen. Do both on a shared computer.</p>
       <p>Only one baseline is saved per browser profile and site. Private browsing or blocked storage may prevent saving. The saved copy is editable by anyone with access to the profile.</p>
     </details>
     <details id="funding">
@@ -70,7 +75,7 @@ Help center
     </details>
     <details id="payment">
       <summary>Why did the old key’s payment fail?</summary>
-      <p>That is the expected outcome in the protected account. The freeze disabled the original signer. In <a href="/dashboard#rejected">Event details</a>, look for <code>tx_bad_auth</code>. The rejected submission has no confirmation ledger. In the timeline, choose <b>Freeze</b> to open the confirmed transaction that preceded it.</p>
+      <p>That is the expected outcome in the protected account. The freeze disabled the original signer. In <a href="/drill#rejected">Event details</a>, look for <code>tx_bad_auth</code>. The rejected submission has no confirmation ledger. In the timeline, choose <b>Freeze</b> to open the confirmed transaction that preceded it.</p>
     </details>
     <details id="receipts">
       <summary>Why is a receipt missing?</summary>
@@ -79,7 +84,7 @@ Help center
     </details>
     <details id="proof-help">
       <summary>Why was the recovery proof skipped?</summary>
-      <p>The browser freeze drill ends with the old key’s payment. To inspect the successor, open the <a href="/dashboard#proof">recorded evidence</a>. The <a href="/docs#technical">native exercise</a> can create new evidence on a machine with enough memory.</p>
+      <p>The browser freeze drill ends with the old key’s payment. To inspect the successor, open the <a href="/drill#proof">recorded evidence</a>. The <a href="/docs#technical">native exercise</a> can create new evidence on a machine with enough memory.</p>
     </details>
     <details id="privacy">
       <summary>What data leaves my device?</summary>

@@ -1,45 +1,63 @@
 # Afterlight
 
-**Check who can authorize a Stellar payment and rehearse a signing key compromise.**
+![Afterlight. Lose a key. Can you still pay?](docs/banner.png)
 
-Afterlight reads classic Stellar signer weights directly from Horizon. Its
-browser drill runs on testnet with disposable accounts. It compares
-three accounts that each hold 1,000 LFUND, a test token whose issuer must
-authorize each trustline. A freeze can preserve that authorization and the
-balance at the original address. Timing determines whether it works.
+**A rehearsal space for Stellar account security.** Read a public account, model a missing or stolen device, then test the prediction with fresh keys on Stellar testnet.
 
-[Run the app](#how-to-run) · [Offline replay](out/example/index.html) · [Watch the replay walkthrough](docs/afterlight.webm) · [Read the pitch](docs/submission.md)
+[Signer walkthrough](web/access.webm) · [Freeze walkthrough](web/freeze.webm) · [Hackathon pitch](docs/submission.md) · [Security review](docs/security-review.md) · [Deploy the static app](docs/deployment.md)
 
-![Afterlight landing page with painted hands and rotating gold medallions](docs/home.png)
+## The decision
 
-**Try the console with Node.js 26.** From the repository root, run
-`npm ci --prefix drill --ignore-scripts`, then `node drill/server.mjs`.
-Open [Afterlight](http://127.0.0.1:4180/). Choose **Check an account** for
-a public G address, or **Try a testnet drill** for an independent rehearsal.
-The [static deployment guide](docs/deployment.md) covers Pages and Vercel.
-The [native setup](#how-to-run) adds the registry and seed proof.
+Your finance lead loses a laptop. Three signers are listed on the account. Two signatures can approve payroll, but all three are needed to replace a signer. If the laptop held one key, payroll can still go out. If it held two, a thief may have enough weight to pay while the team cannot.
 
-![Testnet drill console showing the protected balance and event history](docs/console.png)
+Stellar records keys and weights. Your team knows which keys share a device. Afterlight combines both in a private scenario and checks each operation separately.
+
+## Try it in 90 seconds
+
+Use Node.js 26 and npm from the repository root. The browser version needs no Rust toolchain or funded account.
+
+```sh
+npm ci --prefix drill --ignore-scripts --no-audit --no-fund
+node drill/build-site.mjs
+node drill/preview.mjs
+```
+
+| Open locally | Try this | Watch for |
+| --- | --- | --- |
+| [Practice review](http://127.0.0.1:4191/review) | Start with one missing key. | Payment still meets its threshold. Replacing a signer falls short by one. |
+| [Lost laptop](http://127.0.0.1:4191/review#laptop) | Switch either shared key to **Exposed**. | Both keys change together. The thief can authorize a payment. |
+| [Wallet console](http://127.0.0.1:4191/dashboard) | Read your own public G address. Group keys stored together and select a loss or theft result. | Compare the two sides. Review the numeric testnet policy before submitting. |
+| [Freeze drill](http://127.0.0.1:4191/drill#example) | Play the timeline. Inspect the old key’s next payment. | The protected account keeps its issuer-approved balance. The old key fails. |
+
+### What happened on testnet
+
+On 18 December 2026, a browser review read a disposable account with three equal keys. We modeled losing one and rehearsed the resulting two-key group with a fresh account. Stellar confirmed the [one-stroop payment in ledger 6318898](https://stellar.expert/explorer/testnet/tx/d85dcc9096474ed732d28b17adbed3953fbf82974b8406881f453cbfe3b2602b). The signer-setting operation returned `op_bad_auth`. A rejected submission has no confirmation ledger.
+
+![Freeze console comparing the ordinary, protected and attacker-first accounts](docs/console.png)
+
+The separate freeze drill gives three accounts 1,000 LFUND each. The issuer must approve each trustline. Timing determines whether the original address keeps the balance.
+
+| Account | Incident | LFUND left |
+| --- | --- | ---: |
+| Ordinary | A compromised key transfers all tokens back to the issuer | 0 |
+| Protected | The trigger permits the freeze and Stellar rejects the old key | 1,000 |
+| Attacker first | The compromised key removes the freeze signer before the trigger | 0 |
+
+### Wallet and data boundaries
+
+- **Read a public address** to check signer weights without a wallet signature. Horizon receives the address. No real transaction is requested.
+- **Verify a key** with the Varial (Freighter) browser extension. Confirm the origin and address on a one-use [SEP-53 message](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md). Verification runs in this tab. It establishes possession of one key at that moment. It grants no session or spending authority.
+- **Rehearse on testnet** only after reviewing the numbers. The rehearsal recreates up to eight active Ed25519 weights with disposable keys. A separate payer isolates operation authorization. A distinctive policy may be recognizable. The original account and its signer addresses are excluded from the mirror.
+- **Keep records deliberately.** Device choices stay in the tab. Saving a baseline stores one public snapshot in this browser until removed. Printed reviews may reveal signer relationships. Never enter a seed or recovery phrase.
+
+The browser freeze exercise ends after testing the old key. The native experiment also verifies a pre-enrolled ML-DSA-65 successor. **The protected account remains frozen.** Restoring spending authority is a local reference model.
 
 ### Offline replay
 
-After cloning, open `out/example/index.html` in a browser. No wallet, build
-or server is needed. Select **Setup**, **Freeze** and **Successor** to follow
-the incident. Under **Evidence**, filter for **Rejected** to find the old
-key’s failed payment. Switch to **Confirmed** to inspect the freeze receipt.
-Explorer links require a connection. The standalone HTML and video replay a recorded run.
-
-| Testnet account | Incident | LFUND left |
-| --- | --- | ---: |
-| Ordinary | A compromised key transfers all tokens back to the issuer | 0 |
-| Armed in time | The trigger permits the freeze and Stellar rejects the old key | 1,000 |
-| Attacker moved first | The compromised key removes the freeze signer before the trigger | 0 |
-
-**The protected account is frozen.** Its pre-enrolled ML-DSA-65 successor
-proved control on testnet. Classic spending access remains disabled. The
-delegation shown in the report is a protocol reference implementation.
+Open [the bundled HTML report](out/example/index.html) from a checkout or watch the [recorded native exercise](docs/afterlight.webm). No server is needed for the report. Explorer links require a connection and testnet history can expire.
 
 ## How to run
+
 
 Use current stable Rust (2024 edition), Node.js 26 and npm from the repository
 root. The recorded build used Rust 1.100.1 and Stellar CLI 30.0.1. The compiled
@@ -52,7 +70,7 @@ cargo build --release --locked -p lb-cli
 node drill/server.mjs
 ```
 
-Open [the console](http://127.0.0.1:4180/dashboard). Select **New drill**,
+Open [the freeze console](http://127.0.0.1:4180/drill). Select **New testnet drill**,
 enable **Include the local registry and seed proof**, and select **Start drill**.
 Keep the server running while the worker requests free
 test funds, deploys the contract and reports events. Use **Recovery** to

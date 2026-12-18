@@ -101,15 +101,50 @@ function events(){
   if(filter||query)$('#count').textContent=body.children.length+' of '+tx.length+' events';
   $('#empty').textContent=body.children.length?'':tx.length?'No matching events. Clear the search or change the outcome.':'No events recorded yet.';
 }
+let timer;
+const play=$('#playRun');
+function pause(){
+  clearInterval(timer);
+  timer=undefined;
+  play.textContent='Play timeline';
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+document.addEventListener('click',e=>{
+  if(timer&&!play.contains(e.target))pause();
+},true);
 function incident(stages){
+  pause();
+  $('#playbar').hidden=!stages.length;
+  let index=0,started=false;
+  play.onclick=()=>{
+    if(timer){
+      pause();
+      play.textContent='Resume';
+      return;
+    }
+    if(!started||index===stages.length-1)choose(0);
+    started=true;
+    play.textContent='Pause';
+    timer=setInterval(()=>{
+      choose(index+1);
+      if(index===stages.length-1)pause();
+    },4600);
+  };
   const track=$('#steps');
   track.replaceChildren();
   $('#ledger').replaceChildren();
   $('#storyline').hidden=!stages.length;
   $('#inspectStep').hidden=!stages.length;
   if(!stages.length)return;
-  function choose(index){
+  function choose(next){
+    index=next;
     const stage=stages[index];
+    const status=[
+      index<2?'Funded':'Transferred',
+      index===0?'Funded':index<3?'Freeze ready':index===3?'Frozen':'Old key refused',
+      index===0?'Funded':index===1?'Freeze ready':'Freeze removed',
+    ];
+    document.querySelectorAll('.phase').forEach((el,i)=>{el.textContent=status[i];});
     for(const [i,btn] of [...track.children].entries()){
       btn.setAttribute('aria-pressed',String(i===index));
       btn.classList.toggle('past',i<index);
@@ -137,7 +172,14 @@ function incident(stages){
   stages.forEach((stage,index)=>{
     const btn=node('button','');
     btn.append(node('span',String(index+1)),node('strong',stage.title));
-    btn.onclick=()=>choose(index);
+    btn.onclick=()=>{pause();started=false;choose(index);};
+    btn.onkeydown=event=>{
+      const delta={ArrowLeft:-1,ArrowRight:1}[event.key];
+      if(!delta)return;
+      event.preventDefault();
+      const target=track.children[index+delta];
+      if(target){target.focus();target.click();}
+    };
     track.append(btn);
   });
   choose(stages.findIndex(s=>s.title==='Freeze'));
@@ -177,7 +219,6 @@ function render(r,id) {
   $('#caption').textContent=final?'Frozen at the original address. Spending remains locked.':
     live?last?'Latest event · '+last.step:'Requesting test funds from Friendbot…':'Drill stopped early. Check the event log and retry with fresh accounts.';
   $('#summary').textContent=live?'In progress · '+(last?.step??'Starting testnet drill'):id==='example'?'Showing the bundled example':'Local run · '+r.started;
-  incident(timeline);
   const accounts=$('#accounts');
   accounts.replaceChildren();
   ['Ordinary','Protected','Attacker first'].forEach((title,i)=>{
@@ -188,7 +229,7 @@ function render(r,id) {
     if(final){
       const account=link('account',r.after[i].address);
       account.setAttribute('aria-label',title+' account on Stellar Expert');
-      address.append(account);
+      address.append(account,node('small','','phase'));
       opening.textContent=Number(r.before[i].LFUND).toLocaleString('en-US');
       closing.textContent=Number(r.after[i].LFUND).toLocaleString('en-US');
       if(Number(r.after[i].LFUND)>0)closing.className='retained';
@@ -196,6 +237,7 @@ function render(r,id) {
     row.append(address,opening,closing);
     accounts.append(row);
   });
+  incident(timeline);
   const proof=$('#proof');
   proof.replaceChildren(node('h2',finished?'Successor confirmed':'Confirmation pending'));
   if(browser){
@@ -324,6 +366,7 @@ $('#go').onclick=async()=>{
 };
 async function route(){
   const hash=location.hash;
+  pause();
   detail.close();
   if(hash!=='#start-drill')modal.close();
   if(hash==='#check')return location.replace('/review#check');

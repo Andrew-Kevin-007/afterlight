@@ -13,7 +13,7 @@ test('only a same-origin console request can launch a single fixed drill',async 
   const get=path=>fetch(origin+path);
   const run=(headers,body)=>fetch(origin+'/api/run',{method:'POST',headers,body});
   const headers={origin,'x-afterlight':'drill'};
-  for(const path of ['/','/docs','/support','/review','/review/','/review.js','/review.css','/rehearsal.mjs','/policy.mjs','/dashboard','/style.css','/mark.svg','/desk.js','/tour.js','/icons.svg','/wallpaper.webp','/workspace.css']) {
+  for(const path of ['/','/docs','/support','/review','/review/','/review.js','/review.css','/rehearsal.mjs','/policy.mjs','/dashboard','/drill','/drill/','/wallet.mjs','/style.css','/mark.svg','/desk.js','/tour.js','/icons.svg','/wallpaper.webp','/workspace.css']) {
     const res=await get(path);
     assert.equal(res.status,200);
     assert.match(res.headers.get('content-security-policy'),/frame-ancestors 'none'/);
