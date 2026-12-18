@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 
 export const web=new URL('../web/',import.meta.url);
 export const routes=new Map([['/','index.html'],['/review','review.html'],['/dashboard','review.html'],['/drill','dashboard.html'],['/docs','docs.html'],['/support','support.html']]);
+const licensed=process.env.AFTERLIGHT_DIE_GROTESK==='1';
 export const files=[
   'style.css','workspace.css','home.css','guide.css','console.css','review.css',
   'wallet.mjs','sdk.mjs','timeline.mjs','review.js','policy.mjs','rehearsal.mjs','tour.js','desk.js',
@@ -9,7 +10,8 @@ export const files=[
   'dock.svg','access.webp','freeze.webp','access-phone.webp','freeze-phone.webp',
   'access.webm','freeze.webm','access-phone.webm','freeze-phone.webm',
   'laptop.webp','lookup.webp','rejected.webp','successor.webp',
-  'stellar.svg','rust.svg','node.svg','dm-sans.woff2','dm-sans-OFL.txt',
+  'stellar.svg','rust.svg','node.svg','inter.woff2','inter-OFL.txt',
+  ...(licensed?['die-grotesk.woff2','die-grotesk.css']:[]),
 ];
 export const sdk=new URL('node_modules/@stellar/stellar-sdk/',import.meta.url);
 export const vendor=new Map([['stellar-sdk.js','dist/stellar-sdk.min.js'],['stellar-license.txt','LICENSE']]);
@@ -25,7 +27,9 @@ export function page(path,hosted=false){
   const [title,body]=load(name).trim().split(/\r?\n([\s\S]*)/);
   return template.replaceAll('@@title@@',()=>path==='/dashboard'?'Wallet console':title).replace('@@mode@@',hosted?'static':'local')
     .replace('@@class@@',name.split('.')[0]).replace('@@body@@',()=>body)
-    .replace('@@styles@@',(workspace?'<link rel="stylesheet" href="/workspace.css">\n':'')+
+    .replace('@@font@@',licensed?'die-grotesk.woff2':'inter.woff2')
+    .replace('@@styles@@',(licensed?'<link rel="stylesheet" href="/die-grotesk.css">\n':'')+
+      (workspace?'<link rel="stylesheet" href="/workspace.css">\n':'')+
       '<link rel="stylesheet" href="/'+styles+'.css">')
     .replace('@@script@@',script?'<script type="module" src="/'+script+'.js"></script>':'')
     .replace(/@@icon:([a-z-]+)@@/g,(_,icon)=>

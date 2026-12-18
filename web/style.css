@@ -1,21 +1,21 @@
 @font-face{
-  font-family:"DM Sans";src:url(/dm-sans.woff2) format("woff2");
-  font-weight:100 1000;font-display:swap
+  font-family:"Inter";src:url(/inter.woff2) format("woff2");
+  font-weight:100 900;font-display:swap
 }
 :root{
   --ink:#121211;--muted:#676764;--line:#e7e7e5;--paper:#f8f8f7;--soft:#f5f5f4;
   --blue:#1863b5;--green:#167450;--red:#ae3e31;
-  --sans:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --sans:"Die Grotesk","Die Grotesk VF","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";
   --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
   --gutter:clamp(24px,6.5vw,100px);scroll-padding-top:84px;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{background:#fff;color:var(--ink);margin:0;font:16px/1.5 var(--sans);letter-spacing:-.018em;-webkit-font-smoothing:antialiased}
+body{background:#fff;color:var(--ink);margin:0;font:16px/1.5 var(--sans);font-variation-settings:"opsz" 18;font-feature-settings:"lnum","locl" 0,"ss01";-webkit-font-smoothing:antialiased}
 ::selection{color:#0b2969;background:#d0e5fb}
 a{color:inherit;text-decoration:none;touch-action:manipulation}
 a,button,select,summary{transition:color .14s,background-color .14s,border-color .14s}
-button,select,input{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;margin:0;min-width:0}
+button,select,input{font:inherit;font-variation-settings:inherit;font-feature-settings:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;margin:0;min-width:0}
 button{padding:0;font-weight:560}
 button,select,summary{cursor:pointer;touch-action:manipulation}
 button:disabled,select:disabled,input:disabled{opacity:.55;cursor:default}
@@ -23,7 +23,7 @@ button:disabled,select:disabled,input:disabled{opacity:.55;cursor:default}
 h1,h2,h3,h4,p,figure,dl,dd{margin:0}
 h1,h2,h3,h4{line-height:1.12;text-wrap:balance}
 strong,b{font-weight:650}
-code,pre{font-family:var(--mono);letter-spacing:0}
+code,pre{font-family:var(--mono);font-feature-settings:normal;font-variation-settings:normal;letter-spacing:0}
 code{overflow-wrap:anywhere}
 img,video{display:block;max-width:100%;height:auto}
 .icon{width:1.2em;height:1.2em;display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
@@ -33,7 +33,7 @@ img,video{display:block;max-width:100%;height:auto}
 .skip:focus{position:fixed;z-index:100;top:10px;left:10px;background:white;padding:10px;width:auto;height:auto;clip-path:none}
 .line,.tools,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .line{justify-content:space-between}
-.primary,.secondary{min-height:44px;padding:10px 24px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:24px;line-height:1.25;font-weight:600;letter-spacing:-.025em;text-align:center}
+.primary,.secondary{min-height:44px;padding:10px 24px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:24px;line-height:1.25;font-weight:500;text-align:center}
 .primary{background:#090909;color:#fff}
 .primary:hover:not(:disabled){background:#333}
 .secondary{background:var(--soft);color:#141414}
@@ -46,7 +46,7 @@ img,video{display:block;max-width:100%;height:auto}
 .notice a{font-weight:660}
 .notice a:hover,.public-footer a:hover{text-decoration:underline;text-underline-offset:3px}
 .notice button{position:absolute;right:8px;top:6px;color:#757570;font-size:18px}
-.mast{position:sticky;z-index:20;top:0;background:white;font-size:14px;font-weight:500;letter-spacing:-.02em}
+.mast{position:sticky;z-index:20;top:0;background:white;font-size:14px;font-weight:420;font-variation-settings:"opsz" 6}
 .mast.pinned,.mast.expanded{box-shadow:0 1px 0 #1112}
 .mast .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;position:relative}
 .mast nav,.right-nav,.resources summary,.resources a{display:flex;align-items:center;gap:6px}

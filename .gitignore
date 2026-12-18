@@ -2,6 +2,8 @@
 target/
 node_modules/
 web/dist/
+# Optional, separately licensed webfont
+web/die-grotesk.woff2
 
 # Drill outputs (keep one example run)
 out/*

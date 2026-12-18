@@ -66,10 +66,15 @@ async function exercise(client,origin){
   await send('Page.addScriptToEvaluateOnNewDocument',{source:'('+intercept.toString()+')('+JSON.stringify(fixture)+')'});
   for(const path of ['/','/review/','/dashboard','/drill','/docs/','/support']){
     await open(path);
+    assert.ok(await js('document.fonts.load("16px Inter").then(faces=>faces.length>0)'),path+' missing fallback webfont');
     for(const width of [320,390,768,1024,1440]){
       await send('Emulation.setDeviceMetricsOverride',{width,height:850,mobile:false,deviceScaleFactor:1});
       await js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))');
       assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),path+' overflows at '+width);
+      if(path==='/'){
+        const lines=await js('(()=>{const h=document.querySelector("h1");return Math.round(h.clientHeight/parseFloat(getComputedStyle(h).lineHeight))})()');
+        assert.ok(lines<=(width<650?3:2),'Extra headline line at '+width);
+      }
     }
     assert.equal(await js('readCount'),0,'Unexpected outbound request from '+path);
     assert.equal(await js('typeof StellarSdk'),'undefined','Signing SDK loaded before consent');

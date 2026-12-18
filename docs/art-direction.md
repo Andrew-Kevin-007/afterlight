@@ -25,4 +25,8 @@ The built-in OpenAI image generation tool produced one original 1586 × 992 desk
 
 ## Typography and icons
 
-The site hosts DM Sans with its [OFL license](../web/dm-sans-OFL.txt). The Afterlight mark, dock artwork and interface icons are SVG files. Stellar, Rust, and Node.js marks identify project dependencies. They imply no sponsorship.
+The first choices are Die Grotesk and Die Grotesk VF, followed by a self-hosted copy of [Inter Variable](https://rsms.me/inter/) under the [SIL Open Font License](../web/inter-OFL.txt). The default build includes only Inter and needs no external font service. The hero uses optical size 30 on desktop and 18 on phones.
+
+To serve [Die Grotesk](https://klim.co.nz/fonts/die-grotesk/) to every visitor, supply a web-licensed Roman variable WOFF2 at `web/die-grotesk.woff2` outside Git. Set `AFTERLIGHT_DIE_GROTESK=1` for the build and preview in a clean checkout. Keep the font out of public repositories and check licensing for the deployment domain before publishing.
+
+The Afterlight mark, dock artwork and interface icons are SVG files. Stellar, Rust, and Node.js marks identify project dependencies. They imply no sponsorship.

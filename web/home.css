@@ -1,10 +1,11 @@
 .hero,.closing{text-align:center}
 .hero{padding-top:80px}
+.hero h1{max-width:12em;margin-inline:auto}
 .hero h1,.closing h2{
-  font-size:clamp(58px,5.65vw,80px);font-weight:585;letter-spacing:-.052em;
+  font-size:clamp(58px,5.65vw,80px);font-weight:500;font-variation-settings:"opsz" 30;
   line-height:1;color:#101010
 }
-.hero p,.closing p{margin:21px auto 0;font-size:18px;letter-spacing:-.028em;line-height:28px;text-wrap:balance;color:#252525}
+.hero p,.closing p{margin:21px auto 0;font-size:18px;line-height:28px;text-wrap:balance;color:#252525}
 .actions{justify-content:center;gap:8px;margin-top:32px}
 .actions a{min-width:162px}
 .phone-drill{display:none}
@@ -44,7 +45,7 @@
 .playback:hover{background:white;box-shadow:0 1px 6px #0002}
 .playback .icon{width:18px;height:18px}
 .chapter{margin-top:clamp(120px,14vw,200px)}
-.chapter:not(.closing) h2{font-size:clamp(40px,4vw,54px);letter-spacing:-.049em;line-height:1.04;font-weight:585}
+.chapter:not(.closing) h2{font-size:clamp(40px,4vw,54px);font-variation-settings:"opsz" 30;line-height:1.04;font-weight:500}
 #experiment h2{text-align:center}
 .mapping{height:514px;margin:32px auto;position:relative;max-width:860px}
 .map-window{
@@ -150,7 +151,7 @@
 }
 @media(max-width:650px){
   .hero{padding-top:39px}
-  .hero h1,.closing h2{font-size:clamp(33px,10.25vw,54px);line-height:1.01;letter-spacing:-.05em}
+  .hero h1,.closing h2{font-size:clamp(30px,10.26vw,54px);font-weight:600;font-variation-settings:"opsz" 18}
   .hero p,.closing p{font-size:16px;line-height:24px;max-width:33ch;margin-top:24px}
   .phone-drill{display:inline-flex;background:linear-gradient(#0004,#0006),#14503b url(/wallpaper.webp) center/cover}
   .actions{flex-direction:column;align-items:stretch}

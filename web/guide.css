@@ -13,8 +13,8 @@
 .reading aside a::after{content:"";width:5px;height:5px;border:1px solid #888;border-left:0;border-bottom:0;transform:rotate(45deg)}
 .reading aside a:hover{background:var(--soft)}
 .book{width:min(100% - 72px,800px);margin:52px auto 120px;min-width:0;overflow-wrap:anywhere}
-.book h1{font-size:clamp(42px,4.1vw,56px);letter-spacing:-.051em;line-height:1.05;font-weight:680}
-.book h2{font-size:34px;letter-spacing:-.044em;margin:55px 0 18px;font-weight:660}
+.book h1{font-size:clamp(42px,4.1vw,56px);font-variation-settings:"opsz" 30;line-height:1.05;font-weight:550}
+.book h2{font-size:34px;font-variation-settings:"opsz" 24;margin:55px 0 18px;font-weight:550}
 .book h3{font-size:23px;letter-spacing:-.033em;margin:34px 0 10px}
 .book p,.book li{font-size:17px;line-height:1.65;color:#3d3d3a;margin-bottom:16px;text-wrap:pretty}
 .book .lead{font-size:20px;line-height:1.5;color:#51514e;max-width:62ch;margin:20px 0 26px}
