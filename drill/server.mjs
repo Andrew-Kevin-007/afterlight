@@ -3,11 +3,10 @@ import { existsSync, readFileSync, readdirSync, lstatSync } from 'node:fs';
 import { fork, execFile } from 'node:child_process';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-import {web,routes,files,page,policy,vendor,sdk} from './site.mjs';
+import {web,routes,files,page,policy,vendor,sdk,serveAsset} from './site.mjs';
 const root = new URL('../out/', import.meta.url);
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const assets=new Map([...files,...vendor.keys()].map(name=>['/'+name,name]));
-const mime = {css:'text/css',js:'text/javascript',mjs:'text/javascript',svg:'image/svg+xml',txt:'text/plain',webp:'image/webp',woff2:'font/woff2'};
 function read(id) {
   if (id !== 'example' && !uuid.test(id)) return;
   const dir = new URL(id+'/',root);
@@ -100,8 +99,7 @@ export function dashboard(start=launch) {
         const file=assets.get(path);
         const url=vendor.has(file)?new URL(vendor.get(file),sdk):new URL(file,web);
         if(!existsSync(url)) return send(404,{error:'Asset unavailable'});
-        res.writeHead(200,{'Content-Type':mime[file.split('.').pop()]});
-        return res.end(readFileSync(url));
+        return serveAsset(req,res,file,readFileSync(url));
       }
       if (path==='/api/state') return send(200,{active,last,runnable:runnable(),runs:history()});
       if (path.startsWith('/api/report/')) {

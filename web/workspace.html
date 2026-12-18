@@ -1,0 +1,32 @@
+<div class="app">
+<aside id="navigation" aria-label="Afterlight workspace">
+  <div class="rail-top">
+    <a class="wordmark" href="/"><img src="/mark.svg" width="25" height="25" alt="">Afterlight</a>
+    <button class="icon-btn" id="hideNav" aria-label="Collapse sidebar" title="Collapse sidebar">@@icon:panel@@</button>
+  </div>
+  <nav aria-label="Workspace">
+    <p>Workspace</p>
+    <a href="/review">@@icon:key@@ Signer review</a>
+    <a href="/dashboard">@@icon:freeze@@ Freeze console</a>
+    <p>Shortcuts</p>
+    <a href="/review#check">@@icon:search@@ Check an account</a>
+    <a href="/review#laptop">@@icon:laptop@@ Lost laptop</a>
+    <a href="/dashboard#example">@@icon:history@@ Recorded drill</a>
+    <a href="/dashboard#proof">@@icon:shield@@ Recovery evidence</a>
+  </nav>
+  <footer>
+    <a href="/docs">@@icon:book@@ Documentation</a>
+    <a href="/support">@@icon:help@@ Help &amp; support</a>
+    <a href="/support#privacy" class="privacy-note">@@icon:lock@@ No wallet connected</a>
+  </footer>
+</aside>
+<div class="sheet">
+  <header class="toolbar">
+    <button id="menu" class="icon-btn" aria-expanded="false" aria-controls="navigation" aria-label="Show sidebar" title="Show sidebar">@@icon:panel@@</button>
+    <a href="/" class="crumb">Afterlight</a><span aria-hidden="true" class="slash">/</span>
+    <span>@@title@@</span>
+    <a class="help-link" href="/docs">@@icon:book@@ <span>Read guide</span></a>
+  </header>
+  <main id="main">@@body@@</main>
+</div>
+</div>

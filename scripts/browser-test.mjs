@@ -1,75 +1,8 @@
-// No npm browser driver required. Use a temporary, isolated Chromium profile.
 // Run node drill/build-site.mjs first. All Horizon reads here are fixtures.
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
-import {once} from 'node:events';
-import {existsSync, mkdtempDisposableSync} from 'node:fs';
-import {tmpdir} from 'node:os';
-import {join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
-import {preview} from '../drill/preview.mjs';
 import {sample} from '../web/policy.mjs';
-
-const browser=[
-  process.env.AFTERLIGHT_BROWSER,
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/usr/bin/chromium','/usr/bin/google-chrome',
-].find(path=>path&&existsSync(path));
-if(!browser)throw Error('Set AFTERLIGHT_BROWSER to a local Chromium, Chrome or Edge executable.');
-if(!existsSync(new URL('../web/dist/review/index.html',import.meta.url)))throw Error('Build the static site first.');
-
-// Chromium DevTools Protocol over anonymous pipes, without a debugging port.
-function protocol(child){
-  let id=0,buffer='',sessionId;
-  const pending=new Map();
-  const errors=[];
-  function send(method,params={}){
-    return new Promise((resolve,reject)=>{
-      const request={id:++id,method,params,sessionId};
-      pending.set(id,{resolve,reject});
-      child.stdio[3].write(JSON.stringify(request)+'\0');
-    });
-  }
-  child.stdio[4].setEncoding('utf8').on('data',chunk=>{
-    buffer+=chunk;
-    let end;
-    while((end=buffer.indexOf('\0'))!==-1){
-      const message=JSON.parse(buffer.slice(0,end));
-      buffer=buffer.slice(end+1);
-      if(message.method==='Runtime.exceptionThrown')errors.push('script exception');
-      if(message.method==='Log.entryAdded'&&message.params.entry.level==='error')
-        errors.push(message.params.entry.source+' error');
-      const waiter=pending.get(message.id);
-      if(!waiter)continue;
-      pending.delete(message.id);
-      if(message.error)waiter.reject(Error(message.error.message));
-      else waiter.resolve(message.result);
-    }
-  });
-  child.once('exit',()=>{
-    for(const waiter of pending.values())waiter.reject(Error('Browser closed during test.'));
-    pending.clear();
-  });
-  async function attach(){
-    const {targetId}=await send('Target.createTarget',{url:'about:blank'});
-    ({sessionId}=await send('Target.attachToTarget',{targetId,flatten:true}));
-    await send('Page.enable');
-    await send('Runtime.enable');
-    await send('Log.enable');
-    await send('Network.enable');
-    await send('Network.setBlockedURLs',{urls:['https://*']});
-    await send('Emulation.setScrollbarsHidden',{hidden:true});
-    await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
-  }
-  async function js(expression){
-    const result=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
-    if(result.exceptionDetails)throw Error('Page evaluation failed: '+result.exceptionDetails.exception?.description);
-    return result.result.value;
-  }
-  return {send,attach,js,errors};
-}
+import {withPreview} from './browser.mjs';
 
 const example=sample();
 const fixture={account_id:example.address,thresholds:example.limits,signers:example.keys,last_modified_ledger:100};
@@ -115,10 +48,31 @@ async function exercise(client,origin){
     assert.equal(await js('readCount'),0,'Unexpected outbound request from '+path);
     assert.equal(await js('typeof StellarSdk'),'undefined','Signing SDK loaded before consent');
     if(path==='/'){
-      await click('moveKey');
-      assert.match(await text('leftKeys'),/One key/);
-      await click('moveKey');
-      assert.match(await text('leftKeys'),/Two keys/);
+      assert.equal(await js('document.querySelectorAll("video").length'),2);
+      assert.equal(await js('document.querySelectorAll("video[src]").length'),0,'Reduced motion should leave both posters still');
+      assert.equal(await js('document.querySelectorAll("iframe,#runs,#signers").length'),0);
+      await click('dismiss');
+      assert.equal(await js('document.getElementById("notice").hidden'),true);
+      await js('document.querySelector("[data-tour=access] button").click()');
+      await waitFor('document.getElementById("signerMovie").currentTime>0');
+      await js('document.querySelector("[data-tour=access] button").click()');
+      assert.ok(await js('document.getElementById("signerMovie").paused'));
+      assert.equal(await js('document.getElementById("freezeMovie").hasAttribute("src")'),false);
+      await js('document.querySelector("[data-tour=freeze]").scrollIntoView()');
+      await js('document.querySelector("[data-tour=freeze] button").click()');
+      await waitFor('document.getElementById("freezeMovie").currentTime>0');
+    }
+    if(path==='/support'){
+      await js('const search=document.getElementById("topics");search.value="zzzz";search.dispatchEvent(new Event("input"))');
+      assert.ok(await js('!document.getElementById("noMatch").hidden'));
+      await js('location.hash="privacy"');
+      await waitFor('document.getElementById("privacy").open&&!document.getElementById("privacy").hidden');
+    }
+    if(path==='/dashboard'||path==='/review/'){
+      await click('hideNav');
+      assert.ok(await js('document.getElementById("navigation").hidden'));
+      await click('menu');
+      assert.ok(await js('!document.getElementById("navigation").hidden'));
     }
   }
   await open('/review#laptop');
@@ -126,6 +80,7 @@ async function exercise(client,origin){
   assert.match(await text('headline'),/Neither/);
   await open('/review');
   assert.match(await text('headline'),/replace a key/);
+  assert.deepEqual(await js('Array.from(document.querySelectorAll("meter"),m=>[m.value,m.max])'),[[2,2],[0,2],[2,3],[0,3]]);
   await click('try');
   assert.match(await text('mode'),/Trial/);
   assert.match(await text('headline'),/Both actions/);
@@ -174,30 +129,32 @@ async function exercise(client,origin){
   await js('document.querySelectorAll("#steps button")[4].click()');
   assert.match(await text('ledger'),/tx_bad_auth/);
   assert.equal(await js('document.querySelectorAll("#ledger a").length'),0);
+  await click('inspectStep');
+  assert.match(await text('fields'),/Attempted hash/);
+  assert.equal(await js('document.getElementById("explorer").hasAttribute("href")'),false);
+  await click('closeDetail');
   await js('document.querySelectorAll("#steps button")[3].click()');
   assert.match(await text('balance'),/1,000/);
   assert.equal(await js('document.querySelectorAll("#ledger a").length'),1);
+  await click('inspectStep');
+  assert.match(await text('fields'),/Transaction hash/);
+  assert.match(await js('document.getElementById("explorer").href'),/^https:\/\/stellar\.expert\/explorer\/testnet\/tx\/[a-f0-9]{64}$/);
+  await click('closeDetail');
+  await js('const filter=document.getElementById("filter");filter.value="refused in simulation";filter.dispatchEvent(new Event("change"))');
+  assert.equal(await js('document.querySelectorAll("tbody tr").length'),4);
+  await js('document.querySelector("tbody button").click()');
+  assert.equal(await js('document.getElementById("copyHash").hidden'),true);
+  assert.equal(await js('document.getElementById("explorer").hasAttribute("href")'),false);
+  await click('closeDetail');
   await js('document.querySelector("[data-panel=proof]").click()');
   assert.equal(await js('document.getElementById("proof").hidden'),false);
+  await js('location.hash="rejected"');
+  await waitFor('document.getElementById("detail").open');
+  await js('location.hash="proof"');
+  await waitFor('!document.getElementById("detail").open&&!document.getElementById("proof").hidden');
   assert.equal(await js('readCount'),0);
   assert.deepEqual(errors,[],'Uncaught browser or network errors');
-  console.log('Passed five responsive pages, scenario changes, public read fixture, consent, comparison, erase and console.');
+  console.log('Passed five responsive pages, video playback, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
 }
 
-const server=preview().listen(0,'127.0.0.1');
-await once(server,'listening');
-const profile=mkdtempDisposableSync(join(tmpdir(),'afterlight-browser-'));
-const child=spawn(browser,['--headless=new','--disable-gpu','--no-first-run','--disable-background-networking',
-  '--remote-debugging-pipe','--user-data-dir='+profile.path],{stdio:['ignore','ignore','ignore','pipe','pipe'],windowsHide:true});
-const exit=once(child,'exit');
-const timeout=setTimeout(()=>child.kill(),90000);
-const client=protocol(child);
-try{
-  await exercise(client,'http://127.0.0.1:'+server.address().port);
-}finally{
-  server.close();
-  if(child.exitCode===null&&child.signalCode===null)await client.send('Browser.close').catch(()=>{});
-  await exit;
-  clearTimeout(timeout);
-  profile.remove();
-}
+await withPreview(exercise);

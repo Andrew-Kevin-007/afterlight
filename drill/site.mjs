@@ -2,22 +2,61 @@ import {readFileSync} from 'node:fs';
 
 export const web=new URL('../web/',import.meta.url);
 export const routes=new Map([['/','index.html'],['/review','review.html'],['/dashboard','dashboard.html'],['/docs','docs.html'],['/support','support.html']]);
-export const files=['style.css','home.css','guide.css','console.css','sdk.mjs','timeline.mjs','review.css','review.js','policy.mjs','rehearsal.mjs','custodian.webp','orbit.js','desk.js','site.js','network.mjs','scenarios.mjs','mark.svg','hands.webp','valley.webp','objects.webp','keeper.webp',
-  'stellar.svg','rust.svg','node.svg','dm-sans.woff2','instrument.woff2','instrument-italic.woff2','dm-sans-OFL.txt','instrument-OFL.txt'];
+export const files=[
+  'style.css','workspace.css','home.css','guide.css','console.css','review.css',
+  'sdk.mjs','timeline.mjs','review.js','policy.mjs','rehearsal.mjs','tour.js','desk.js',
+  'site.js','network.mjs','scenarios.mjs','mark.svg','icons.svg','wallpaper.webp',
+  'dock.svg','access.webp','freeze.webp','access-phone.webp','freeze-phone.webp',
+  'access.webm','freeze.webm','access-phone.webm','freeze-phone.webm',
+  'laptop.webp','lookup.webp','rejected.webp','successor.webp',
+  'stellar.svg','rust.svg','node.svg','dm-sans.woff2','dm-sans-OFL.txt',
+];
 export const sdk=new URL('node_modules/@stellar/stellar-sdk/',import.meta.url);
 export const vendor=new Map([['stellar-sdk.js','dist/stellar-sdk.min.js'],['stellar-license.txt','LICENSE']]);
 export const policy="default-src 'self'; connect-src 'self' https://horizon-testnet.stellar.org https://friendbot.stellar.org https://horizon.stellar.org; base-uri 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'none'";
 const load=file=>readFileSync(new URL(file,web),'utf8');
 export function page(path,hosted=false){
   const name=routes.get(path);
-  const template=load('shell.html');
+  const workspace=path==='/dashboard'||path==='/review';
+  const layout=load(workspace?'workspace.html':'public.html');
+  const template=load('shell.html').replace('@@layout@@',()=>layout);
   const styles=path==='/'?'home':path==='/dashboard'?'console':path==='/review'?'review':'guide';
-  const script=path==='/dashboard'?'desk':path==='/review'?'review':null;
+  const script=path==='/dashboard'?'desk':path==='/review'?'review':path==='/'?'tour':null;
   const [title,body]=load(name).trim().split(/\r?\n([\s\S]*)/);
-  return template.replace('@@title@@',()=>title).replace('@@mode@@',hosted?'static':'local')
+  return template.replaceAll('@@title@@',()=>title).replace('@@mode@@',hosted?'static':'local')
     .replace('@@class@@',name.split('.')[0]).replace('@@body@@',()=>body)
-    .replace('@@styles@@','<link rel="stylesheet" href="/'+styles+'.css">')
-    .replace('@@script@@',script?'<script type="module" src="/'+script+'.js"></script>':
-      path==='/'?'<script defer src="/orbit.js"></script>':'')
+    .replace('@@styles@@',(workspace?'<link rel="stylesheet" href="/workspace.css">\n':'')+
+      '<link rel="stylesheet" href="/'+styles+'.css">')
+    .replace('@@script@@',script?'<script type="module" src="/'+script+'.js"></script>':'')
+    .replace(/@@icon:([a-z-]+)@@/g,(_,icon)=>
+      '<svg class="icon" aria-hidden="true"><use href="/icons.svg#'+icon+'"/></svg>')
     .replaceAll('@@report@@',hosted?'/report.json':'/api/report/example');
+}
+
+const mime={
+  html:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript',
+  json:'application/json',svg:'image/svg+xml',txt:'text/plain',webp:'image/webp',
+  woff2:'font/woff2',webm:'video/webm',
+};
+
+// Only called after the local runner or the preview has resolved its allowlist.
+export function serveAsset(req,res,name,body){
+  const type=mime[name.split('.').pop()];
+  res.setHeader('Content-Type',type);
+  if(type==='video/webm'){
+    res.setHeader('Accept-Ranges','bytes');
+    const match=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range??'');
+    if(req.method==='GET'&&match&&(match[1]||match[2])){
+      const start=match[1]?Number(match[1]):Math.max(0,body.length-Number(match[2]));
+      const end=match[1]&&match[2]?Math.min(Number(match[2]),body.length-1):body.length-1;
+      if(start>end||start>=body.length){
+        return res.writeHead(416,{'Content-Range':'bytes */'+body.length}).end();
+      }
+      res.statusCode=206;
+      res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+body.length);
+      body=body.subarray(start,end+1);
+    }
+  }
+  res.setHeader('Content-Length',body.length);
+  res.end(body);
 }

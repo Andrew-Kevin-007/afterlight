@@ -6,7 +6,7 @@ const runs=new Map();
 let reportUrl,checking=false;
 const $ = s=>document.querySelector(s);
 const picker = $('#history');
-const modal = $('dialog');
+const modal = $('#newDrill');
 let current, selected='', listing='';
 function node(tag,value,cls) {
   const el=document.createElement(tag);
@@ -23,35 +23,90 @@ function link(type,id) {
   a.title=id;
   return a;
 }
-function events() {
+const detail=$('#detail');
+$('#closeDetail').onclick=()=>detail.close();
+const statusOf=event=>({
+  'success':'Confirmed',
+  'rejected at submission':'Rejected',
+  'refused in simulation':'Simulated',
+})[event.result]??'Unconfirmed';
+
+function inspectEvent(event){
+  const confirmed=event.result==='success';
+  const hash=confirmed?event.hash:event.attemptedHash;
+  const hasHash=typeof hash==='string'&&/^[a-f0-9]{64}$/.test(hash);
+  const description={
+    Confirmed:'Stellar testnet included this transaction in a ledger. Compare its hash with the report.',
+    Rejected:'Horizon refused this submission. Its attempted hash identifies the request only. It has no confirmed ledger.',
+    Simulated:'The contract refused this call in simulation. It was never submitted to a ledger.',
+  };
+  $('#detail-title').textContent=event.step;
+  $('#detail-summary').textContent=description[statusOf(event)]??'This event has no confirmation.';
+  const fields=$('#fields');
+  fields.replaceChildren();
+  const field=(name,value)=>{
+    fields.append(node('dt',name),node('dd',value));
+  };
+  field('Network','Stellar testnet');
+  field('Outcome',statusOf(event));
+  if(confirmed)field('Ledger',event.ledger);
+  if(event.code!==undefined)field('Result code',String(event.code));
+  if(hasHash)field(confirmed?'Transaction hash':'Attempted hash',hash);
+  $('#copied').textContent='';
+  const copy=$('#copyHash');
+  copy.hidden=!hasHash;
+  copy.onclick=async()=>{
+    if(!hasHash)return;
+    try{
+      await navigator.clipboard.writeText(hash);
+      $('#copied').textContent='Copied';
+    }catch{
+      $('#copied').textContent='Select and copy the hash above.';
+    }
+  };
+  const open=$('#explorer');
+  open.hidden=!(confirmed&&hasHash);
+  open.removeAttribute('href');
+  if(!open.hidden)open.href=link('tx',hash).href;
+  detail.showModal();
+}
+
+function events(){
   const body=$('tbody');
   body.replaceChildren();
   const query=$('#search').value.toLowerCase().trim();
   const filter=$('#filter').value;
   const tx=current?.transactions??[];
   const count=tx.filter(t=>t.result==='success').length;
-  $('#count').textContent=count+' confirmed / '+tx.length+' events';
+  $('#count').textContent=count+' confirmed · '+tx.length+' events';
   const rows=selected==='live'||current?.status==='running'?[...tx].reverse():tx;
-  for(const t of rows) {
-    if(filter && t.result!==filter) continue;
-    if(![t.step,t.hash,t.attemptedHash,t.ledger,t.code].join(' ').toLowerCase().includes(query)) continue;
+  for(const t of rows){
+    if(filter && t.result!==filter)continue;
+    if(![t.step,t.hash,t.attemptedHash,t.ledger,t.code,statusOf(t)].join(' ').toLowerCase().includes(query))continue;
     const row=node('tr','');
-    const status=t.result==='success'?'Confirmed':t.result==='rejected at submission'?'Rejected':'Simulated';
-    const outcome=node('td',status,status);
-    if(t.code!==undefined) outcome.append(node('code',String(t.code)));
+    const status=statusOf(t);
+    const event=node('td','');
+    const button=node('button',t.step);
+    button.setAttribute('aria-haspopup','dialog');
+    button.onclick=()=>inspectEvent(t);
+    event.append(button);
+    const outcome=node('td','');
+    outcome.append(node('span',status,status));
     const receipt=node('td','');
-    receipt.append(t.result==='success'?link('tx',t.hash):'—');
-    row.append(node('td',t.step),outcome,node('td',t.ledger??'—'),receipt);
+    if(t.result==='success')receipt.append(link('tx',t.hash));
+    else if(t.code!==undefined)receipt.append(node('code',String(t.code)));
+    row.append(event,outcome,node('td',t.result==='success'?t.ledger:'—'),receipt);
     body.append(row);
   }
   if(filter||query)$('#count').textContent=body.children.length+' of '+tx.length+' events';
-  $('#empty').textContent=body.children.length?'':tx.length?'No matching events.':'No events recorded yet.';
+  $('#empty').textContent=body.children.length?'':tx.length?'No matching events. Clear the search or change the outcome.':'No events recorded yet.';
 }
 function incident(stages){
   const track=$('#steps');
   track.replaceChildren();
   $('#ledger').replaceChildren();
   $('#storyline').hidden=!stages.length;
+  $('#inspectStep').hidden=!stages.length;
   if(!stages.length)return;
   function choose(index){
     const stage=stages[index];
@@ -59,6 +114,10 @@ function incident(stages){
       btn.setAttribute('aria-pressed',String(i===index));
       btn.classList.toggle('past',i<index);
     }
+    const viewport=$('#storyline');
+    const rect=track.children[index].getBoundingClientRect();
+    viewport.scrollLeft+=rect.left+rect.width/2-viewport.getBoundingClientRect().left-viewport.clientWidth/2;
+    $('#inspectStep').onclick=()=>inspectEvent(stage.event);
     $('#balance').textContent=stage.summary;
     $('#caption').textContent=stage.description;
     const evidence=$('#ledger');
@@ -76,14 +135,17 @@ function incident(stages){
     }
   }
   stages.forEach((stage,index)=>{
-    const btn=node('button',stage.title);
+    const btn=node('button','');
+    btn.append(node('span',String(index+1)),node('strong',stage.title));
     btn.onclick=()=>choose(index);
     track.append(btn);
   });
   choose(stages.findIndex(s=>s.title==='Freeze'));
 }
 function render(r,id) {
+  if(!Array.isArray(r?.transactions))throw Error('Missing events');
   const timeline=milestones(r);
+  detail.close();
   current=r;
   const browser=r.mode==='browser';
   const live=id==='live'||r.status==='running';
@@ -100,15 +162,16 @@ function render(r,id) {
     reportUrl=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));
     $('#export').href=reportUrl;
   }
-  $('#verify').textContent=hosted||browser?'Check receipts':'Verify locally';
+  $('#verify span').textContent=hosted||browser?'Check receipts':'Verify locally';
   const bar=$('#progress');
   bar.hidden=!live;
   if(browser){bar.max=6;bar.value=rows.length;}else bar.removeAttribute('value');
   $('#export').download='afterlight-'+(r.run??id)+'.json';
   $('#state').textContent=live?'Live testnet drill':!finished?'Interrupted':id==='example'?'Recorded testnet drill':browser?'Browser drill complete':'Native drill complete';
-  $('#when').textContent=r.started?new Date(r.started).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
+  $('#when').dateTime=r.started??'';
+  $('#when').textContent=r.started?new Date(r.started).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
   $('#accountTitle').textContent=final?'Final balances':'Test accounts';
-  $('.sunbox').classList.toggle('active',live);
+  $('.finding').classList.toggle('active',live);
   $('#balance').textContent=final?Number(r.after[1].LFUND).toLocaleString('en-US'):live?rows.length:'—';
   $('#balance').append(node('small',final?' LFUND':live?' events':''));
   $('#caption').textContent=final?'Frozen at the original address. Spending remains locked.':
@@ -118,17 +181,19 @@ function render(r,id) {
   const accounts=$('#accounts');
   accounts.replaceChildren();
   ['Ordinary','Protected','Attacker first'].forEach((title,i)=>{
-    const row=node('div','','line account');
+    const row=node('div','','amounts account');
     const address=node('div',title);
-    const amount=node('div','—');
-    if(final) {
-      address.append(link('account',r.after[i].address));
-      amount.textContent=Number(r.before[i].LFUND).toLocaleString('en-US')+' before · ';
-      amount.append(node('strong',Number(r.after[i].LFUND).toLocaleString('en-US')));
+    const opening=node('span','—');
+    const closing=node('span','—');
+    if(final){
+      const account=link('account',r.after[i].address);
+      account.setAttribute('aria-label',title+' account on Stellar Expert');
+      address.append(account);
+      opening.textContent=Number(r.before[i].LFUND).toLocaleString('en-US');
+      closing.textContent=Number(r.after[i].LFUND).toLocaleString('en-US');
+      if(Number(r.after[i].LFUND)>0)closing.className='retained';
     }
-    const icon=node('div','','object mini '+['','lock','broken'][i]);
-    icon.setAttribute('aria-hidden','true');
-    row.append(icon,address,amount);
+    row.append(address,opening,closing);
     accounts.append(row);
   });
   const proof=$('#proof');
@@ -164,7 +229,7 @@ function choices(){
   picker.value=selected;
   picker.disabled=busy||checking;
   $('#start').disabled=busy||!!local.active||checking;
-  $('#start').textContent=busy||local.active?'Drill in progress':'New testnet drill';
+  $('#start span').textContent=busy||local.active?'Drill in progress':'New testnet drill';
   $('#nativeChoice').hidden=!local.runnable;
 }
 async function show(id){
@@ -174,6 +239,7 @@ async function show(id){
     if(ticket!==revision)return;
     if(selected!==id){$('#filter').value='';$('#search').value='';}
     render(data,id);
+    $('#alert').textContent='';
     selected=id;
     choices();
     events();
@@ -256,12 +322,28 @@ $('#go').onclick=async()=>{
     $('#alert').textContent='Drill interrupted. Review the last event and check testnet availability before retrying.';
   }finally{busy=false;choices();}
 };
-function route(){
+async function route(){
   const hash=location.hash;
+  detail.close();
+  if(hash!=='#start-drill')modal.close();
   if(hash==='#check')return location.replace('/review#check');
   if(hash==='#start-drill'&&!$('#start').disabled&&!modal.open) modal.showModal();
-  if(hash==='#example'&&selected!=='example'&&!busy&&!checking)show('example');
-  if(hash==='#proof')$('[data-panel="proof"]').click();
+  if(hash==='#example'||hash==='#rejected'){
+    if(busy||checking)return;
+    if(selected!=='example')await show('example');
+    if(selected!=='example'||location.hash!==hash)return;
+    $('[data-panel="events"]').click();
+    $('#search').value=$('#filter').value='';
+    events();
+    if(hash==='#rejected'){
+      const attempt=current.transactions.find(t=>t.step==='Old key attempts payment');
+      if(attempt)inspectEvent(attempt);
+    }
+  }
+  if(hash==='#proof'){
+    $('[data-panel="proof"]').click();
+    $('.tabs').scrollIntoView({block:'start'});
+  }
 }
 async function init(){
   await refresh();

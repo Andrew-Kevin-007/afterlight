@@ -12,13 +12,13 @@ test('hosted pages use only published assets, routes and anchors',()=>{
     const html=page(path,true);
     assert.match(html,/data-mode="static"/);
     assert.doesNotMatch(html,/@@|<iframe|\/api\/|<script[^>]*>[^<]+/);
-    for(const [,href] of html.matchAll(/(?:href|src)="([^"]+)"/g)){
+    for(const [,href] of html.matchAll(/(?:href|src|srcset)="([^"]+)"/g)){
       const url=new URL(href,'https://afterlight.invalid'+path);
       if(url.host!=='afterlight.invalid')continue;
       const dest=url.pathname;
       const name=dest.slice(1);
       if(routes.has(dest)){
-        if(url.hash&&!['#example','#start-drill'].includes(url.hash))
+        if(url.hash&&!['#example','#start-drill','#rejected'].includes(url.hash))
           assert.ok(page(dest,true).includes('id="'+url.hash.slice(1)+'"'),href);
       } else assert.ok(files.includes(name)||vendor.has(name)||name==='report.json',href);
     }
@@ -38,5 +38,21 @@ test('public reads and sample pages avoid signing code and the lazy loader pins 
   for(const file of ['network.mjs','rehearsal.mjs','policy.mjs']){
     const code=readFileSync(new URL(file,web),'utf8');
     assert.doesNotMatch(code,/Networks\.PUBLIC|\.secret\(|\.rawSecretKey\(|localStorage|sessionStorage/);
+  }
+});
+
+test('landing page contains responsive recordings of both example workflows only',()=>{
+  const home=page('/',true);
+  assert.doesNotMatch(home,/<iframe|<script[^>]+(?:desk|review)\.js/);
+  assert.deepEqual([...home.matchAll(/data-tour="([^"]+)"/g)].map(m=>m[1]),['access','freeze']);
+  for(const tour of ['access','freeze']){
+    for(const variant of ['','-phone']){
+      const name=tour+variant;
+      assert.ok(files.includes(name+'.webm'));
+      const video=readFileSync(new URL(name+'.webm',web));
+      assert.equal(video.readUInt32BE(0),0x1a45dfa3);
+      assert.ok(video.includes('V_VP9'));
+      assert.ok(home.includes('/'+name+'.webp'));
+    }
   }
 });

@@ -109,12 +109,12 @@ function load(data,removed=false){
   if(unequal)states[0]='exposed';
   $('save').hidden=$('refresh').hidden=demo();
   $('source').textContent=data.custom?'Custom practice policy':demo()?'Three-key treasury':networkLabels[data.network]+' · '+short(data.address);
-  $('timestamp').textContent=demo()?'Fictional setup. No wallet or network request.':
+  $('timestamp').textContent=demo()?'Example only. No wallet or network request.':
     'Read '+displayTime(data.observed)+' · Account last modified in ledger '+data.ledger;
   if(!demo()) $('timestamp').append(label('code',data.address));
   $('instruction').textContent=data.custom?'Your keys are listed by weight. Group them by device to model a shared loss.':demo()?
     unequal?'The finance lead’s key carries twice the weight of either backup. Try losing it instead.':
-      'Change one of these three keys to see which decisions the others can still make.':
+      'Mark a key as lost or exposed to model a different incident.':
     'This is a local scenario. Mark any key as lost or exposed. Nothing is signed.';
   showChanges();
   makeDevices();
@@ -194,9 +194,14 @@ function makeKeys(){
 
 function resultCell(action,attack){
   const cell=label('div','',action.canAuthorize?(attack?'danger':'met'):'short');
+  cell.setAttribute('role','cell');
+  const meter=document.createElement('meter');
+  meter.max=action.required;
+  meter.value=Math.min(action.required,action.required+action.margin);
+  meter.setAttribute('aria-hidden','true');
   const summary=action.canAuthorize?'Meets weight':'Short by '+(-action.margin);
   cell.append(label('strong',summary),label('small',action.canAuthorize?
-    count(action.minimum,'key')+' minimum':'Needs '+action.required+' total'));
+    count(action.minimum,'key')+' minimum':'Needs '+action.required+' total'),meter);
   return cell;
 }
 
@@ -242,14 +247,26 @@ function calculate(){
   $('headline').textContent=headline;
   $('reason').textContent=reason;
   const panel=$('headline').parentElement;
+  panel.classList.toggle('both',team.payments.canAuthorize&&team.changes.canAuthorize);
   panel.classList.toggle('at-risk',exposed.payments.canAuthorize||exposed.changes.canAuthorize);
   $('mode').textContent=raised?'Trial thresholds · '+trial+' for both operations':demo()?'Practice thresholds':'Recorded thresholds';
-  $('matrix').replaceChildren(label('span','Operation'),label('span','Team · '+team.usableWeight),label('span','Exposed · '+exposed.usableWeight));
+  const header=label('div','','matrix-row');
+  header.setAttribute('role','row');
+  for(const name of ['Operation','Team · '+team.usableWeight,'Exposed · '+exposed.usableWeight]){
+    const cell=label('span',name);
+    cell.setAttribute('role','columnheader');
+    header.append(cell);
+  }
+  $('matrix').replaceChildren(header);
   for(const name of ['payments','changes']){
     const action=team[name];
     const title=label('div',activities[name]);
     title.append(label('small','Required '+action.required));
-    $('matrix').append(title,resultCell(action,false),resultCell(exposed[name],true));
+    title.setAttribute('role','rowheader');
+    const row=label('div','','matrix-row');
+    row.setAttribute('role','row');
+    row.append(title,resultCell(action,false),resultCell(exposed[name],true));
+    $('matrix').append(row);
   }
   $('low').textContent='Operation weights only. This account also needs weight '+team.low.required+' as transaction source.'+
     (team.low.canAuthorize?'':' The team falls short as source.')+
@@ -554,7 +571,11 @@ function route(){
   if(own())savedControls();
   else{
     load(sample(),true);
-    if(location.hash==='#laptop'){
+    if(/^#practice-[01]{3}$/.test(location.hash)){
+      states=[...location.hash.slice(-3)].map(x=>x==='1'?'lost':'available');
+      makeKeys();
+      calculate();
+    }else if(location.hash==='#laptop'){
       devices=[0,0,2];
       states=['lost','lost','available'];
       makeDevices();
@@ -567,7 +588,7 @@ function route(){
 function selectTab(hash){
   if(active||location.hash===hash)return;
   history.pushState(null,'',location.pathname+hash);
-  route();
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
   if(own())input.focus({preventScroll:true});
 }
 $('introDemo').onclick=$('demo').onclick=()=>selectTab('');
