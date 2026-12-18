@@ -1,16 +1,94 @@
-Support
-<div class="book support-body">
-<h1>How can we help?</h1>
-<p>Search common questions about account checks, drills and reports.</p>
-<input id="topics" type="search" placeholder="Search help topics" aria-label="Search help topics">
-<p id="noMatch" hidden>No matches. Try “funding”, “address” or “proof”.</p>
-<details id="limits"><summary>Can Afterlight freeze or recover my real account?</summary><p>No. Account checks only read public information. A drill uses new testnet accounts and cannot change your own account. If you suspect a real compromise, contact your custody or wallet provider through its verified support channel. Never send a seed phrase or private key.</p></details>
-<details id="privacy"><summary>What data leaves my device?</summary><p>The address you choose to inspect goes directly to Stellar Horizon with your network request. Testnet drills contact Friendbot and Horizon and create public ledger entries. The hosting provider can log normal page requests. Afterlight has no account database or tracking scripts. New browser drill keys stay in page memory. Download the public report before leaving. Native runs are saved under <code>out/</code> on the machine running the server.</p></details>
-<details><summary>Why can’t I find my address?</summary><p>Check the network and paste only the full G address of a funded classic account. Contract and muxed addresses are outside this check. A testnet reset may remove old accounts.</p></details>
-<details><summary>Why is test funding taking so long?</summary><p>Friendbot can be busy. Wait for the request to finish, check <a href="https://status.stellar.org/">Stellar status</a> and retry after a minute. If a network request was interrupted, check the last event before starting another drill.</p></details>
-<details><summary>Why did the old key payment fail?</summary><p>That rejection is the expected outcome. The protected account disabled the master signer. Look for the successful freeze receipt immediately before the rejected payment.</p></details>
-<details><summary>Why is a receipt missing?</summary><p>Only confirmed transactions have ledger receipts. Testnet history may also expire. Run a fresh test to check current network behavior.</p></details>
-<details><summary>Why was the proof skipped?</summary><p>The browser drill covers the freeze only. For the full exercise use the <a href="/docs#technical">native runner</a>. Close memory-heavy programs before retrying a low-memory run.</p></details>
-<h2>Still stuck?</h2><p>Save the public report and note the network, last completed step and time. When reporting an issue to your operator, share only the public transaction hash and the error message. Do not share secret keys.</p>
-<a class="textlink" href="/docs">Read the documentation</a>
+Help center
+<div class="reading">
+  <aside aria-label="Help center">
+    <b>Help center</b>
+    <a href="#main">Browse topics</a>
+    <a href="#address-help">Account checks</a>
+    <a href="#device-help">Keys and devices</a>
+    <a href="#funding">Testnet funding</a>
+    <a href="#payment">Freeze drills</a>
+    <a href="#receipts">Receipts and exports</a>
+    <a href="#privacy">Data and privacy</a>
+    <a href="#limits">Security limits</a>
+    <b>Learn by doing</b>
+    <a href="/review#laptop">Lost laptop example</a>
+    <a href="/dashboard#example">Recorded testnet drill</a>
+    <a href="/docs">Documentation</a>
+    <b>Network</b>
+    <a href="https://status.stellar.org/">Stellar status</a>
+  </aside>
+  <article class="book">
+    <h1>How can we help?</h1>
+    <label class="topic-search">
+      @@icon:search@@
+      <input id="topics" type="search" placeholder="Search Afterlight help" autocomplete="off" aria-label="Search help topics">
+    </label>
+    <div class="suggestions">
+      <button data-search="address">Address</button>
+      <button data-search="lost">Lost key</button>
+      <button data-search="funding">Test funding</button>
+      <button data-search="baseline">Baseline</button>
+    </div>
+    <section id="popular">
+      <h2>Popular topics</h2>
+      <div class="topics">
+        <a href="#address-help"><h3>Account checks</h3><p>Find the right address and network.</p><svg aria-hidden="true"><use href="/help.svg#review"/></svg></a>
+        <a href="#device-help"><h3>Keys and devices</h3><p>Model a lost laptop or stolen key.</p><svg aria-hidden="true"><use href="/help.svg#devices"/></svg></a>
+        <a href="#payment"><h3>Freeze drills</h3><p>Understand the old key’s rejection.</p><svg aria-hidden="true"><use href="/help.svg#freeze"/></svg></a>
+        <a href="#receipts"><h3>Receipts</h3><p>Check a hash and export a report.</p><svg aria-hidden="true"><use href="/help.svg#receipt"/></svg></a>
+        <a href="#funding"><h3>Testnet funding</h3><p>Resolve Friendbot delays.</p><svg aria-hidden="true"><use href="/help.svg#funding"/></svg></a>
+        <a href="#privacy"><h3>Privacy</h3><p>See what leaves your device.</p><svg aria-hidden="true"><use href="/help.svg#privacy"/></svg></a>
+      </div>
+    </section>
+    <h2 id="questions">Questions and answers</h2>
+    <p id="noMatch" role="status" hidden>No matching answer. Try “funding”, “address” or “proof”.</p>
+    <details id="limits">
+      <summary>Can Afterlight freeze or recover my real account?</summary>
+      <p>No. Account checks only read public information. Drills use new testnet accounts. If you suspect a real compromise, contact your wallet or custody provider through its verified support channel. Never send anyone a recovery phrase, private key or backup file.</p>
+    </details>
+    <details id="address-help">
+      <summary>Why can’t I find my address?</summary>
+      <p>In your wallet, choose Receive and copy a public address beginning with G. Choose the matching network in <a href="/review#check">Check an account</a>. A funded classic account has a public record on its own network. A testnet reset may remove that record.</p>
+      <p>Contract addresses, muxed addresses, secret keys and recovery phrases are unsupported. If the account is correct and the service is unavailable, check <a href="https://status.stellar.org/">Stellar status</a>.</p>
+    </details>
+    <details id="device-help">
+      <summary>What’s the difference between lost and exposed?</summary>
+      <p>Lost means a key is unavailable to either side in the scenario. Exposed means someone else can use it and your team cannot. If several keys are stored on one device, use <b>Group keys by device</b> to make them change together. Try the <a href="/review#laptop">lost laptop example</a>.</p>
+    </details>
+    <details id="weights">
+      <summary>Why can I pay but not replace a signer?</summary>
+      <p>The two operations can require different weights. In the practice account, a payment takes 2 and a signer change takes 3. Two keys of weight 1 cover only the payment. Inspect the <a href="/docs#review">comparison table</a> for the assumptions.</p>
+    </details>
+    <details id="baseline">
+      <summary>How do I compare or delete a saved baseline?</summary>
+      <p>In <a href="/review#check">Check an account</a>, select <b>Load saved address</b> and then <b>Read account</b>. Compare the new weights with your saved copy. <b>Forget baseline</b> removes the saved copy. <b>Clear review</b> clears the current screen. Do both on a shared computer.</p>
+      <p>Only one baseline is saved per browser profile and site. Private browsing or blocked storage may prevent saving. The saved copy is editable by anyone with access to the profile.</p>
+    </details>
+    <details id="funding">
+      <summary>Why is test funding taking so long?</summary>
+      <p>Friendbot can be busy or unavailable. Wait for the current request to finish, check <a href="https://status.stellar.org/">Stellar status</a> and retry after a minute. If a run stops, review the last event before starting another drill. A retry creates fresh test accounts.</p>
+    </details>
+    <details id="payment">
+      <summary>Why did the old key’s payment fail?</summary>
+      <p>That is the expected outcome in the protected account. The freeze disabled the original signer. In <a href="/dashboard#rejected">Event details</a>, look for <code>tx_bad_auth</code>. The rejected submission has no confirmation ledger. In the timeline, choose <b>Freeze</b> to open the confirmed transaction that preceded it.</p>
+    </details>
+    <details id="receipts">
+      <summary>Why is a receipt missing?</summary>
+      <p>Only confirmed transactions have ledger receipts. Rejected attempts and simulated calls have result codes instead. Select an event to inspect the difference. Older records can disappear after testnet resets. <b>Check receipts</b> compares confirmed hashes and ledgers while Horizon still has them.</p>
+      <p>Choose <b>Export JSON</b> before you leave the console. Browser runs disappear on reload. The <a href="/docs#technical">native verifier</a> handles only full native reports.</p>
+    </details>
+    <details id="proof-help">
+      <summary>Why was the recovery proof skipped?</summary>
+      <p>The browser freeze drill ends with the old key’s payment. To inspect the successor, open the <a href="/dashboard#proof">recorded evidence</a>. The <a href="/docs#technical">native exercise</a> can create new evidence on a machine with enough memory.</p>
+    </details>
+    <details id="privacy">
+      <summary>What data leaves my device?</summary>
+      <p>Reading an account sends its public address to Stellar Horizon. The hosting provider can log ordinary page requests. Afterlight has no user database or analytics script. Device assignments and incident choices stay in the tab. Saving a baseline stores the public address, signer information and thresholds in this browser.</p>
+      <p>Testnet runs contact Friendbot and Horizon. Transactions are public. A signer rehearsal uses fresh keys and the selected numbers. An unusual combination of weights may be recognizable. Browser test keys remain in memory. The local native runner writes public evidence under <code>out/</code>.</p>
+      <p>Printed reviews can reveal account relationships and potential weaknesses. Check what is included before sharing any export.</p>
+    </details>
+    <h2>Still stuck?</h2>
+    <p>Note the network, last completed step, time and exact error. When contacting your operator, share a public testnet transaction hash only if needed. Keep keys, recovery phrases and full account reviews private.</p>
+    <a class="textlink" href="/docs">Read the full guide</a>
+  </article>
 </div>

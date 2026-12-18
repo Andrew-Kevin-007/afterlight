@@ -92,6 +92,11 @@ function openQuestion(){
   target.scrollIntoView({block:'start'});
 }
 if(help){
+  document.querySelectorAll('a[href^="#"]').forEach(link=>{
+    link.addEventListener('click',()=>{
+      if(link.hash===location.hash)openQuestion();
+    });
+  });
   help.oninput=filterTopics;
   document.querySelectorAll('[data-search]').forEach(button=>{
     button.onclick=()=>{

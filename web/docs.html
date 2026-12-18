@@ -1,29 +1,105 @@
 Documentation
-<div class="reading"><aside><b>Documentation</b><a href="#main">First steps</a><a href="#review">Account check</a><a href="#model">Freeze drill</a><a href="#proofs">Evidence</a><a href="#technical">Local setup</a><a href="#credits">Credits</a></aside>
-<div class="book">
-<h1>Get started</h1>
-<p>Afterlight helps wallet teams and account holders examine how much authority a single Stellar key has. Start with the recorded example if you don’t have an account.</p>
-<ol><li><a href="/dashboard#example">Open the recorded drill</a> and compare the three closing balances.</li><li>Filter the event log by <b>Rejected</b>. Look for the old key’s payment attempt after the freeze.</li><li>Choose <b>Recovery</b> to inspect the enrolled successor, or <b>New drill</b> to try the freeze yourself.</li></ol>
-<h2 id="review">Read an account</h2>
-<p>In <a href="/review#check">Account check</a>, select the public network or testnet, then enter the 56-character public address starting with G. The browser requests the public record directly from Stellar Horizon. No wallet connection is needed.</p>
-<p>For each action, Afterlight adds active Ed25519 signer weights from highest to lowest until they reach the required threshold. A threshold of zero still requires a signature. For example, weights of 2, 1 and 1 require at least two keys to meet a payment threshold of 3.</p>
-<p>Payments use the medium threshold. Changes to signers use the high threshold. The estimate covers these operations on classic accounts. Other signer types, transaction conditions and custody arrangements may change practical access. A key count cannot tell you how many independent people control those keys.</p>
-<a href="https://developers.stellar.org/docs/learn/fundamentals/transactions/signatures-multisig">Stellar signatures and multisig</a>
-<h2 id="model">Run a freeze drill</h2>
-<p>The <a href="/dashboard#start-drill">browser drill</a> creates disposable testnet accounts. Friendbot provides test XLM. A temporary issuer authorizes three trustlines and sends 1,000 LFUND to each account. A trustline lets an account hold an issued asset.</p>
-<p>Two accounts install signers for specific preauthorized transactions. A separate trigger signature is required. The drill uses disposable keys to model an attacker, removes one freeze signer and triggers the other freeze. The protected account’s master weight drops to zero. The drill checks whether Stellar rejects a payment signed with that old key.</p>
-<p>Keep the tab open until the run finishes. Five transactions should succeed and the last payment should fail authorization. The browser exercise uses a temporary trigger key and omits the contract registry and native proof.</p>
-<h2 id="proofs">What the receipts prove</h2>
-<p>Confirmed events link to Stellar Expert. Rejections are submission responses and simulations are preflight checks. <b>Check receipts</b> compares successful transaction hashes and ledger numbers to Horizon. It does not authenticate every field of a report. Testnet resets can make older receipts unavailable.</p>
-<p>The bundled example includes a Soroban registry and a pre-enrolled ML-DSA-65 key. A native verifier checks seed knowledge off-chain. Two committee members controlled by the same operator sign a verdict, which the contract checks. A local reference implementation models future authority delegation. Testnet spending remains locked.</p>
-<h2 id="technical">Full native exercise</h2>
-<p>From a source checkout, use Node.js 26, npm and stable Rust with edition 2024 support. The compiled contract is included. Run from the repository root.</p>
-<pre><code>npm ci --prefix drill --ignore-scripts
+<div class="reading">
+  <aside aria-label="Documentation">
+    <b>Getting started</b>
+    <a href="#main">First review</a>
+    <a href="#review">Account checks</a>
+    <a href="#devices">Shared devices</a>
+    <a href="#rehearsal">Test a prediction</a>
+    <b>Freeze console</b>
+    <a href="#model">Run a drill</a>
+    <a href="#proofs">Check receipts</a>
+    <a href="#recovery">Recovery evidence</a>
+    <b>Developers</b>
+    <a href="#technical">Local setup</a>
+    <a href="#credits">Tools and licenses</a>
+    <a href="/support">Help center</a>
+  </aside>
+  <article class="book">
+    <h1>Get started with Afterlight</h1>
+    <p class="lead">If a signer loses a key, can someone still pay an invoice? Can they replace the key? Try a Stellar account where those answers differ.</p>
+    <div class="actions">
+      <a class="primary" href="/review">Open the example</a>
+      <a class="secondary" href="/review#check">Check an account</a>
+    </div>
+    <figure>
+      <a href="/review">
+        <picture>
+          <source media="(max-width: 650px)" srcset="/access-phone.webp">
+          <img src="/access.webp" width="1380" height="820" alt="Signer review showing three keys and two operation thresholds">
+        </picture>
+      </a>
+      <figcaption>In the example, the finance lead’s key is missing. The two remaining keys can pay but cannot replace it.</figcaption>
+    </figure>
+    <h2 id="review">Check an account</h2>
+    <ol>
+      <li>In <a href="/review#check">Signer review</a>, choose the public network or testnet. Paste the 56-character address beginning with G from your wallet’s receive screen. Never enter a secret key or recovery phrase.</li>
+      <li>Choose <b>Read account</b>. Your browser sends the public address directly to Stellar Horizon. Check the network, address and time displayed above the keys.</li>
+      <li>Mark a key <b>Lost</b> to remove it from use. Choose <b>Exposed</b> to give its weight to a possible attacker and remove it from your side.</li>
+    </ol>
+    <p>Stellar gives each signer a weight. An operation needs a minimum total called a threshold. A key with weight 2 contributes as much as two keys with weight 1.</p>
+    <table>
+      <caption>Three-key example with one lost key</caption>
+      <thead><tr><th scope="col">Operation</th><th scope="col">Threshold</th><th scope="col">Available</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Send a payment</th><td>2 · Medium</td><td>2 · Enough</td></tr>
+        <tr><th scope="row">Change signers</th><td>3 · High</td><td>2 · Short by 1</td></tr>
+      </tbody>
+    </table>
+    <p>The model counts up to 20 active Ed25519 signatures. A zero threshold still needs positive weight. Other signer types are excluded. A transaction source also has a low threshold. Fees, sequence numbers and asset restrictions can still prevent an operation. See <a href="https://developers.stellar.org/docs/learn/fundamentals/transactions/signatures-multisig">Stellar’s signature rules</a>.</p>
+    <h3>Compare a signer rotation</h3>
+    <p>Choose <b>Save baseline</b> before a planned change. This saves one editable snapshot in this browser. After your team changes signers elsewhere, use <b>Refresh</b> or <b>Load saved address</b> and <b>Read account</b>. Review changed keys, weights and thresholds. Remove the saved copy with <b>Forget baseline</b>.</p>
+    <h2 id="devices">Model a shared device</h2>
+    <p>Open the <a href="/review#laptop">lost laptop example</a>. The finance and operations keys share a device. Changing either key to <b>Exposed</b> gives the other side enough weight to pay.</p>
+    <p>In your own review, use <b>Group keys by device</b> and assign the same letter to keys stored together. The map stays in this tab. It assumes one device per key. Test overlapping backups separately.</p>
+    <p>Under <b>Compare thresholds</b>, a possible range must block the strongest device on its own and remain reachable after losing any one device. If the range is empty, investigate how the keys are distributed. In Practice, choose <b>Build a policy</b> to try different weights.</p>
+    <h2 id="rehearsal">Test a prediction</h2>
+    <p>With one to eight active keys, choose <b>Review testnet run</b>. Check the numbers and select the available or exposed group before starting. Afterlight creates disposable keys, sends one stroop of test XLM and tries a signer setting with the same master weight. A separate account pays the fee and signs as transaction source.</p>
+    <p>Only the numeric policy and signing group are reproduced. The original keys and address are excluded. A distinctive weight pattern could still be recognizable on public testnet. Download the result before leaving the page.</p>
+    <h2 id="model">Run a freeze drill</h2>
+    <p>The <a href="/dashboard">freeze console</a> uses separate test accounts. Start with the recorded example or choose <b>New testnet drill</b> and review the confirmation. Leave the tab open until the run finishes.</p>
+    <figure>
+      <a href="/dashboard#example">
+        <picture>
+          <source media="(max-width: 650px)" srcset="/freeze-phone.webp">
+          <img src="/freeze.webp" width="1380" height="820" alt="Freeze console showing one protected account and two empty ones" loading="lazy">
+        </picture>
+      </a>
+      <figcaption>The incident timeline changes the event under inspection. Balances always compare the start and end of the drill.</figcaption>
+    </figure>
+    <ol>
+      <li><b>Funding.</b> Friendbot provides test XLM. A disposable issuer authorizes three trustlines and sends 1,000 LFUND to each account.</li>
+      <li><b>Preparation.</b> Two accounts install signers for specific preauthorized freeze transactions. A separate key must sign a trigger.</li>
+      <li><b>Transfers.</b> A simulated thief drains the ordinary account. On another, the thief removes the freeze signer before sending the balance.</li>
+      <li><b>Freeze.</b> The trigger arrives in time for the protected account. Its master weight drops to zero. The original address retains the tokens and issuer approval.</li>
+      <li><b>Payment attempt.</b> The old signer tries to pay again. A rejection with <code>tx_bad_auth</code> is the expected outcome.</li>
+    </ol>
+    <h2 id="proofs">Check receipts</h2>
+    <p>Select an event in <b>Transactions</b> to inspect its outcome. A browser drill should have five confirmed transactions and one rejection. The <a href="/dashboard#example">recorded native exercise</a> also covers registry operations and simulations.</p>
+    <ul>
+      <li><b>Confirmed</b> transactions have a ledger and a transaction hash. Open the receipt on Stellar Expert.</li>
+      <li><b>Rejected</b> submissions have an attempted hash and error code. There is no confirmation ledger for these attempts.</li>
+      <li><b>Simulated</b> calls were refused before submission. The code comes from the contract simulation.</li>
+    </ul>
+    <p>Use <b>Check receipts</b> to compare successful hashes and ledger numbers with Horizon. That checks inclusion only. <a href="https://developers.stellar.org/docs/learn/fundamentals/networks">Testnet resets</a> may remove historical records. Export JSON to keep the selected run.</p>
+    <h2 id="recovery">What remains locked?</h2>
+    <p>The browser exercise stops after the old key fails. In the <a href="/dashboard#proof">recorded recovery evidence</a>, a Soroban registry also confirms control of a previously enrolled ML-DSA-65 key. A local verifier checks proof of seed knowledge. Two committee keys controlled by one operator attest to the result. The contract verifies their signatures.</p>
+    <p>Restoring spending authority is a local reference model. The protected test account stays locked. Afterlight cannot freeze or restore a real wallet.</p>
+    <h2 id="technical">Run the native exercise</h2>
+    <p>Use Node.js 26, npm and stable Rust with edition 2024 support. The compiled contract is included. Run these commands from the repository root.</p>
+    <pre><code>npm ci --prefix drill --ignore-scripts
 cargo build --release --locked -p lb-cli
 node drill/server.mjs</code></pre>
-<p>Open <code>http://127.0.0.1:4180/dashboard</code> and choose New drill. The native proof needs about 6 GiB of memory. On low-memory machines only the enrollment path may complete. Run this command to check the bundled signatures and archived transaction contents locally.</p>
-<pre><code>node drill/verify.mjs</code></pre>
-<p>Browser drill exports have a different format and use the console receipt check. Only the native exercise produces full reports for this command.</p>
-<h2 id="credits">Credits and licenses</h2>
-<p>Network access uses the <a href="/stellar-license.txt">Stellar JavaScript SDK</a>. The console adapts free <a href="https://www.boardui.com/">BoardUI</a> patterns to native browser controls. The <a href="/dm-sans-OFL.txt">DM Sans</a> font is hosted locally. Project marks belong to their respective owners.</p>
-</div></div>
+    <p>Open <code>http://127.0.0.1:4180/dashboard</code>. Choose <b>New testnet drill</b> and enable the local registry and seed proof. The proof needs about 6 GiB of memory. A low-memory run may end after confirming successor control. Keep the local service on loopback.</p>
+    <p>Check the bundled native report, archived transactions and signatures from a separate shell.</p>
+    <pre><code>node drill/verify.mjs</code></pre>
+    <p>Browser exports use a different format. Use the console receipt check for those files while the original run is still open.</p>
+    <h2 id="credits">Tools and licenses</h2>
+    <div class="tech">
+      <a href="https://developers.stellar.org/"><img src="/stellar.svg" width="30" height="30" alt=""> Stellar</a>
+      <a href="https://rust-lang.org/"><img src="/rust.svg" width="31" height="31" alt=""> Rust</a>
+      <a href="https://nodejs.org/"><img src="/node.svg" width="35" height="35" alt=""> Node.js</a>
+    </div>
+    <p>The browser loads the <a href="/stellar-license.txt">Stellar JavaScript SDK</a> for testnet signing after confirmation. The interface adapts free <a href="https://www.boardui.com/">BoardUI</a> patterns to native controls and serves <a href="/dm-sans-OFL.txt">DM Sans</a> locally. Project marks belong to their respective owners.</p>
+  </article>
+</div>

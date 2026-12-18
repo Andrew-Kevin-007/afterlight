@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="review" viewBox="0 0 96 84">
+    <g transform="rotate(8 48 42)">
+      <path fill="#242321" d="M24 13h51v62H24z"/>
+      <path d="M21 10h50v61H21Z"/>
+      <path d="M32 7h9q0-8 5-8t5 8h9v10H32z" fill="#e1dfd9"/>
+      <path d="m28 28 3 4 6-8m5 4h21M28 41l3 4 6-8m5 4h21m-35 13 3 4 6-8m5 4h16"/>
+    </g>
+  </symbol>
+  <symbol id="devices" viewBox="0 0 96 84">
+    <path fill="#252525" d="M15 21 81 13l-1 46-62 7Z"/>
+    <path d="m14 18 64-7-1 45-62 8Z"/>
+    <path d="m20 23 52-6-1 33-50 6Z" fill="#f4f3ee"/>
+    <path d="m15 64 62-8 12 7v3l-65 9-9-8Z"/>
+    <path d="m16 64 10 7 62-8m-45 1 14-2 3 2-14 2Z"/>
+    <path d="M38 39a7 7 0 1 1 5 5l-7 7h-6v-5Z"/>
+    <circle cx="47" cy="36" r="1.4" fill="#242424"/>
+  </symbol>
+  <symbol id="freeze" viewBox="0 0 96 84">
+    <path fill="#252525" d="M49 7q15 8 31 9v14q0 30-31 48Q18 61 18 30V16Q35 15 49 7Z"/>
+    <path d="M46 4q15 8 31 9v14q0 30-31 48Q15 58 15 27V13Q32 12 46 4Z"/>
+    <path d="M46 12q13 7 24 7v8q0 24-24 40Q22 51 22 27v-8q12 0 24-7Z" fill="#f4f3ee"/>
+    <path d="M46 23v29M33 30l26 15M33 45l26-15M42 26l4 4 4-4M42 49l4-4 4 4M35 35l5-1-1-5M53 46l-1-5 5-1M35 40l5 1-1 5M53 29l-1 5 5 1"/>
+  </symbol>
+  <symbol id="receipt" viewBox="0 0 96 84">
+    <g transform="rotate(-10 48 42)">
+      <path d="M24 10h52v63l-7-4-6 4-6-4-7 4-6-4-6 4-7-4-7 4Z" fill="#282725"/>
+      <path d="M20 7h52v63l-7-4-6 4-6-4-7 4-6-4-6 4-7-4-7 4Z"/>
+      <path d="M29 19h24m-24 7h34m-34 8h34M29 42h19m-19 8h12"/>
+      <circle cx="65" cy="53" r="14"/>
+      <path d="m58 53 5 5 10-11" stroke-width="3.4"/>
+    </g>
+  </symbol>
+  <symbol id="privacy" viewBox="0 0 96 84">
+    <path d="M27 35V25a20 20 0 0 1 40 0v10h-9V25a11 11 0 0 0-22 0v10Z" fill="#dfded9"/>
+    <path d="m24 35 49-4 5 5v36l-49 6-5-5Z" fill="#292927"/>
+    <path d="m20 31 52-3 1 39-52 6Z"/>
+    <path d="M46 40a6 6 0 0 1 3 11l2 9-10 1 2-10a6 6 0 0 1 3-11Z" fill="#272727"/>
+    <path d="M25 63l5 5m-5-11 10 10m-9-16 6 6"/>
+  </symbol>
+  <symbol id="funding" viewBox="0 0 96 84">
+    <path d="M25 11H9l3 14h49v12h15V18Q75 11 66 11H51V7h6V3H31v4h6v4Z"/>
+    <path fill="#2b2a27" d="m12 25 5 4h41v8l4 3h14v-3H61V25Z"/>
+    <path d="M69 47q2 5 8 12c10 18-26 23-19 2q7-9 11-14Z" fill="#e2e1dc"/>
+    <path d="M62 64q0 5 5 6M14 16h21m19 0h12q5 0 5 5M20 42h20M16 48h19M12 54h18"/>
+  </symbol>
+</svg>
