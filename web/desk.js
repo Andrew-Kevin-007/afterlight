@@ -1,4 +1,4 @@
-import {inspect,drill,corroborate} from './network.mjs';
+import {drill,corroborate} from './network.mjs';
 const hosted=document.documentElement.dataset.mode==='static';
 const runs=new Map();
 let reportUrl,checking=false;
@@ -207,45 +207,12 @@ $('#go').onclick=async()=>{
     $('#alert').textContent='Drill interrupted. Review the last event and check testnet availability before retrying.';
   }finally{busy=false;choices();}
 };
-const check=$('#check');
 function route(){
   const hash=location.hash;
-  check.hidden=hash!=='#check';
-  $('#runs').hidden=!check.hidden;
-  if(!check.hidden) $('#address').focus();
+  if(hash==='#check')return location.replace('/review#check');
   if(hash==='#start-drill'&&!$('#start').disabled&&!modal.open) modal.showModal();
   if(hash==='#example'&&!busy&&!checking)show('example');
 }
-$('#closeCheck').onclick=()=>{location.hash='main';};
-$('#address').oninput=()=>$('#audit').replaceChildren();
-$('#network').onchange=()=>$('#audit').replaceChildren();
-check.querySelector('form').onsubmit=async e=>{
-  e.preventDefault();
-  const output=$('#audit');
-  const address=$('#address').value.trim();
-  const network=$('#network').value;
-  const button=e.currentTarget.querySelector('button');
-  output.textContent='Loading public signer weights…';
-  button.disabled=true;
-  try{
-    const a=await inspect(address,network);
-    if(address!==$('#address').value||network!==$('#network').value)return;
-    output.replaceChildren(node('h3','Minimum Ed25519 keys'));
-    for(const [title,n] of [['Send a payment',a.payments],['Change signers',a.changes]]){
-      output.append(node('p',title+' · '+(n===null?'Ed25519 weight alone is insufficient':n+' key'+(n===1?'':'s'))));
-    }
-    output.append(node('p','Payment threshold '+a.limits.med_threshold+' · Signer change threshold '+a.limits.high_threshold+' · Other active signer types excluded: '+a.other));
-    for(const key of a.keys) output.append(node('code',key.key+' · weight '+key.weight));
-    output.append(node('p',a.payments===1?'One listed key has enough weight to authorize a payment. Review which keys your team controls.':'This is a public snapshot. A key count cannot establish independent ownership.'));
-    const learn=node('a','How to interpret this result','textlink');
-    learn.href='/docs#review';
-    output.append(learn);
-  }catch{
-    if(address===$('#address').value&&network===$('#network').value)
-      output.textContent='Unable to read the account. Check the G address, selected network and Horizon availability.';
-  }
-  finally{button.disabled=false;}
-};
 async function init(){
   await refresh();
   await show(local.active?'live':local.runs[0]?.id??'example');

@@ -1,5 +1,6 @@
-@font-face{font-family:Manrope;src:url(/manrope.ttf);font-weight:200 800;font-display:swap}
-@font-face{font-family:Newsreader;src:url(/newsreader.ttf);font-weight:200 800;font-display:swap}
+@font-face{font-family:"DM Sans";src:url(/dm-sans.ttf);font-weight:100 1000;font-display:swap}
+@font-face{font-family:Instrument;src:url(/instrument.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:Instrument;src:url(/instrument-italic.ttf);font-weight:400;font-style:italic;font-display:swap}
 @view-transition{navigation:auto}
 ::view-transition-old(root){animation:exit .36s both}
 ::view-transition-new(root){animation:rise .56s both}
@@ -9,9 +10,9 @@
 
 @keyframes unveil{from{clip-path:inset(0 0 100%)}to{clip-path:inset(0)}}
 
-:root{--bg:#fcfaf5;--ink:#201f1b;--muted:#68635b;--line:#28241e29;--fire:#97531c;--pad:5vw;--mono:11px/1.5 Consolas,monospace;--serif:Newsreader,Georgia,"Times New Roman",serif;scroll-behavior:smooth}
+:root{--sans:"DM Sans",Arial,sans-serif;--monoFamily:Consolas,monospace;--bg:#fcfaf5;--ink:#201f1b;--muted:#68635b;--line:#28241e29;--fire:#97531c;--pad:5vw;--mono:11px/1.5 Consolas,monospace;--serif:Instrument,Georgia,"Times New Roman",serif;scroll-behavior:smooth}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);margin:0;font:16px/1.5 Manrope,Arial,sans-serif}
+body{background:var(--bg);color:var(--ink);margin:0;font:16px/1.5 "DM Sans",Arial,sans-serif}
 a{color:inherit;text-decoration:none}
 a:hover{color:var(--fire)}
 button,select,input{font:inherit;color:inherit;background:none;border:none}
@@ -153,7 +154,7 @@ article strong{border-top:1px solid var(--line);padding-top:18px;font-size:15px}
 .stack{display:flex;align-items:center;justify-content:center;gap:6vw;padding:64px var(--pad);flex-wrap:wrap}
 .stack img{height:34px;filter:brightness(0)}
 .stack a{display:flex;gap:8px;align-items:center;font-size:22px;font-weight:700}
-.stack h3{font:500 15px Manrope;color:var(--muted)}
+.stack h3{font:500 15px "DM Sans";color:var(--muted)}
 footer{height:auto;padding:58px var(--pad) 24px;display:block;background:#f2f1ed;color:#312e28;font-size:13px}
 .columns{display:grid;grid-template-columns:repeat(4,1fr);gap:34px;max-width:1160px;margin:auto}
 .columns div{display:grid;align-content:start;gap:12px}
@@ -192,10 +193,10 @@ header{gap:14px}header .enter{margin-left:auto;padding:9px 10px;font-size:12px}
    progress and underline tab components share the same spacing scale. */
 [hidden]{display:none!important}
 .dashboard{background:#f7f7f5;--ink:#1b2023;--muted:#5e6467;--line:#dedfdf;--fire:#945120}
-.dashboard .enter{display:none}
+
 .dashboard header{height:72px;border-bottom:1px solid var(--line);background:white}
 .dashboard main{max-width:1312px;margin:auto;padding:42px 4vw 80px}
-.dashboard h1,.dashboard h2,.dashboard h3{font-family:Manrope,Arial,sans-serif;font-weight:700;line-height:1.25}
+.dashboard h1,.dashboard h2,.dashboard h3{font-family:"DM Sans",Arial,sans-serif;font-weight:700;line-height:1.25}
 .dashboard h1{font-size:clamp(30px,3vw,43px);letter-spacing:-.055em}
 .dashboard h2{font-size:19px;letter-spacing:-.03em}
 .dashboard p{font-size:14px;margin-top:8px}
@@ -208,12 +209,6 @@ header{gap:14px}header .enter{margin-left:auto;padding:9px 10px;font-size:12px}
 .dashboard input:focus,.dashboard select:focus{box-shadow:0 0 0 3px #aa854b23}
 .tools{display:flex;align-items:center;gap:9px;min-width:0}
 button:disabled{opacity:.5;cursor:default}
-#check,.holdings,.sunbox,#events,#proof,#help{border-radius:14px;border:1px solid var(--line);background:white;box-shadow:0 2px 4px #10182004}
-#check{padding:26px;margin-top:24px;scroll-margin-top:24px;animation:rise .3s}
-#check form{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:end;margin-top:20px}
-#check label{display:grid;gap:8px;min-width:0;font-size:13px}
-#check code{display:block;margin-top:12px;overflow-wrap:anywhere}
-#audit:not(:empty){margin-top:20px;border-top:1px solid var(--line);padding-top:16px;font-size:14px}
 .runbar{margin:32px 0 16px;font-size:14px}
 #summary{position:absolute;clip-path:inset(100%)}
 #alert:not(:empty),#verdict:not(:empty){padding:12px 16px;margin:12px 0;background:#fff2df;color:#7a4517;border-radius:6px}
@@ -246,7 +241,7 @@ progress::-webkit-progress-value{background:#f5d797;transition:width .5s ease}
 .filters{padding:16px 20px}.filters input{width:240px}
 table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}
 th,td{border-top:1px solid var(--line);padding:14px 20px}
-th{background:#fafafa;text-transform:none;letter-spacing:0;font:600 13px Manrope;color:var(--muted)}
+th{background:#fafafa;text-transform:none;letter-spacing:0;font:600 13px "DM Sans";color:var(--muted)}
 td:nth-child(n+3){font:13px Consolas,monospace}
 td:last-child,th:last-child{text-align:right}
 td a,#proof a,#help a{text-decoration:underline;text-underline-offset:3px}
@@ -267,7 +262,6 @@ dialog .actions{justify-content:flex-end}
 }
 @media(max-width:760px){
 .dashboard main{padding:25px 4vw 54px}.tools{max-width:100%;flex-wrap:wrap}.tools select{min-width:0}
-#check form,.panes{grid-template-columns:1fr}
 .filters .tools{width:100%;flex-wrap:nowrap}.filters input{width:55%}
 .sunbox{padding:22px;min-height:205px}.tabs{gap:18px}
 table,tbody,td{display:block}

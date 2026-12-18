@@ -11,7 +11,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&header.classList.contains('expanded')){toggle(false);menu.focus();}
 });
 for(const a of header.querySelectorAll('a')){
-  if(a.pathname===location.pathname&&!a.hash) a.setAttribute('aria-current','page');
+  if(a.pathname.replace(/\/$/,'')===location.pathname.replace(/\/$/,'')&&!a.hash) a.setAttribute('aria-current','page');
 }
 function openQuestion(){
   const target=document.getElementById(location.hash.slice(1));

@@ -4,7 +4,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {web, routes, files, page, policy, vendor, sdk} from './site.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const headers = {
+export const headers = {
   'Content-Security-Policy': policy,
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',

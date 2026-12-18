@@ -1,15 +1,7 @@
-Account console
+Freeze console
 <div class="workspace">
-<div class="workspace-head line"><div><h1>Account security</h1><p>Inspect signer access or rehearse a compromised key on testnet.</p></div>
-<div class="tools"><a class="secondary" href="#check">Check account</a><button id="start" class="primary">New drill</button></div></div>
-<section id="check" hidden>
-<div class="line"><h2>Check signer access</h2><button id="closeCheck">Close</button></div>
-<p>Only public data is needed. Your address goes directly to Stellar Horizon. Never enter a secret key.</p>
-<form><label>Network<select id="network"><option value="public">Public network</option><option value="test">Testnet</option></select></label>
-<label>Stellar public address<input id="address" type="text" maxlength="56" pattern="G[A-Z2-7]{55}" placeholder="G…" autocomplete="off" spellcheck="false" required></label>
-<button class="primary">Read account</button></form>
-<div id="audit" role="status"></div>
-</section>
+<div class="workspace-head line"><div><h1>Freeze console</h1><p>Compare three attempts to stop a payment after a signing key is exposed.</p></div>
+<div class="tools"><a class="secondary" href="/review">Signer review</a><button id="start" class="primary">New drill</button></div></div>
 <div id="runs">
 <section class="runbar line">
 <div class="tools"><label for="history">Run</label><select id="history"><option value="example">Recorded example</option></select></div>

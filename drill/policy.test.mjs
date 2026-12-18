@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {evaluate,windowFor,sample,baseline,changes} from '../web/policy.mjs';
+import {customPolicy,evaluate,windowFor,sample,baseline,changes} from '../web/policy.mjs';
 
 test('paying can succeed after signer changes are blocked',()=>{
   const states=['lost','available','available'];
@@ -42,4 +42,40 @@ test('baseline strips extraneous data and refuses unrelated or older versions',(
   assert.throws(()=>changes(b,{...a,ledger:8}));
   assert.throws(()=>baseline(sample()));
   assert.ok(changes(b,{...a,ledger:10,keys:a.keys.slice(1)}).changed);
+});
+
+test('three equal signers can collapse to one exposed laptop and one remaining key',()=>{
+  const config=sample();
+  assert.deepEqual(windowFor(config),{min:2,max:2,possible:true});
+  const devices=[0,0,1];
+  assert.deepEqual(windowFor(config,devices),{min:3,max:1,possible:false});
+  const outcome=evaluate(config,['exposed','exposed','available'],undefined,devices);
+  assert.equal(outcome.team.payments.canAuthorize,false);
+  assert.equal(outcome.exposed.payments.canAuthorize,true);
+  assert.equal(outcome.exposed.changes.canAuthorize,false);
+  assert.deepEqual(outcome.exposedPolicy,{weights:[1,1,1],available:[0,1],medium:2,high:3});
+  assert.deepEqual(outcome.policy,{weights:[1,1,1],available:[2],medium:2,high:3});
+  assert.throws(()=>evaluate(config,['lost','available','available'],undefined,devices),/shared/);
+  for(const wrong of [[0,1,3], [0,1.5,2], ['a','b','c'], [0,0], Array(3)])assert.throws(()=>windowFor(config,wrong));
+});
+
+test('device threshold bounds agree with every loss and exposure in a custom policy',()=>{
+  for(const weights of [[1,1,1],[1,2,4],[255,1,20,3],[120,100,48,28,17,5,2,1]]){
+    const config=customPolicy(weights,0,2,1);
+    const sorted=[...weights].sort((a,b)=>b-a);
+    for(let n=1;n<=weights.length;n++){
+      const devices=weights.map((_,i)=>i%n);
+      const range=windowFor(config,devices);
+      const sums=Array.from({length:n},(_,j)=>sorted.reduce((w,x,i)=>w+(devices[i]===j?x:0),0));
+      const sum=sums.reduce((w,x)=>w+x,0);
+      for(let t=1;t<=255;t++)assert.equal(t>=range.min&&t<=range.max,sums.every(w=>w<t&&sum-w>=t));
+    }
+  }
+});
+test('custom examples reject invalid numbers, weights and identifiers',()=>{
+  for(const weights of [[],[1,0],[1,-1],[256],[0.5],['1'],Array(2),Array(9).fill(1)])
+    assert.throws(()=>customPolicy(weights,1,2,3));
+  assert.throws(()=>customPolicy([1,1],1,'2',3));
+  assert.throws(()=>customPolicy([1],1,1,256));
+  assert.throws(()=>baseline(customPolicy([1],1,1,1)));
 });

@@ -1,0 +1,172 @@
+/* The operator view keeps the prediction adjacent to the inputs. */
+.review{background:#f5f5f0;--panel:#fff;--edge:#d8dcd5;--alert:#994631}
+#check{position:absolute;top:0}
+.review-wrap{width:min(1180px,91%);margin:clamp(28px,4vw,70px) auto 90px}
+.review-top,.review-id{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.review h1{font:400 clamp(56px,5.6vw,86px)/1 var(--serif);letter-spacing:-.038em}
+.review-top p{margin-top:10px;font-size:17px}
+.switcher,.statuses{display:inline-flex;align-items:center;gap:2px;padding:4px;background:#e7e9e2;border-radius:8px}
+.switcher button,.statuses label{font-size:14px;line-height:1.4;font-weight:600;color:#4b5651;padding:10px 16px;border-radius:5px;transition:background .22s,box-shadow .22s,color .22s}
+.switcher button:hover,.statuses label:hover{background:#ffffff85}
+.switcher [aria-pressed=true],.statuses :checked+label{background:white;color:var(--ink);box-shadow:0 1px 4px #1e24161c}
+.review .tools{flex-wrap:wrap;gap:7px}
+.review .tools button,.review .quiet{font-size:14px}
+.review .quiet{text-decoration:underline;text-underline-offset:4px}
+.review .quiet:hover{color:var(--fire)}
+.review h2{font:600 22px/1.2 var(--sans);letter-spacing:-.035em}
+.review h3{font:600 21px/1.25 var(--sans);letter-spacing:-.035em}
+#lookup,#intro,.keys,.outcome,.trial,.confirm{border:1px solid var(--edge);border-radius:14px;background:var(--panel);min-width:0}
+#lookup,.keys,.trial,.confirm{padding:clamp(18px,2.1vw,32px)}
+#lookup,#intro,#work{animation:rise .38s both}
+#lookup{margin-top:26px;scroll-margin:30px}
+#lookup form{display:grid;grid-template-columns: auto minmax(0,1fr) auto;align-items:end;gap:12px}
+#lookup label{display:grid;gap:8px;font-size:14px;font-weight:600}
+#lookup :is(input,select){height:46px;border:1px solid #aab5ac;border-radius:6px;padding:0 12px;font-size:16px;min-width:0;background:#fbfbf8;font-weight:450}
+#lookup input{font-family:var(--monoFamily);font-size:14px}
+#lookup button.primary{min-height:46px}
+#lookup p{font-size:14px;margin-top:12px}
+#lookup .tools{margin-top:18px}
+#message:empty,#progress:empty,#testLimit:empty{display:none}
+#message,#progress,#testLimit{color:#85431b;font-weight:600}
+#intro{display:grid;grid-template-columns:1.8fr 1fr;align-items:center;gap:36px;margin-top:20px;padding:4vw;background:#ebece3}
+#intro h2{font:400 clamp(36px,4vw,60px)/1 var(--serif);letter-spacing:-.02em}
+#intro p{margin:14px 0;max-width:60ch}
+.review-id{margin-top:26px;padding:18px 0;border-top:1px solid var(--edge)}
+.review-id p,.review-grid p,.review-grid .hint,.review #scope p{font-size:14px;margin-top:7px}
+.review-id>div{min-width:0}
+.review code{display:block;font:12px/1.55 var(--monoFamily);margin-top:7px;overflow-wrap:anywhere;color:#535d57}
+#difference{background:#fdf1d9;padding:20px;border-left:3px solid #ae7724;font-size:14px;margin-bottom:20px;overflow-wrap:anywhere}
+#difference p{color:inherit;margin:6px 0}
+#difference li{margin-top:7px}
+.review-grid{display:grid;grid-template-columns:minmax(0,.93fr) minmax(0,1.07fr);gap:20px}
+.review-grid.second{margin-top:20px}
+.review-grid .outcome{overflow:hidden;align-self:start;position:sticky;top:20px}
+.keys .line{align-items:center}
+fieldset{border:0;position:relative;min-width:0;margin:23px 0 0;padding:0}
+fieldset+fieldset{margin-top:18px}
+legend{display:block;width:100%;font-size:16px;font-weight:600;padding:15px 0 0;line-height:22px;border-top:1px solid var(--edge)}
+legend small{float:right;color:#586158;font-size:14px;font-weight:500}
+.statuses{display:grid;grid-template-columns:repeat(3,1fr);position:relative;background:#eff0eb;padding:3px;margin-top:10px}
+.statuses label{display:block;cursor:pointer;padding:8px 6px;text-align:center}
+.statuses input{position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%)}
+.statuses input:focus-visible+label{outline:2px solid #895b13;outline-offset:1px}
+.statuses :checked[value="available"]+label{color:#174f40}
+.statuses :checked[value="lost"]+label{background:#ffe7ba;color:#614012}
+.statuses :checked[value="exposed"]+label{background:#8b3a2b;color:white}
+.statuses :disabled+label{cursor:wait;opacity:.75}
+.facts{display:block;margin-top:6px;font-size:12px;color:#536057}
+.keys .hint{color:var(--muted);margin-top:20px}
+.decision{color:#fdf9e9;padding:clamp(24px,2.6vw,38px);background:linear-gradient(95deg,#0f312d 0%,#0e2825f4 52%,#10262099),url('/valley.png') 74% 50%/cover}
+#mode{font-size:14px;color:#f5ce8d;font-weight:550}
+#headline{font:400 clamp(38px,3.6vw,58px)/1.02 var(--serif);letter-spacing:-.016em;max-width:19ch;margin:20px 0 14px;text-wrap:balance}
+.decision p{color:#eef0e9;max-width:50ch;font-size:15px}
+.matrix{display:grid;grid-template-columns:1.2fr 1fr 1fr;padding:8px clamp(16px,2vw,30px) 0}
+.matrix>*{padding:17px 6px 17px 0;border-bottom:1px solid var(--edge);font-size:15px;font-weight:560}
+.matrix>span{color:var(--muted);font-size:14px}
+.matrix strong{font-weight:650}
+.matrix .met{color:#186042}.matrix .danger{color:var(--alert)}
+.matrix small{display:block;font-size:13px;font-weight:450;color:var(--muted);margin-top:4px}
+#low{margin:0;padding:22px clamp(16px,2vw,30px);font-size:13px}
+#low.warn{color:#863a1e;background:#ffefce}
+#window{padding:16px 0;font-size:16px}
+.trial #caveat,.confirm small{display:block;color:var(--muted);font-size:13px;margin-top:16px}
+#test{margin:22px 0 8px}
+.review details{border-color:var(--edge)}
+.review summary{font-size:16px}
+#scope{margin-top:12px}
+#scope p{max-width:90ch}
+#scope a{margin-top:12px}
+#proofResult:not(:empty){margin-top:14px;font-size:15px}
+.verdict{border-bottom:1px solid var(--edge);padding:12px 0}
+.verdict :is(strong,span,a,small){display:block;margin-top:4px}
+#proofResult details{padding:16px 0;margin-bottom:20px}
+#proofResult details a{display:block;width:fit-content;margin-top:8px}
+.printOnly{display:none}
+#deviceIntro{display:flex;gap:14px;align-items:center;justify-content:space-between;background:#e4ece5;padding:16px 22px;border-radius:10px;margin-bottom:20px}
+#deviceIntro p{font-size:14px;color:#40564d;margin-top:2px}
+#deviceIntro button{color:#193c32;border-color:#416c5b6b;flex-shrink:0}
+#deviceIntro button:hover{background:#fff9}
+#devices{padding:12px 0 0;border:none}
+#devices summary{font-size:14px;color:#2b6156;text-decoration:underline;text-underline-offset:3px}
+#devices[open]{padding-bottom:15px;border-bottom:1px solid var(--edge)}
+#locations{display:grid;gap:8px;margin:12px 0}
+#locations label,#cohort{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:14px;flex-wrap:wrap}
+#cohort{justify-content:flex-start;margin-top:18px;gap:14px;font-weight:600}
+#locations select,#cohort select,#builder :is(input,select){border:1px solid #a5aba0;padding:8px 12px;border-radius:6px;background:#fff;font-size:15px;max-width:100%}
+#builder{width:min(520px,94%)}
+.review dialog p{margin-top:12px;font-size:15px}
+.review dialog .actions{gap:8px}
+#builder fieldset{margin-top:13px}
+#builder label{display:grid;gap:6px;font-size:14px;min-width:0}
+#builder legend{font-size:15px;margin-bottom:12px}
+#builder form{margin-top:16px}
+#builder :is(input,select){width:100%;font-size:16px;min-width:0}
+#weights,.limits{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#weights{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}
+#builder input:invalid{border-color:var(--alert)}
+@media(max-width:680px){
+#deviceIntro{flex-direction:column;align-items:start;padding:16px}
+#deviceIntro button{font-size:14px}
+#builder{padding:18px}
+#builder input{padding:8px}
+legend small{font-size:12px}
+}
+
+@media(max-width:930px){
+.review-grid{grid-template-columns:1fr}
+.review-grid .outcome{position:static}
+.review-wrap{max-width:700px}
+#lookup form{grid-template-columns:1fr}
+#intro{grid-template-columns:1fr;padding:24px}
+#intro .object{display:none}
+#lookup :is(input,select){font-size:16px}
+.review-id{margin-top:20px}
+}
+@media(max-width:520px){
+.review-wrap{width:92%}
+.review-top p{font-size:15px}
+.review h1{font-size:52px}
+.review h2,.review h3{font-size:19px}
+.review .tools button,.statuses label,.switcher button{font-size:13px;padding:9px}
+.review .matrix>*{font-size:13px}
+.review .matrix small{font-size:12px}
+.review .matrix{gap:0 4px}
+.review .matrix>span{font-size:12px}
+.review .switcher{width:100%}
+.review .switcher button{flex:1}
+#headline{font-size:38px}
+.review #lookup,.review .keys,.review .trial,.review .confirm{padding:16px}
+}
+@media print{
+@page{margin:14mm}
+.review{background:white}
+.review header,.review footer,.review .switcher,#lookup,.review #devices,.review button,.review .tools,.review nav,.review dialog,.review a.skip,.review #scope{display:none!important}
+.review-wrap{margin:0;width:100%;max-width:none}
+.review .printOnly{display:block;font-size:10pt;margin:6mm 0}
+.review .review-grid{display:block}
+.review-grid>*{break-inside:avoid;padding:12px;margin:12px 0;border:none}
+.review-grid .outcome{position:static;overflow:visible}
+.review .decision,.review .decision :is(h2,p,span){background:none;color:black}
+.review h1,.review #headline{font-size:25pt}
+.review .decision{padding:0}
+.review fieldset{break-inside:avoid}
+.review .statuses{display:block;padding:0;background:none}
+.review .statuses label{display:none}
+.review .statuses :checked+label{display:inline;color:black;background:none;box-shadow:none;font-weight:bold}
+.review .matrix>*{padding:8px 0}
+.review .verdict a:after{display:block;content:attr(href);font-size:9pt;overflow-wrap:anywhere}
+}
+
+#quick{display:none}
+.decision{transition:background-color .46s}
+.decision.at-risk{background:linear-gradient(100deg,#49201d,#42221de3 52%,#40221988),url(/valley.png) 74% 50%/cover}
+.decision.at-risk #mode{color:#ffc9a0}
+.review .outcome:focus{outline:none}
+.review .outcome:focus-visible{outline:2px solid #a86425}
+.pending #progress::before{content:"";display:inline-block;width:10px;height:10px;border:2px solid;border-top-color:transparent;border-radius:50%;margin:0 8px 0 0;animation:wait .8s linear infinite}
+@keyframes wait{to{transform:rotate(360deg)}}
+@media screen and (max-width:930px){
+#quick{display:block;position:sticky;top:6px;z-index:1;width:100%;background:#153e36;color:white;text-align:left;padding:13px;border-radius:7px;margin-bottom:18px;font-size:14px}
+.outcome{scroll-margin-top:14px}
+.statuses input{scroll-margin-top:92px}
+}
