@@ -170,6 +170,13 @@ async function exercise(client,origin){
   await open('/dashboard#start-drill');
   await waitFor('document.querySelector("dialog").open');
   await click('cancel');
+  assert.equal(await js('document.querySelectorAll("#steps button").length'),7);
+  await js('document.querySelectorAll("#steps button")[4].click()');
+  assert.match(await text('ledger'),/tx_bad_auth/);
+  assert.equal(await js('document.querySelectorAll("#ledger a").length'),0);
+  await js('document.querySelectorAll("#steps button")[3].click()');
+  assert.match(await text('balance'),/1,000/);
+  assert.equal(await js('document.querySelectorAll("#ledger a").length'),1);
   await js('document.querySelector("[data-panel=proof]").click()');
   assert.equal(await js('document.getElementById("proof").hidden'),false);
   assert.equal(await js('readCount'),0);

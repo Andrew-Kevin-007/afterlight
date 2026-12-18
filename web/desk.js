@@ -1,3 +1,4 @@
+import {milestones} from './timeline.mjs';
 import {loadSdk} from './sdk.mjs';
 import {drill,corroborate} from './network.mjs';
 const hosted=document.documentElement.dataset.mode==='static';
@@ -33,23 +34,60 @@ function events() {
   const rows=selected==='live'||current?.status==='running'?[...tx].reverse():tx;
   for(const t of rows) {
     if(filter && t.result!==filter) continue;
-    if(![t.step,t.hash,t.ledger,t.code].join(' ').toLowerCase().includes(query)) continue;
+    if(![t.step,t.hash,t.attemptedHash,t.ledger,t.code].join(' ').toLowerCase().includes(query)) continue;
     const row=node('tr','');
     const status=t.result==='success'?'Confirmed':t.result==='rejected at submission'?'Rejected':'Simulated';
     const outcome=node('td',status,status);
-    if(t.code!==undefined) outcome.title=String(t.code);
+    if(t.code!==undefined) outcome.append(node('code',String(t.code)));
     const receipt=node('td','');
     receipt.append(t.result==='success'?link('tx',t.hash):'—');
     row.append(node('td',t.step),outcome,node('td',t.ledger??'—'),receipt);
     body.append(row);
   }
+  if(filter||query)$('#count').textContent=body.children.length+' of '+tx.length+' events';
   $('#empty').textContent=body.children.length?'':tx.length?'No matching events.':'No events recorded yet.';
 }
+function incident(stages){
+  const track=$('#steps');
+  track.replaceChildren();
+  $('#ledger').replaceChildren();
+  $('#storyline').hidden=!stages.length;
+  if(!stages.length)return;
+  function choose(index){
+    const stage=stages[index];
+    for(const [i,btn] of [...track.children].entries()){
+      btn.setAttribute('aria-pressed',String(i===index));
+      btn.classList.toggle('past',i<index);
+    }
+    $('#balance').textContent=stage.summary;
+    $('#caption').textContent=stage.description;
+    const evidence=$('#ledger');
+    if(stage.event.result==='success'){
+      const receipt=link('tx',stage.event.hash);
+      receipt.textContent='Confirmed in ledger '+stage.event.ledger;
+      evidence.replaceChildren(receipt);
+    }else evidence.textContent='Rejected · '+stage.event.code;
+    $('#summary').textContent=stage.title+'. '+stage.summary+'. '+stage.description;
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      for(const el of [$('#balance'),$('#caption'),evidence]){
+        el.animate([{opacity:.1,transform:'translateY(5px)'},{opacity:1,transform:'none'}],
+          {duration:300,easing:'ease-out'});
+      }
+    }
+  }
+  stages.forEach((stage,index)=>{
+    const btn=node('button',stage.title);
+    btn.onclick=()=>choose(index);
+    track.append(btn);
+  });
+  choose(stages.findIndex(s=>s.title==='Freeze'));
+}
 function render(r,id) {
+  const timeline=milestones(r);
   current=r;
   const browser=r.mode==='browser';
   const live=id==='live'||r.status==='running';
-  const finished=['complete','enrolled successor confirmed','freeze confirmed'].includes(r.status);
+  const finished=timeline.length>0;
   const final=finished && r.after?.length===3;
   const hasProof=r.status==='complete';
   const rows=r.transactions;
@@ -67,13 +105,16 @@ function render(r,id) {
   bar.hidden=!live;
   if(browser){bar.max=6;bar.value=rows.length;}else bar.removeAttribute('value');
   $('#export').download='afterlight-'+(r.run??id)+'.json';
-  $('#state').textContent=live?'Live testnet drill':!finished?'Interrupted':id==='example'?'Recorded example':browser?'Browser drill complete':'Native drill complete';
+  $('#state').textContent=live?'Live testnet drill':!finished?'Interrupted':id==='example'?'Recorded testnet drill':browser?'Browser drill complete':'Native drill complete';
+  $('#when').textContent=r.started?new Date(r.started).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
+  $('#accountTitle').textContent=final?'Final balances':'Test accounts';
   $('.sunbox').classList.toggle('active',live);
   $('#balance').textContent=final?Number(r.after[1].LFUND).toLocaleString('en-US'):live?rows.length:'—';
   $('#balance').append(node('small',final?' LFUND':live?' events':''));
   $('#caption').textContent=final?'Frozen at the original address. Spending remains locked.':
     live?last?'Latest event · '+last.step:'Requesting test funds from Friendbot…':'Drill stopped early. Check the event log and retry with fresh accounts.';
   $('#summary').textContent=live?'In progress · '+(last?.step??'Starting testnet drill'):id==='example'?'Showing the bundled example':'Local run · '+r.started;
+  incident(timeline);
   const accounts=$('#accounts');
   accounts.replaceChildren();
   ['Ordinary','Protected','Attacker first'].forEach((title,i)=>{
@@ -85,7 +126,9 @@ function render(r,id) {
       amount.textContent=Number(r.before[i].LFUND).toLocaleString('en-US')+' before · ';
       amount.append(node('strong',Number(r.after[i].LFUND).toLocaleString('en-US')));
     }
-    row.append(address,amount);
+    const icon=node('div','','object mini '+['','lock','broken'][i]);
+    icon.setAttribute('aria-hidden','true');
+    row.append(icon,address,amount);
     accounts.append(row);
   });
   const proof=$('#proof');
@@ -94,11 +137,12 @@ function render(r,id) {
     proof.replaceChildren(node('h2','Freeze-only exercise'),node('p','This run used a temporary trigger key. It did not enroll a successor or run a seed proof. Open the recorded example to inspect those steps.'));
   } else if(finished) {
     proof.append(node('p','The registry confirmed control of the ML-DSA-65 key enrolled before the incident. The old key cannot spend the protected balance.'),
-      node('p',hasProof?'[COMMITTEE] A native verifier checked seed knowledge off-chain. Two members controlled by one operator signed the verdict. The contract checked both signatures.':'[LIMITATION] Low memory prevented seed proof verification and the committee receipt.'),
-      node('p','[REFERENCE IMPLEMENTATION] Delegation after Ed25519 retirement is a local model. No spending access has been restored.'),
-      node('p','Registry '),link('contract',r.contract),node('p','Successor digest'),node('code',r.enrolledControl));
+      node('h3','Evidence of control'),
+      node('p',hasProof?'A local verifier checked a proof of seed knowledge. Two keys controlled by one operator signed the verdict. The contract verified both signatures.':'This run stopped after confirming control. It has no proof of seed knowledge or committee receipt.'),
+      node('h3','Spending remains disabled'),
+      node('p','The recovery model can assign future authority locally. No spending access was restored on Stellar.'),
+      node('p','Registry contract'),link('contract',r.contract),node('p','Successor digest'),node('code',r.enrolledControl));
   } else proof.append(node('p','The final proof summary is available only after the drill finishes.'));
-  events();
 }
 async function request(url,options) {
   const response=await fetch(url,options);
@@ -120,7 +164,7 @@ function choices(){
   picker.value=selected;
   picker.disabled=busy||checking;
   $('#start').disabled=busy||!!local.active||checking;
-  $('#start').textContent=busy||local.active?'Drill in progress':'New drill';
+  $('#start').textContent=busy||local.active?'Drill in progress':'New testnet drill';
   $('#nativeChoice').hidden=!local.runnable;
 }
 async function show(id){
@@ -129,11 +173,12 @@ async function show(id){
     const data=runs.get(id)??(id==='live'?local.active:await request(hosted?'/report.json':'/api/report/'+id));
     if(ticket!==revision)return;
     if(selected!==id){$('#filter').value='';$('#search').value='';}
+    render(data,id);
     selected=id;
     choices();
-    render(data,id);
+    events();
   }catch{
-    $('#alert').textContent='Report unavailable. Check the network and try again.';
+    $('#alert').textContent='Report unavailable or inconsistent. Check the network and select a valid run.';
     picker.value=selected;
   }
 }
@@ -181,7 +226,7 @@ let next=0;
 $('#start').onclick=()=>modal.showModal();
 $('#cancel').onclick=()=>modal.close();
 $('#go').onclick=async()=>{
-  if(busy||checking)return;
+  if(busy||checking||!modal.open)return;
   modal.close();
   if(location.hash==='#check'||location.hash==='#start-drill')location.hash='main';
   if(Date.now()<next){
@@ -215,7 +260,8 @@ function route(){
   const hash=location.hash;
   if(hash==='#check')return location.replace('/review#check');
   if(hash==='#start-drill'&&!$('#start').disabled&&!modal.open) modal.showModal();
-  if(hash==='#example'&&!busy&&!checking)show('example');
+  if(hash==='#example'&&selected!=='example'&&!busy&&!checking)show('example');
+  if(hash==='#proof')$('[data-panel="proof"]').click();
 }
 async function init(){
   await refresh();

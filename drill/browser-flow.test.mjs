@@ -1,3 +1,4 @@
+import {milestones} from '../web/timeline.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import './node_modules/@stellar/stellar-sdk/dist/stellar-sdk.min.js';
@@ -67,7 +68,13 @@ function mockNetwork(t,mutate=()=>{}){
         assert.equal(state.signers.get(state.owners[1]),StrKey.encodePreAuthTx(tx.hash()));
       }else if(state.posts===6){
         assert.equal(tx.source,state.owners[1]);
-        return answer('reject',{status:400,extras:{result_codes:{transaction:'tx_bad_auth'}}},400);
+        const {xdr}=globalThis.StellarSdk;
+        const refusal=new xdr.TransactionResult({
+          feeCharged:xdr.Int64.fromString('100'),result:xdr.TransactionResultResult.txBadAuth(),
+          ext:xdr.TransactionResultExt.v0(),
+        });
+        return answer('reject',{status:400,extras:{result_codes:{transaction:'tx_bad_auth'},
+          envelope_xdr:tx.toXDR(),result_xdr:refusal.toXDR('base64')}},400);
       }
       const result={hash,ledger:100+state.posts,successful:true};
       state.receipts.set(hash,result);
@@ -105,6 +112,7 @@ test('bounded indexing delays do not cause duplicate funding or transaction subm
   assert.equal(state.funding,1);
   assert.equal(state.posts,6);
   assert.equal(report.status,'freeze confirmed');
+  assert.deepEqual(milestones(report).map(s=>s.title),['Funding','Preparation','Transfers','Freeze','Payment attempt']);
   assert.equal(await corroborate(report),5);
   assert.deepEqual(report.before.map(a=>a.active),[1,2,2]);
   assert.deepEqual(report.after.map(a=>a.active),[1,0,1]);
@@ -125,6 +133,8 @@ for(const [cause,type,posts,change] of [
   ['numeric balance','account',3,r=>{r.body.balances[0].balance=1000;}],
   ['wrong preauthorization','account',3,r=>{if(r.body.signers[1])r.body.signers[1].key='wrong';}],
   ['false rejection on HTTP success','reject',6,r=>{r.status=200;}],
+  ['wrong rejected transaction','reject',6,r=>{r.body.extras.envelope_xdr='other';}],
+  ['invalid rejection XDR','reject',6,r=>{r.body.extras.result_xdr='other';}],
   ['included rejection','reject',6,r=>{r.body.ledger=105;}],
   ['unexpected authorization result','reject',6,r=>{r.body.extras.result_codes.transaction='tx_bad_seq';}],
   ['null closing balance','account',6,r=>{r.body.balances[0].balance=null;}],

@@ -130,12 +130,22 @@ export async function drill(update){
     if(extra) tx.setExtraSigners([id(gate)]);
     return tx.setTimeout(180).build();
   }
+  function oldSignerRefused(result,envelope){
+    const details=result.extras;
+    if(result.status!==400||'ledger' in result||'successful' in result||'hash' in result||
+       details?.result_codes?.transaction!=='tx_bad_auth'||details.result_codes.operations||
+       details.envelope_xdr!==envelope||typeof details.result_xdr!=='string'||details.result_xdr.length>256)return false;
+    try{
+      const body=globalThis.StellarSdk.xdr.TransactionResult.fromXDR(details.result_xdr,'base64');
+      return body.result.type==='txBadAuth';
+    }catch{return false;}
+  }
   async function submit(step,tx,reject=false){
     const hash=hex(tx.hash());
     if(!validHash(hash)||report.transactions.some(t=>t.hash===hash))throw Error('Invalid transaction hash.');
-    const result=await json(test+'/transactions',{method:'POST',body:new URLSearchParams({tx:tx.toXDR()})});
-    if(reject&&result.status===400&&result.extras?.result_codes?.transaction==='tx_bad_auth'&&
-       !('successful' in result)&&!('ledger' in result)&&!('hash' in result)){
+    const envelope=tx.toXDR();
+    const result=await json(test+'/transactions',{method:'POST',body:new URLSearchParams({tx:envelope})});
+    if(reject&&oldSignerRefused(result,envelope)){
       record(step,{result:'rejected at submission',attemptedHash:hash,code:'tx_bad_auth'});
       return;
     }

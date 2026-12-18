@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 
 export const web=new URL('../web/',import.meta.url);
 export const routes=new Map([['/','index.html'],['/review','review.html'],['/dashboard','dashboard.html'],['/docs','docs.html'],['/support','support.html']]);
-export const files=['style.css','home.css','guide.css','console.css','sdk.mjs','review.css','review.js','policy.mjs','rehearsal.mjs','custodian.webp','orbit.js','desk.js','site.js','network.mjs','scenarios.mjs','mark.svg','hands.webp','valley.webp','objects.webp','keeper.webp',
+export const files=['style.css','home.css','guide.css','console.css','sdk.mjs','timeline.mjs','review.css','review.js','policy.mjs','rehearsal.mjs','custodian.webp','orbit.js','desk.js','site.js','network.mjs','scenarios.mjs','mark.svg','hands.webp','valley.webp','objects.webp','keeper.webp',
   'stellar.svg','rust.svg','node.svg','dm-sans.woff2','instrument.woff2','instrument-italic.woff2','dm-sans-OFL.txt','instrument-OFL.txt'];
 export const sdk=new URL('node_modules/@stellar/stellar-sdk/',import.meta.url);
 export const vendor=new Map([['stellar-sdk.js','dist/stellar-sdk.min.js'],['stellar-license.txt','LICENSE']]);
