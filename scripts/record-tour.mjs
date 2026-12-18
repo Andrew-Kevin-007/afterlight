@@ -43,7 +43,7 @@ function webm(width,height,frames){
 }
 
 // This function runs in the local browser. Every scene is a real page capture
-// after a click. Only the pointer and click feedback are composited separately.
+// after a click. Frame the control and its outcome together as the pointer moves.
 async function encode(width,height,scale,fps){
   const canvas=document.createElement('canvas');
   canvas.width=width*scale;
@@ -64,18 +64,27 @@ async function encode(width,height,scale,fps){
     error:e=>{error=e;},
   });
   encoder.configure({codec:'vp09.00.41.08',width:canvas.width,height:canvas.height,
-    framerate:fps,bitrate:2700000,latencyMode:'quality',hardwareAcceleration:'prefer-software'});
-  let index=0,image;
+    framerate:fps,bitrate:width>600?5100000:2400000,latencyMode:'quality',hardwareAcceleration:'prefer-software'});
+  let index=0,image,previous;
+  ctx.imageSmoothingQuality='high';
   window.addFrames=async(data,points)=>{
     if(data){
       const png=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
-      image?.close();
+      previous?.close();
+      previous=image;
       image=await createImageBitmap(new Blob([png],{type:'image/png'}));
     }
-    for(const [x,y,click] of points){
+    for(const [x,y,click,zoom,left,top,blend] of points){
       if(error)throw error;
-      ctx.drawImage(image,0,0,width,height);
       ctx.save();
+      ctx.translate(-left*width,-top*height);
+      ctx.scale(zoom,zoom);
+      if(blend<1&&previous){
+        ctx.drawImage(previous,0,0,width,height);
+        ctx.globalAlpha=blend;
+      }
+      ctx.drawImage(image,0,0,width,height);
+      ctx.globalAlpha=1;
       ctx.translate(x,y);
       if(click<1){
         ctx.strokeStyle='rgba(22,111,228,'+(.45*(1-click))+')';
@@ -105,6 +114,7 @@ async function encode(width,height,scale,fps){
   window.finishClip=async()=>{
     await encoder.flush();
     encoder.close();
+    previous?.close();
     image.close();
     if(frames.length!==index)throw Error('Encoder lost frames');
     return frames;
@@ -136,51 +146,69 @@ async function record({send,attach,js,errors},origin){
       const initial=[width*.68,height*.56];
       let point=initial;
       const ease=t=>t*t*t*(10+t*(6*t-15));
-      const shot=async(points,refresh=false)=>{
+      const wide=[1,0,0];
+      let framing=wide;
+      // Interpolate offsets as well as magnification to keep pans continuous.
+      const focus=(amount,x,y)=>{
+        const extra=phone?amount*.14:amount;
+        return [1+extra,extra*x,extra*y];
+      };
+      const shot=async(points,refresh=false,to=framing,fade=false)=>{
+        const start=framing;
+        points=points.map((item,i)=>{
+          const t=ease((i+1)/points.length);
+          const camera=start.map((v,j)=>v+(to[j]-v)*t);
+          return [...item,...camera,fade?ease(Math.min(1,(i+1)/12)):1];
+        });
+        framing=to;
         const data=refresh?(await send('Page.captureScreenshot',{format:'png',optimizeForSpeed:true})).data:'';
         await js('addFrames("'+data+'",'+JSON.stringify(points)+')');
       };
       async function settle(){
         await js('document.getAnimations().forEach(a=>a.finish())');
       }
-      function hold(duration){
-        return shot(Array.from({length:Math.round(duration*fps)},()=>[...point,1]),true);
+      function hold(duration,to=framing){
+        return shot(Array.from({length:Math.round(duration*fps)},()=>[...point,1]),true,to);
       }
-      async function travel(to,duration){
+      async function travel(to,duration,frame=wide){
         const [x,y]=point;
         const n=Math.round(fps*duration);
         await shot(Array.from({length:n},(_,i)=>{
           const t=ease((i+1)/n);
           return [x+(to[0]-x)*t,y+(to[1]-y)*t-14*Math.sin(Math.PI*t),1];
-        }));
+        }),false,frame);
         point=to;
       }
       async function scroll(top,seconds){
         const from=await js('scrollY');
+        const start=framing;
         const n=Math.round(fps*seconds);
         for(let i=1;i<=n;i++){
           const pos=Math.round(from+(top-from)*ease(i/n));
           await js('scrollTo(0,'+pos+')');
-          await shot([[...point,1]],true);
+          await shot([[...point,1]],true,start.map((v,j)=>v+(wide[j]-v)*ease(i/n)));
         }
       }
-      async function click(selector,wait=.75){
+      async function click(selector,wait,approach=wide,reading=approach){
         const target=await js('document.querySelector('+JSON.stringify(selector)+').getBoundingClientRect().toJSON()');
         const x=Math.round(target.x+target.width*.53),y=Math.round(target.y+target.height*.55);
         assert.ok(x>0&&x<width&&y>35&&y<height,file+' offscreen '+selector+' '+x+' '+y);
-        await travel([x,y],.78);
+        await travel([x,y],.88,approach);
         for(const type of ['mouseMoved','mousePressed','mouseReleased']){
           await send('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1});
         }
         if(selector.startsWith('#steps'))assert.equal(await js('document.querySelector('+JSON.stringify(selector)+').getAttribute("aria-pressed")'),'true');
         if(selector.startsWith('label'))assert.ok(await js('document.querySelector('+JSON.stringify(selector)+').control.checked'));
-        const animated=await js('document.getAnimations().length');
-        for(let i=0;i<22;i++){
+        const closing=selector==='#cancel'||selector==='#closeDetail';
+        const animated=!closing&&await js('document.getAnimations().length');
+        if(closing){
+          await shot(Array.from({length:12},(_,j)=>[x,y,j/12]),true,framing,true);
+        }else for(let i=0;i<24;i++){
           if(animated)await js('document.getAnimations().forEach(a=>{a.currentTime='+Math.round(1000*i/fps)+'})');
           await shot([[x,y,Math.min(1,i/17)]],!!animated||i===0);
         }
         await settle();
-        await hold(wait);
+        await hold(wait,reading);
       }
       await settle();
       const poster=await send('Page.captureScreenshot',{format:'webp',quality:97});
@@ -189,26 +217,29 @@ async function record({send,attach,js,errors},origin){
         await js('document.getElementById("reset").click()');
         await settle();
       }
-      await hold(.22);
+      await hold(.05);
       if(signer){
-        await click('label[for=state-0-lost]',1.12);
-        await click('label[for=state-1-lost]',.8);
-        await click('label[for=state-1-available]',.68);
+        // Keep both signer labels and the rightmost balances inside the frame.
+        const keys=focus(.17,.93,.48),result=focus(.245,.95,.53);
+        await click('label[for=state-0-lost]',1.12,keys,result);
+        await click('label[for=state-1-lost]',.88,keys,result);
+        await click('label[for=state-1-available]',.72,keys,focus(.2,.95,.54));
         const bottom=await js('document.documentElement.scrollHeight-innerHeight');
         await scroll(bottom,phone?1.55:1);
-        await click('#test',1.65);
+        await click('#test',1.45,focus(.1,.94,.91),focus(.22,.5,.5));
         assert.ok(await js('document.querySelector("#confirm").open'));
-        await click('#cancel',.28);
+        await click('#cancel',.15,focus(.16,.5,.5));
         await scroll(startTop,phone?1.45:1);
-        await click('#reset',.4);
+        await click('#reset',.36,focus(.12,.92,.6));
       }else{
-        await click('#steps button:nth-child(3)',.95);
-        await click('#steps button:nth-child(4)',1.05);
-        await click('#steps button:nth-child(5)',.8);
-        await click('#inspectStep',1.65);
+        const steps=focus(.15,.94,.45),finding=focus(.24,.95,.54);
+        await click('#steps button:nth-child(3)',.95,steps,finding);
+        await click('#steps button:nth-child(4)',1.05,steps,finding);
+        await click('#steps button:nth-child(5)',.8,steps,finding);
+        await click('#inspectStep',1.6,focus(.12,.94,.64),focus(.15,.5,.5));
         assert.ok(await js('document.querySelector("#detail").open'));
-        await click('#closeDetail',.25);
-        await click('#steps button:nth-child(4)',.45);
+        await click('#closeDetail',.13,focus(.1,.5,.5));
+        await click('#steps button:nth-child(4)',.55,steps,finding);
       }
       await travel(initial,.78);
       assert.deepEqual(errors,[]);

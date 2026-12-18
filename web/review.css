@@ -52,10 +52,10 @@
 .statuses:has([value=lost]:checked)::before{transform:translateX(calc(100% + 1px))}
 .statuses:has([value=exposed]:checked)::before{transform:translateX(calc(200% + 2px));background:#fff5ef}
 @media(forced-colors:active){.statuses input:checked+label{border-color:Highlight}}
-.decision{transition:background-color .34s,color .34s}
+.decision{overflow:clip;transition:background-color .34s,color .34s}
 @media(prefers-reduced-motion:no-preference){
   .result-change :is(#headline,#reason),.result-change+.matrix{animation:show-result .34s cubic-bezier(.2,.8,.22,1)}
-  @keyframes show-result{from{opacity:.35;transform:translateY(5px)}}
+  @keyframes show-result{from{opacity:.08;transform:translateY(9px)}}
 }
 .statuses label{text-align:center;flex:1;cursor:pointer;padding:5px}
 .statuses input{width:1px;height:1px;opacity:0;position:absolute;left:0;top:0}

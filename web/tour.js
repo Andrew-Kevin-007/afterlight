@@ -10,6 +10,11 @@ for(const tour of document.querySelectorAll('[data-tour]')){
   const icon=control.querySelector('use');
   const title=control.getAttribute('aria-label').slice(5);
   let visible=false,manual=null;
+  // Set the live media properties before assigning a source. Some browsers
+  // check the muted property synchronously when deciding whether to start.
+  video.defaultMuted=true;
+  video.muted=true;
+  video.playsInline=true;
 
   function update(playing){
     icon.setAttribute('href','/icons.svg#'+(playing?'pause':'play'));
@@ -17,18 +22,24 @@ for(const tour of document.querySelectorAll('[data-tour]')){
     control.hidden=false;
   }
   function sync(){
-    if(document.hidden||!visible||!(manual??allowAutoplay())){
+    video.autoplay=visible&&!document.hidden&&(manual??allowAutoplay());
+    if(!video.autoplay){
       video.pause();
       return;
     }
     if(!video.hasAttribute('src')){
       video.src='/'+tour.dataset.tour+(phone.matches?'-phone':'')+'.webm';
     }
-    video.play().catch(()=>{
-      if(!video.error)update(false);
+    if(!video.paused)return;
+    video.play().catch(error=>{
+      if(video.error||!video.paused||error.name==='AbortError')return;
+      video.autoplay=false;
+      control.toggleAttribute('data-blocked',error.name==='NotAllowedError');
+      update(false);
     });
   }
   video.onplaying=()=>{
+    control.removeAttribute('data-blocked');
     video.classList.add('ready');
     update(true);
   };
@@ -39,6 +50,7 @@ for(const tour of document.querySelectorAll('[data-tour]')){
   };
   control.onclick=()=>{
     manual=video.paused;
+    control.removeAttribute('data-blocked');
     visible=true;
     sync();
   };
@@ -47,6 +59,7 @@ for(const tour of document.querySelectorAll('[data-tour]')){
     sync();
   });
   phone.addEventListener('change',()=>{
+    video.autoplay=false;
     video.classList.remove('ready');
     video.removeAttribute('src');
     video.load();
@@ -59,6 +72,10 @@ for(const tour of document.querySelectorAll('[data-tour]')){
   });
   observer.observe(tour);
   update(false);
+  // Start the hero on the first render, even before the observer's first delivery.
+  const rect=tour.getBoundingClientRect();
+  visible=rect.bottom>0&&rect.top<innerHeight;
+  sync();
 }
 
 const scene=document.querySelector('.mapping');

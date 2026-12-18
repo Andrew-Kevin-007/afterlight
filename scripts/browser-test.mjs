@@ -239,8 +239,42 @@ async function exercise(client,origin){
   await js('location.hash="proof"');
   await waitFor('!document.getElementById("detail").open&&!document.getElementById("proof").hidden');
   assert.equal(await js('readCount'),0);
+  // Check a fresh landing without clicks, including responsive source changes.
+  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+  await open('/');
+  const hero='document.getElementById("signerMovie")';
+  await waitFor(hero+'.currentTime>0.25');
+  assert.ok(await js(hero+'.autoplay&&'+hero+'.muted&&'+hero+'.playsInline&&'+hero+'.loop'));
+  assert.equal(await js('document.querySelector("#freezeMovie").hasAttribute("src")'),false);
+  await js('document.querySelector("[data-tour=freeze]").scrollIntoView({block:"center"})');
+  await waitFor('document.getElementById("freezeMovie").currentTime>0.15&&'+hero+'.paused');
+  await js('scrollTo(0,0)');
+  await waitFor('!'+hero+'.paused');
+  await send('Emulation.setDeviceMetricsOverride',{width:390,height:850,mobile:false,deviceScaleFactor:1});
+  await waitFor(hero+'.currentSrc.endsWith("/access-phone.webm")&&'+hero+'.currentTime>0.15');
+  await js('document.querySelector("[data-tour=access] button").click()');
+  await js('scrollTo(0,document.body.scrollHeight)');
+  await delay(150);
+  await js('scrollTo(0,0)');
+  await delay(150);
+  assert.ok(await js(hero+'.paused'),'A manual pause must survive scrolling');
+  // Refuse autoplay until the visitor chooses Play, as a strict browser would.
+  await send('Page.addScriptToEvaluateOnNewDocument',{source:`
+    const nativePlay=HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play=function(){
+      if(window.allowPlay)return nativePlay.call(this);
+      this.autoplay=false;
+      return Promise.reject(new DOMException('Autoplay disabled','NotAllowedError'));
+    };
+  `});
+  await open('/');
+  await waitFor('!!document.querySelector("[data-tour=access] button[data-blocked]")');
+  assert.ok(await js(hero+'.paused'));
+  await js('window.allowPlay=true;document.querySelector("[data-tour=access] button").click()');
+  await waitFor(hero+'.currentTime>0.1');
+  assert.ok(await js('!document.querySelector("[data-tour=access] button[data-blocked]")'));
   assert.deepEqual(errors,[],'Uncaught browser or network errors');
-  console.log('Passed six responsive pages, wallet signature verification, video playback, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
+  console.log('Passed six responsive pages, wallet signature verification, muted autoplay, manual playback, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
 }
 
 await withPreview(exercise);

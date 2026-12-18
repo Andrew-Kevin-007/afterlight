@@ -290,6 +290,8 @@ function calculate(){
   $('quick').textContent=headline+' View weights';
   const panel=$('headline').parentElement;
   const changed=$('headline').textContent&&$('headline').textContent!==headline;
+  const resize=changed&&panel.offsetHeight&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const priorHeight=resize?panel.getBoundingClientRect().height:0;
   $('headline').textContent=headline;
   $('reason').textContent=reason;
   if(changed){
@@ -300,6 +302,14 @@ function calculate(){
   panel.classList.toggle('both',team.payments.canAuthorize&&team.changes.canAuthorize);
   panel.classList.toggle('at-risk',exposed.payments.canAuthorize||exposed.changes.canAuthorize);
   $('mode').textContent=raised?'Trial thresholds · '+trial+' for both operations':demo()?'Practice thresholds':'Recorded thresholds';
+  if(resize){
+    // The summary may gain two lines. Move the rows below it continuously.
+    panel.getAnimations().find(a=>a.id==='summary-height')?.cancel();
+    const nextHeight=panel.getBoundingClientRect().height;
+    if(nextHeight!==priorHeight)panel.animate(
+      [{height:priorHeight+'px'},{height:nextHeight+'px'}],
+      {id:'summary-height',duration:360,easing:'cubic-bezier(.25,.8,.25,1)'});
+  }
   const header=label('div','','matrix-row');
   header.setAttribute('role','row');
   for(const name of ['Operation','Team · '+team.usableWeight,'Exposed · '+exposed.usableWeight]){

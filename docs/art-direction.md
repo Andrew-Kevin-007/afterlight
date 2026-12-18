@@ -15,7 +15,7 @@ node drill/build-site.mjs
 node scripts/browser-test.mjs
 ```
 
-Set `AFTERLIGHT_BROWSER` to the executable path if the browser is outside the usual locations. The recorder opens a temporary profile, blocks HTTPS traffic and steps the browser animation clock during real clicks and scrolling. It draws pointer feedback on the captured frames, encodes 60 fps VP9 in WebM and saves WebP posters for both screen sizes. The clips have no audio. They pause offscreen. Reduced motion and data saver start on a still frame with optional playback.
+Set `AFTERLIGHT_BROWSER` to the executable path if the browser is outside the usual locations. The recorder opens a temporary profile, blocks HTTPS traffic and steps the browser animation clock during real clicks and scrolling. It eases the camera from the selected key to its result, draws pointer feedback, encodes 60 fps VP9 in WebM and saves WebP posters for both screen sizes. The clips have no audio. They autoplay muted and inline on entry and pause offscreen. A manual pause survives scrolling. If the browser blocks autoplay, the control offers manual playback. Reduced motion and data saver start on a still frame with optional playback.
 
 ## Wallpaper
 
