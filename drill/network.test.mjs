@@ -16,9 +16,8 @@ test('payment and signer-change thresholds count active Ed25519 keys separately'
 });
 test('address validation precedes requests and receipts are checked only on testnet',async t=>{
   t.mock.method(globalThis,'fetch',async url=>{throw Error(url)});
-  globalThis.StellarSdk={StrKey:{isValidEd25519PublicKey:()=>false}};
-  t.after(()=>delete globalThis.StellarSdk);
   await assert.rejects(inspect('S'+'X'.repeat(55),'public'),/valid public/);
+  await assert.rejects(inspect(key(1).slice(0,-1)+'!', 'public'),/valid public/);
   assert.equal(fetch.mock.callCount(),0);
   await assert.rejects(corroborate({network:'Test SDF Network ; September 2015',transactions:[{result:'success',ledger:1,hash:'a'.repeat(64)}]}),/horizon-testnet/);
 });
@@ -29,8 +28,6 @@ test('bad signer data cannot inflate available weight',()=>{
     assert.throws(()=>review({...account,signers}));
 });
 test('read-only inspections bind network and account, suppress cache and discard extra data',async t=>{
-  globalThis.StellarSdk={StrKey};
-  t.after(()=>delete globalThis.StellarSdk);
   t.mock.method(globalThis,'fetch',async (url,options)=>{
     assert.equal(url,'https://horizon.stellar.org/accounts/'+key(0));
     assert.equal(options.cache,'no-store');

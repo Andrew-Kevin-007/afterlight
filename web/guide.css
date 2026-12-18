@@ -1,0 +1,21 @@
+.reading{display:grid;grid-template-columns:210px minmax(0,1fr);gap:7vw;max-width:1180px;padding:70px 4vw 110px;margin:auto}
+aside{display:grid;gap:15px;align-self:start;position:sticky;top:28px;font-size:14px}
+aside a{color:var(--muted)}
+.book{max-width:780px;min-width:0;overflow-wrap:anywhere}
+.book h1{font-size:clamp(48px,6vw,84px);letter-spacing:-.055em;line-height:1.1}
+.book h2{margin:52px 0 16px;font-size:39px}
+.book p,.book li{font-size:17px;line-height:1.8;margin-bottom:17px;color:#47433c}
+.book a{color:#834515}
+.book pre{background:#202321;color:#f5ead6;padding:22px;overflow:auto;border-radius:6px;font-size:14px}
+.support-body{margin:6vw auto;padding:0 5vw 60px;box-sizing:content-box}
+.book input{width:100%;padding:17px;border:1px solid #0004;background:white;margin:12px 0 28px;border-radius:6px}
+details{border-bottom:1px solid var(--line);padding:22px 0}
+summary{font-size:18px;font-weight:650;cursor:pointer}
+details[open] summary{margin-bottom:15px}
+details[open] p{animation:rise .32s}
+
+@media(max-width:800px){
+.reading{grid-template-columns:minmax(0,1fr);padding-top:30px}
+aside{display:flex;flex-wrap:wrap;position:static}
+aside b{width:100%}
+}

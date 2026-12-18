@@ -1,4 +1,4 @@
-import {assess} from './scenarios.mjs';
+import {assess,publicAddress} from './scenarios.mjs';
 // Public queries and disposable drills deliberately have separate entry points.
 // No signing function takes an account, destination, network or key from the UI.
 const test='https://horizon-testnet.stellar.org';
@@ -47,7 +47,7 @@ export function review(a){
 }
 export async function inspect(address,network,signal){
   if(network!=='public'&&network!=='test') throw Error('Choose a Stellar network.');
-  if(!globalThis.StellarSdk.StrKey.isValidEd25519PublicKey(address)) throw Error('Enter a valid public G address.');
+  if(!publicAddress(address)) throw Error('Enter a valid public G address.');
   const base=network==='public'?'https://horizon.stellar.org':test;
   const data=await json(base+'/accounts/'+address,signal?{signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])}:{});
   if(data.account_id!==address||!Number.isSafeInteger(data.last_modified_ledger)||data.last_modified_ledger<=0)

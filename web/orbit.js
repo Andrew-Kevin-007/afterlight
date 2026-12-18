@@ -53,7 +53,7 @@ function mint(symbol) {
   }
   return face;
 }
-const faces=['✦','A','✧'].map(mint);
+let faces;
 function coin(c,x,y,r,yaw,tilt,index) {
   c.save();
   c.translate(x,y);
@@ -120,7 +120,7 @@ function move(e){
   grab.x=e.clientX;
   grab.time=e.timeStamp;
 }
-addEventListener('pointermove',move,{passive:true});
+grip?.parentElement.addEventListener('pointermove',move,{passive:true});
 grip?.addEventListener('pointerdown',e=>{
   if(!e.isPrimary||e.button!==0) return;
   grip.setPointerCapture(e.pointerId);
@@ -156,8 +156,10 @@ function lettering(c,ms,scale) {
   c.restore();
 }
 function animate(ms) {
+  if(!onscreen)return;
   requestAnimationFrame(animate);
-  if (document.hidden || ms-last < (reduced.matches?300:32)) return;
+  if(document.hidden || ms-last < (reduced.matches?180:32))return;
+  faces??=['✦','A'].map(mint);
   const dt=Math.min(.05,(ms-last)/1000);
   last=ms;
   if(!grab){
@@ -180,7 +182,13 @@ function animate(ms) {
     }
   }
 }
-requestAnimationFrame(animate);
+let onscreen=false;
+const visibleCanvas=new IntersectionObserver(entries=>{
+  const visible=entries.some(e=>e.isIntersecting);
+  if(visible&&!onscreen)requestAnimationFrame(animate);
+  onscreen=visible;
+});
+if(grip)visibleCanvas.observe(grip);
 function count(el,delay){
   const target=Number(el.textContent.replaceAll(',',''));
   const start=performance.now()+delay;
@@ -204,4 +212,28 @@ const observer=new IntersectionObserver(entries=>{
     observer.unobserve(e.target);
   }
 });
-document.querySelectorAll('.section-head,.valley,.results,article').forEach(el=>observer.observe(el));
+document.querySelectorAll('.spread,.freeze,.results').forEach(el=>observer.observe(el));
+
+const mover=document.querySelector('#moveKey');
+mover.addEventListener('click',()=>{
+  const shared=document.querySelector('#experiment').classList.toggle('shared');
+  mover.setAttribute('aria-pressed',String(shared));
+  mover.textContent=shared?'Separate the keys':'Move backup to laptop';
+  document.querySelector('#leftKeys').textContent=shared?'One key remains.':'Two keys remain.';
+  document.querySelector('#effect').textContent=shared?
+    'Losing one laptop now blocks both payments and signer changes.':
+    'The team can still pay. It can’t replace the lost key.';
+});
+const stories=[...document.querySelectorAll('.story details')];
+const artifact=document.querySelector('.relic .object');
+stories.forEach((detail,i)=>{
+  detail.addEventListener('toggle',()=>{
+    if(!detail.open)return;
+    for(const other of stories)if(other!==detail)other.open=false;
+    artifact.className='object '+['','lock','broken'][i];
+    if(!reduced.matches)artifact.animate([
+      {opacity:.1,transform:'translateY(16px) rotate(-10deg) scale(.93)'},
+      {opacity:1,transform:'none'}
+    ],{duration:550,easing:'cubic-bezier(.21,.73,.24,1)'});
+  });
+});

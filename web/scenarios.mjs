@@ -16,7 +16,7 @@ const byte = value => Number.isInteger(value) && value >= 0 && value <= 255;
 
 // SEP-23 G addresses encode a version byte, 32 public bytes, and a little-
 // endian CRC16-XMODEM. Validate saved snapshots even when working offline.
-function publicAddress(value) {
+export function publicAddress(value) {
   if (typeof value !== 'string' || !/^G[A-D][A-Z2-7]{54}$/.test(value)) return false;
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   let bits = 0, buffer = 0, crc = 0;

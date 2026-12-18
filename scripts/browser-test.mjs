@@ -113,7 +113,17 @@ async function exercise(client,origin){
       assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),path+' overflows at '+width);
     }
     assert.equal(await js('readCount'),0,'Unexpected outbound request from '+path);
+    assert.equal(await js('typeof StellarSdk'),'undefined','Signing SDK loaded before consent');
+    if(path==='/'){
+      await click('moveKey');
+      assert.match(await text('leftKeys'),/One key/);
+      await click('moveKey');
+      assert.match(await text('leftKeys'),/Two keys/);
+    }
   }
+  await open('/review#laptop');
+  assert.match(await text('deviceSummary'),/2 devices/);
+  assert.match(await text('headline'),/Neither/);
   await open('/review');
   assert.match(await text('headline'),/replace a key/);
   await click('try');

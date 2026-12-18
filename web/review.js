@@ -1,5 +1,6 @@
+import {loadSdk} from './sdk.mjs';
 import {inspect} from './network.mjs';
-import {assess} from './scenarios.mjs';
+import {assess,publicAddress} from './scenarios.mjs';
 import {customPolicy, sample, windowFor, evaluate, baseline, changes} from './policy.mjs';
 import {rehearse} from './rehearsal.mjs';
 
@@ -266,8 +267,8 @@ function calculate(){
   }else $('window').textContent='An active Ed25519 signer is needed for this comparison.';
   $('try').hidden=!canTry||(!raised&&snapshot.limits.med_threshold===bounds.min&&snapshot.limits.high_threshold===bounds.min);
   $('try').textContent=raised?'Restore original thresholds':'Try '+bounds?.min+' for both actions';
-  $('test').disabled=!!reading||!entries.length||entries.length>8||!globalThis.StellarSdk;
-  $('testLimit').textContent=$('test').disabled&&!reading?'A live test requires 1–8 active Ed25519 keys and the Stellar SDK.':'';
+  $('test').disabled=!!reading||!entries.length||entries.length>8;
+  $('testLimit').textContent=$('test').disabled&&!reading?'A live test requires 1–8 active Ed25519 keys.':'';
   for(const [i,field] of [...$('signers').querySelectorAll('fieldset')].entries()){
     const facts=field.querySelector('.facts');
     if(facts) facts.hidden=raised;
@@ -351,6 +352,8 @@ $('run').onclick=async()=>{
   lockRun(true);
   let status;
   try{
+    $('progress').textContent='Loading the Stellar signing library…';
+    await loadSdk();
     const result=await rehearse(policy,stage=>{$('progress').textContent=stage+'…';});
     receipts.unshift({format:'afterlight-rehearsal-v1',network:'testnet',observed:new Date().toISOString(),policy,result});
     status='Testnet run complete.';
@@ -470,11 +473,7 @@ async function read(){
   if(active||reading||!own())return;
   const address=input.value;
   const network=$('network').value;
-  if(!globalThis.StellarSdk){
-    $('message').textContent='The Stellar library could not load. Refresh the page or try the example.';
-    return;
-  }
-  if(!globalThis.StellarSdk.StrKey.isValidEd25519PublicKey(address)){
+  if(!publicAddress(address)){
     $('message').textContent='Check the 56 characters and checksum of your public G address.';
     input.focus();
     return;
@@ -553,7 +552,17 @@ function route(){
   $('own').setAttribute('aria-pressed',String(own()));
   $('lookup').hidden=!own();
   if(own())savedControls();
-  else load(sample(),true);
+  else{
+    load(sample(),true);
+    if(location.hash==='#laptop'){
+      devices=[0,0,2];
+      states=['lost','lost','available'];
+      makeDevices();
+      makeKeys();
+      calculate();
+      $('instruction').textContent='The laptop held the first two keys. Mark one as exposed to see what a thief could approve, or separate the devices to start over.';
+    }
+  }
 }
 function selectTab(hash){
   if(active||location.hash===hash)return;

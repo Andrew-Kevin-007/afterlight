@@ -7,7 +7,7 @@ import {headers} from './build-site.mjs';
 const root = new URL('dist/', web);
 const mime = {
   html:'text/html', css:'text/css', js:'text/javascript', mjs:'text/javascript',
-  json:'application/json', svg:'image/svg+xml', txt:'text/plain', png:'image/png', ttf:'font/ttf',
+  json:'application/json', svg:'image/svg+xml', txt:'text/plain', webp:'image/webp', woff2:'font/woff2',
 };
 const paths = new Map([...files, ...vendor.keys(), 'report.json'].map(name => ['/'+name, name]));
 for (const route of routes.keys()) {

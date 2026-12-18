@@ -1,38 +1,102 @@
-Stellar account security
+Stellar signer safety
 <section class="hero">
-<div class="painting"><canvas aria-hidden="true"></canvas>
-<button class="spin" aria-label="Spin the gold medallions. Drag horizontally or use the arrow keys."></button></div>
-<div class="copy">
-<h1><span>What if your</span><br><span>key is <i>stolen?</i></span></h1>
-<p>See how many keys can authorize a Stellar payment. Practice stopping a transfer without risking real funds.</p>
-<div class="actions"><a class="primary" href="/review#check">Check an account</a><a class="secondary" href="/dashboard#start-drill">Try a testnet drill</a></div>
+<img class="portrait" src="/custodian.webp" width="1942" height="809" fetchpriority="high" alt="A woman holding an ornate gold key in the evening light">
+<div class="keylight" aria-hidden="true"></div>
+<div class="hero-copy">
+<h1>Three keys.<br><i>One lost laptop.</i></h1>
+<p>Two signatures can still depend on one device. See who could send a payment or replace a signer on your Stellar account if that device disappeared.</p>
+<div class="actions"><a class="primary" href="/review#laptop">Try the scenario</a><a class="secondary" href="/review#check">Check an account</a></div>
+<p class="privacy">No wallet connection. Your secret keys stay with you.</p>
 </div>
 </section>
-<section id="experiment">
-<div class="section-head"><h2>Can one key <i>move</i><br>your balance?</h2><div><p>Every signer on a Stellar account carries a weight. If a single key meets the payment threshold, whoever holds it can authorize a payment.</p>
-<p>Enter a public account address to compare signer weights with the thresholds for payments and signer changes. Your secret key stays out of the process.</p>
-<a class="textlink" href="/docs#review">Understand signer weights</a></div></div>
-<div class="valley" role="img" aria-label="A sunlit river through an Italian valley"></div>
-<section class="results" aria-label="Recorded testnet results">
-<div class="line"><h3>A freeze on Stellar testnet</h3><a href="/dashboard#example">Inspect the recorded run</a></div>
+<section id="experiment" class="spread">
+<div class="explain">
+<h2>Where do the<br>keys <i>live?</i></h2>
+<p>Imagine a team with three signing keys. Payments need two. Replacing a signer needs all three. Move one backup onto the same laptop and see what a single loss costs.</p>
+<button id="moveKey" class="secondary" aria-pressed="false">Move backup to laptop</button>
+<a class="textlink" href="/review">Model your own setup</a>
+</div>
+<div class="illustration">
+<svg viewBox="0 0 620 320" aria-hidden="true" fill="none">
+<defs>
+<linearGradient id="brass" x1="0" y1="0" x2="0.92" y2="1"><stop stop-color="#eacc7a"/><stop offset=".33" stop-color="#ebb857"/><stop offset=".6" stop-color="#ffeeaa"/><stop offset="1" stop-color="#aa6e1b"/></linearGradient>
+<pattern id="hatch" patternUnits="userSpaceOnUse" width="4" height="4"><path d="M0 4L4 0" stroke="#285b4b" stroke-width=".7" opacity=".48"/></pattern>
+<g id="drawKey" fill="url(#brass)" stroke="#80551d" stroke-width="2" stroke-linejoin="round">
+<path fill-rule="evenodd" d="M-36-14A17 17 0 1 0-36 14L-28 8H-18V4H37L43 10H50V-5H42V-15H31V-5H-18V-8H-28ZM-52 0A6 6 0 1 0-40 0A6 6 0 1 0-52 0"/>
+<path d="M-19 0H29M-27-9V9M-22-9V9" stroke-width="1.6"/>
+</g>
+</defs>
+<g class="machine" stroke="#274d40" stroke-width="2.7">
+<rect x="43" y="68" width="254" height="161" rx="11" fill="url(#hatch)"/>
+<rect x="51" y="76" width="238" height="144" rx="5" fill="#fffdf5"/>
+<path d="M43 229H297L322 254H17ZM17 254Q20 264 34 264H305Q319 264 322 254" fill="url(#hatch)"/>
+<path d="M62 235H276M54 240H284M44 245H294M147 249H193" stroke-width="1.4"/>
+</g>
+<g stroke="#274d40" stroke-width="2.7">
+<rect x="362" y="42" width="91" height="172" rx="13" fill="url(#hatch)"/>
+<rect x="368" y="48" width="79" height="160" rx="10" fill="#fffdf5"/>
+<path d="M397 54H418M394 201H422" stroke-linecap="round"/>
+<g class="spare"><rect x="485" y="88" width="91" height="172" rx="13" fill="url(#hatch)"/>
+<rect x="491" y="94" width="79" height="160" rx="10" fill="#fffdf5"/>
+<path d="M520 100H541M517 247H545" stroke-linecap="round"/></g>
+</g>
+<use href="#drawKey" transform="translate(408 128) rotate(90)"/>
+<g class="first-key"><use href="#drawKey" transform="translate(170 147)"/></g>
+<g class="second-key"><use href="#drawKey"/></g>
+<g class="cross"><path d="M26 43L313 271M313 43L26 271" stroke="#ab4736" stroke-width="6" stroke-linecap="round"/></g>
+</svg>
+<div aria-live="polite"><h3 id="leftKeys">Two keys remain.</h3><p id="effect">The team can still pay. It can’t replace the lost key.</p></div>
+</div>
+</section>
+<section id="replay">
+<div class="painting"><img loading="lazy" width="1983" height="793" src="/hands.webp" alt="">
+<canvas aria-hidden="true"></canvas><button class="spin" aria-label="Spin the medallions by dragging or using the arrow keys"></button></div>
+<div class="proof-copy">
+<h2>Ask <i>Stellar.</i></h2>
+<p>On 18 December 2026, we gave a disposable testnet account the same three equal weights. We signed with two keys. Here’s what Stellar allowed.</p></div>
+<div class="evidence">
+<div><h3>Send a payment</h3><strong>Approved</strong><p>One stroop of test XLM moved.</p>
+<a class="textlink" href="https://stellar.expert/explorer/testnet/tx/d6d86856dce0814e2dce2cd695f3dc628f491af06df54de13022077886d300c9" rel="noreferrer">Read ledger 6310723</a></div>
+<div><h3>Set a signer’s weight</h3><strong>Rejected</strong><p>The high threshold required a third key. Horizon returned <code>op_bad_auth</code>.</p>
+<a class="textlink" href="/docs#review">How the check works</a></div>
+</div>
+<a class="primary" href="/review">Rehearse a different policy</a>
+</section>
+<section class="freeze">
+<img loading="lazy" width="1983" height="793" src="/valley.webp" alt="">
+<div><h2>What if a thief<br><i>gets there first?</i></h2>
+<p>A compromised key can move a balance before the team responds. In a second experiment, we tested a preauthorized freeze on accounts holding LFUND, a test asset that requires issuer approval.</p>
+<a class="primary" href="/dashboard#example">Explore the freeze drill</a></div>
+</section>
+<section id="outcomes">
+<div class="results">
+<h2>What stayed <i>in place.</i></h2>
 <dl>
-<div><dt>Test tokens issued</dt><dd>3,000</dd></div>
-<div><dt>Tokens held at the original address</dt><dd>1,000</dd></div>
-<div><dt>Confirmed transactions</dt><dd>11</dd></div>
+<div><dd>3,000</dd><dt>LFUND issued to three accounts</dt></div>
+<div><dd>1,000</dd><dt>LFUND preserved under freeze</dt></div>
+<div><dd>11</dd><dt>Confirmed testnet transactions</dt></div>
 </dl>
-<p>Recorded on 17 December 2026 with LFUND, an issuer-authorized test asset. The browser drill runs the freeze portion of this experiment.</p>
+<p>Recorded on Stellar testnet, 17 December 2026. The drill used disposable keys to simulate a theft.</p>
+</div>
+<div class="outcome-story">
+<div class="relic" aria-hidden="true"><img class="object lock" src="/objects.webp" loading="lazy" alt="" width="2172" height="724"></div>
+<div class="story">
+<details><summary>Without a freeze</summary><p>The original signer returned all 1,000 LFUND to the issuer. The account was left empty.</p></details>
+<details open><summary>Freeze before the payment</summary><p>A separate key triggered a preauthorized transaction. The old key lost spending power. All 1,000 LFUND and the issuer’s authorization stayed at the original address.</p></details>
+<details><summary>Payment before the freeze</summary><p>The compromised key removed the preauthorized signer first, then moved all 1,000 LFUND. A later trigger couldn’t reverse the transfer.</p></details>
+<a class="textlink" href="/dashboard#start-drill">Start a fresh testnet drill</a>
+</div>
+</div>
 </section>
+<section id="limits" class="spread">
+<div><h2>Prove control<br><i>after the freeze.</i></h2>
+<p>The owner registered a post-quantum key before the incident. After the freeze, the owner proved control of that key. A Stellar contract recorded the result.</p>
+<p>The protected balance remains locked. Restoring spending access is still a research model. The recorded run shows exactly where that boundary lies.</p>
+<a class="secondary" href="/docs#proofs">Examine the recovery evidence</a></div>
+<img src="/keeper.webp" loading="lazy" width="1254" height="1254" alt="A keeper examining an open ledger">
 </section>
-<section id="protocol">
-<div class="section-head"><h2>Who acts first?</h2><p>Each account starts with 1,000 LFUND. Compare what happens when an attacker and a custodian both have time to act.</p></div>
-<div class="triptych">
-<article><div class="object"></div><h3>No freeze set up</h3><p>With no backup authorization in place, the compromised key sends every token back to the issuer.</p><strong>0 LFUND left</strong></article>
-<article><div class="object lock"></div><h3>The freeze wins</h3><p>The custodian triggers a preauthorized freeze. The original address keeps its balance and the issuer’s approval. The old key can no longer spend.</p><strong>1,000 LFUND frozen</strong></article>
-<article><div class="object broken"></div><h3>The attacker wins</h3><p>The attacker removes the freeze signer before the trigger arrives. The transfer succeeds, and a late freeze cannot reverse it.</p><strong>0 LFUND left</strong></article>
-</div></section>
-<section id="limits" class="section-head"><div><h2>Who can prove<br><i>ownership?</i></h2>
-<p>Before the incident, the account owner registers a post-quantum key. The recorded exercise shows the successor proving control of that key after the freeze.</p>
-<p>The funds stay locked. Restoring access would require a protocol change. Review the signatures and transaction receipts to see exactly what Stellar accepted.</p>
-<a class="primary" href="/docs#proofs">Explore recovery evidence</a></div>
-<img src="/keeper.png" loading="lazy" alt="A keeper studying an open ledger"></section>
-<section class="stack"><h3>Built with</h3><a href="https://developers.stellar.org/"><img src="/stellar.svg" alt="">Stellar</a><a href="https://rust-lang.org/"><img src="/rust.svg" alt="">Rust</a><a href="https://nodejs.org/"><img src="/node.svg" alt="Node.js"></a></section>
+<section class="stack" aria-label="Project technology">
+<a href="https://developers.stellar.org/"><img src="/stellar.svg" width="32" height="32" alt="">Stellar</a>
+<a href="https://rust-lang.org/"><img src="/rust.svg" width="34" height="34" alt="">Rust</a>
+<a href="https://nodejs.org/"><img src="/node.svg" width="86" height="42" alt="Node.js"></a>
+</section>

@@ -7,7 +7,7 @@ import {web,routes,files,page,policy,vendor,sdk} from './site.mjs';
 const root = new URL('../out/', import.meta.url);
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const assets=new Map([...files,...vendor.keys()].map(name=>['/'+name,name]));
-const mime = {css:'text/css',js:'text/javascript',mjs:'text/javascript',svg:'image/svg+xml',txt:'text/plain',png:'image/png',ttf:'font/ttf'};
+const mime = {css:'text/css',js:'text/javascript',mjs:'text/javascript',svg:'image/svg+xml',txt:'text/plain',webp:'image/webp',woff2:'font/woff2'};
 function read(id) {
   if (id !== 'example' && !uuid.test(id)) return;
   const dir = new URL(id+'/',root);

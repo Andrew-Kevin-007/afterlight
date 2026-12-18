@@ -1,3 +1,4 @@
+import {loadSdk} from './sdk.mjs';
 import {drill,corroborate} from './network.mjs';
 const hosted=document.documentElement.dataset.mode==='static';
 const runs=new Map();
@@ -118,7 +119,7 @@ function choices(){
   }
   picker.value=selected;
   picker.disabled=busy||checking;
-  $('#start').disabled=busy||!!local.active||checking||!globalThis.StellarSdk;
+  $('#start').disabled=busy||!!local.active||checking;
   $('#start').textContent=busy||local.active?'Drill in progress':'New drill';
   $('#nativeChoice').hidden=!local.runnable;
 }
@@ -198,6 +199,9 @@ $('#go').onclick=async()=>{
       await show(local.active?'live':local.last?.id??'example');
     }else{
       next=Date.now()+60000;
+      $('#alert').textContent='Loading the Stellar signing library…';
+      await loadSdk();
+      $('#alert').textContent='';
       await drill(report=>{
         runs.set(report.run,report);
         show(report.run);
@@ -216,7 +220,6 @@ function route(){
 async function init(){
   await refresh();
   await show(local.active?'live':local.runs[0]?.id??'example');
-  if(!globalThis.StellarSdk) $('#alert').textContent='Stellar SDK unavailable. Install the project dependencies before running a new drill.';
   addEventListener('hashchange',route);
   route();
   if(!hosted){
