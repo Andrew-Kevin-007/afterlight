@@ -42,6 +42,40 @@ SPA fallback, secrets or environment variables are needed. Keep deployment
 artifacts clean by building in a fresh working tree. Never publish the
 repository root, `out/`, `target/`, source checkout or the local Node service.
 
+## Verify the release
+
+From the same checkout as the build, run these offline checks.
+
+```sh
+node --test drill/*.test.mjs
+node drill/acceptance.mjs
+node drill/release-check.mjs
+node scripts/browser-test.mjs
+```
+
+The release checker starts a loopback server and compares every public route and
+asset against a fresh in-memory build. It checks both directory URL forms,
+the seven configured response headers on HTML, media types, video seeking and
+missing-page handling. A response fails if it stalls for 30 seconds or
+arrives slower than 16 kB/s. The browser suite uses network fixtures and a simulated
+wallet bridge with real disposable message signatures. Set `AFTERLIGHT_BROWSER`
+to a local Chromium, Brave or Edge executable if needed.
+
+To check an HTTPS preview, run `node drill/release-check.mjs https://your-host.example`
+with the actual origin. Use the same checkout, dependency versions and font
+selection. A sign-in wall, injected scripts, redirects to another host or
+modified files will fail verification. Keep private previews protected.
+Where a host requires access control, run the equivalent checks through an
+authorized session. Do not paste credentials into this command.
+
+For a live rehearsal batch, `node drill/acceptance.mjs --testnet` requests
+12 disposable Friendbot accounts at least one minute apart. Every case
+compares a payment and a signer-setting attempt with two predefined answers.
+A mismatch or rate limit halts the batch. An inconclusive case sets a failing
+exit status. To resume after interruption, append the first unfinished case
+number, for example `--testnet 6`. Retain the earlier results separately.
+The output includes only public hashes, ledgers and authorization outcomes.
+
 ## Acceptance checks
 
 1. Load `/`, `/dashboard/`, `/review/`, `/drill/`, `/docs/` and `/support/` directly over HTTPS.
@@ -57,6 +91,28 @@ repository root, `out/`, `target/`, source checkout or the local Node service.
 5. Block Horizon in browser developer tools and confirm the UI reports an
    error. Check narrow screens, keyboard focus and reduced motion. Confirm
    that /api/run, /.git/config and /.env do not serve private content.
+
+## Wallet and operator sign-off
+
+1. Use a fresh browser profile, a disposable funded testnet account and the
+   installed Varial or Freighter extension on the final HTTPS origin. Record
+   the commit, URL, browser and extension versions. Never record the seed.
+2. In Wallet console choose Testnet. Check the displayed address and origin,
+   then decline the message. Expect no verification and no account lookup.
+   Repeat with a network mismatch. Restore Testnet and approve only the
+   read-only message. Check the account weight against Horizon.
+3. Clear the review. Reload and confirm there is no proof badge or saved
+   baseline. Revoke the site permission in the extension. Stop the release
+   if a transaction request appears during verification.
+4. Give five consenting operators the practice link and three minutes each.
+   Ask what losing one key does to payments and key replacement, what changes
+   when two keys share a laptop, and whether their account changed. Avoid
+   hints. Record only elapsed time and answers, with no identifying details.
+   The [launch plan](product-plan.md) targets at least four correct explanations
+   and zero mistaken beliefs that real funds moved.
+5. Record findings from an independent reviewer against the same commit in
+   the [review checklist](security-review.md). Track remediation and retest
+   before handling real assets or making recovery assurances.
 
 ## Operations and limitations
 

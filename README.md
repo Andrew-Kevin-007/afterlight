@@ -111,6 +111,13 @@ The same operator ran both committee members. The contract verified their
 signatures. The native verifier checked the proof.
 See [verification and trust](docs/verification.md) and the [security review notes](docs/security-review.md).
 
+## Check a release
+
+Run `node drill/acceptance.mjs` for the 12 local policy cases. After building
+the site, run `node drill/release-check.mjs` to check routes, assets, response
+headers and video playback ranges. See [deployment checks](docs/deployment.md)
+for the live testnet batch and the HTTPS and wallet sign-off steps.
+
 ## Verify the evidence
 
 ```sh

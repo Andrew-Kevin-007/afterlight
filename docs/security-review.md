@@ -43,6 +43,27 @@ receipts are separate. The exercise checks that their successors agree.
 The contract alone cannot settle conflicting successors or check a classic
 account's historical signer configuration.
 
+## Browser release review
+
+The builder checked these boundaries on 19 December 2026. The browser test
+uses an isolated extension simulation. Real-extension and independent review
+remain open.
+
+- A wallet message proves control of the address key at one point in time.
+  The public ledger determines whether the key has weight. A disabled master
+  key now produces an explicit warning, and an unsuccessful refresh marks
+  permissions unconfirmed while preserving the earlier review.
+- The signing SDK loads on demand. The build checks the exact published
+  SHA-384 digest against the browser integrity pin. Confirm changes to both
+  the lockfile and the pin in any SDK update.
+- Before publishing, verify the [release checklist](deployment.md) and
+  reproduce the signature cancellation, network change, wrong signer,
+  replay, outage and disabled-key tests in `scripts/browser-test.mjs`.
+  Check the static host serves the tested files without third-party scripts.
+- For independent review, record reviewer, date, commit, environment, scope,
+  findings, disposition and retest result. Omit private account material.
+  A passing automated test cannot establish independent approval.
+
 ## Independent review scope
 
 Before any production use, have an independent reviewer inspect the
