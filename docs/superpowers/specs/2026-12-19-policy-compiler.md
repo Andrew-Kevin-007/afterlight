@@ -10,7 +10,7 @@ Afterlight today answers one scenario at a time. The compiler answers every scen
 ## Two monotone questions
 - Lockout: which device sets, if lost, leave the team unable to pay (medium) or replace a key (high)?
 - Attack: which device sets, if exposed, let an attacker pay or replace a key?
-Lockout grows with the lost set. Attack grows with the exposed set. Compute minimal sets over 2^devices subsets with superset pruning. No joint lost/exposed/available enumeration. Above 16 devices return `{tooLarge:true}`; never hang the tab.
+Lockout grows with the lost set. Attack grows with the exposed set. Compute minimal sets over 2^devices subsets with superset pruning. No joint lost/exposed/available enumeration. Above 12 devices return `{tooLarge:true}`, and suggest fixes for at most 8. The UI runs both in a Web Worker so the page never freezes.
 
 ## Outputs
 - Minimal lockout sets and minimal attack sets, per action.
@@ -26,7 +26,9 @@ Candidates, ranked by number of changes then total change size: raise or lower a
 1. it is a legal Stellar configuration (weights 1 to 255, thresholds 0 to 255, at most 20 extra signers);
 2. the currently available keys can sign it at the high threshold;
 3. it introduces no new single-device lockout and no new attack set smaller than before;
-4. the same engine reports it removes the targeted weakness.
+4. the same engine reports it removes the targeted weakness;
+5. every action reachable before stays reachable, and the keys the team holds now can still pay if they could before;
+6. the payment threshold never rises above the key-change threshold, because whoever meets the high threshold can add a signer and then pay.
 Property tests assert 1 to 3 on seeded random layouts against a brute-force reference.
 
 ## Not in this phase
