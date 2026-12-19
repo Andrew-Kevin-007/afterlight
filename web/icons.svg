@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="panel" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M9 4v16"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="key" viewBox="0 0 24 24"><circle cx="16" cy="8" r="1"/><path d="M10 11.4A6.3 6.3 0 1 1 14 15l-2 2H9v3H3v-4Z"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2c-3 2-6 3-9 3v6c0 5 4.5 9 9 11 4.5-2 9-6 9-11V5c-3 0-6-1-9-3Z"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="freeze" viewBox="0 0 24 24"><path d="M12 2v20M3.34 7l17.32 10M3.34 17l17.32-10M9 4l3 3 3-3M9 20l3-3 3 3M4 11l3.67-1.5L7 5.5M20 11l-3.67-1.5.67-4M4 13l3.67 1.5L7 18.5M20 13l-3.67 1.5.67 4"/></symbol>
+  <symbol id="file" viewBox="0 0 24 24"><path d="M5 4a2 2 0 0 1 2-2h7l5 5v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2ZM14 2v6h5M9 12h6M9 16h5"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2.5-10-2v15c4-.5 7 0 10 2 3-2 6-2.5 10-2V4c-4-.5-7 0-10 2Zm0 0v15"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1-1.5 2.4M12 17v.2"/></symbol>
+  <symbol id="laptop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="13" rx="1.5"/><path d="M4 17h16l2 3H2Z"/></symbol>
+  <symbol id="history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5.5V11h5.5M12 7v5l3 2"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 16v3q0 2 2 2h14q2 0 2-2v-3"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="table" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M9 4v16M3 9.5h18M3 15h18"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="m7 5 11 7-11 7Z" fill="currentColor"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 6v12M16 6v12" stroke-width="4.5" stroke-linecap="butt"/></symbol>
+  <symbol id="layers" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+  <symbol id="team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.8"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6ZM16 4a4 4 0 0 1 0 8m2 2q4 1 4 6h-3"/></symbol>
+  <symbol id="printer" viewBox="0 0 24 24"><path d="M6 8V3h12v5m0 10h3v-8q0-2-2-2H5q-2 0-2 2v8h3m0-4h12v7H6Zm11-3h1"/></symbol>
+</svg>

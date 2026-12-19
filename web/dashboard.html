@@ -1,0 +1,100 @@
+Freeze console
+<div class="page-heading">
+  <div>
+    <h1>Freeze console</h1>
+    <p>Compare what happens when a compromised key or a freeze reaches Stellar first.</p>
+  </div>
+  <button id="start" class="primary" disabled>@@icon:plus@@ <span>New testnet drill</span></button>
+</div>
+<section id="runs" aria-label="Selected testnet run">
+  <div class="runbar line">
+    <div class="tools">
+      <label for="history">@@icon:history@@ Run</label>
+      <select id="history"><option value="example">Recorded example</option></select>
+      <time id="when"></time>
+    </div>
+    <div class="tools">
+      <button id="verify" hidden>@@icon:shield@@ <span>Check receipts</span></button>
+      <a id="export" download hidden>@@icon:download@@ Export JSON</a>
+    </div>
+  </div>
+  <p id="verdict" role="status"></p>
+  <p id="alert" role="alert"></p>
+  <div id="summary" class="sr-only" aria-live="polite"></div>
+  <div class="line" id="playbar" hidden>
+    <strong>Incident timeline</strong>
+    <button id="playRun" class="secondary" aria-controls="steps">Play timeline</button>
+  </div>
+  <div id="storyline" hidden>
+    <div id="steps" role="group" aria-label="Incident timeline"></div>
+  </div>
+  <div class="incident">
+    <section class="finding" aria-label="Selected event">
+      <div id="state">Loading report</div>
+      <h2 id="balance">Reading evidence</h2>
+      <p id="caption">Preparing the testnet timeline…</p>
+      <div class="tools">
+        <span id="ledger"></span>
+        <button id="inspectStep" hidden>Inspect event</button>
+      </div>
+      <progress hidden id="progress" aria-label="Drill progress"></progress>
+    </section>
+    <section class="holdings" aria-labelledby="accountTitle">
+      <div class="amounts"><h3 id="accountTitle">Final balances</h3><span>Before</span><span>After</span></div>
+      <div id="accounts"></div>
+      <p id="assetNote">LFUND is an issuer-approved test token. Status follows the selected step. Balances compare the start and end.</p>
+    </section>
+  </div>
+  <div class="tabs" role="group" aria-label="Drill details">
+    <button aria-pressed="true" data-panel="events" aria-controls="events">@@icon:table@@ Transactions</button>
+    <button aria-pressed="false" data-panel="proof" aria-controls="proof">@@icon:shield@@ Recovery</button>
+    <button aria-pressed="false" data-panel="help" aria-controls="help">@@icon:book@@ Run guide</button>
+  </div>
+  <section id="events" aria-label="Transactions and attempts">
+    <div class="line filters">
+      <span id="count" role="status"></span>
+      <div class="tools">
+        <label class="search">@@icon:search@@ <input id="search" type="search" placeholder="Search events" aria-label="Find an event, hash or ledger"></label>
+        <select id="filter" aria-label="Outcome">
+          <option value="">All outcomes</option><option value="success">Confirmed</option>
+          <option value="rejected at submission">Rejected</option><option value="refused in simulation">Simulated</option>
+        </select>
+      </div>
+    </div>
+    <table class="bui-table">
+      <thead><tr><th scope="col">Event</th><th scope="col">Outcome</th><th scope="col">Ledger</th><th scope="col">Receipt</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p id="empty"></p>
+  </section>
+  <section id="proof" hidden></section>
+  <section id="help" hidden>
+    <h2>Read the drill</h2>
+    <ol>
+      <li><b>Follow the timeline.</b> In Preparation, two accounts install a freeze. In Transfers, one loses its freeze signer before the trigger can arrive.</li>
+      <li><b>Inspect the old key.</b> Choose Payment attempt and inspect the event to see why the old key could no longer spend. Only confirmed transactions have a ledger number.</li>
+      <li><b>Check your own run.</b> Start a new testnet drill. Keep the tab open and export your report before leaving. A browser drill ends at the payment attempt.</li>
+    </ol>
+    <p>For a key you actually use, <a class="textlink" href="/dashboard">check a public address</a> to see the signing rules. This drill uses separate test accounts.</p>
+    <a class="textlink" href="/docs#model">Read the protocol</a>
+  </section>
+  <p class="disclosure">This exercise simulates an attacker with disposable keys on Stellar testnet. Receipt links open Stellar Expert. <a class="textlink" href="/docs#proofs">How to verify the report</a></p>
+</section>
+<dialog id="newDrill" aria-labelledby="new-title">
+  <h2 id="new-title">Run a testnet drill</h2>
+  <p>Afterlight will request free test XLM, create disposable accounts and publish transactions on Stellar testnet. No wallet or secret key is required.</p>
+  <label id="nativeChoice" hidden><input type="checkbox" id="native"> Include the local registry and seed proof (about 6 GiB of memory)</label>
+  <p>Keep this tab open. Browser runs check the freeze and skip recovery enrollment. Export your results before leaving the page.</p>
+  <div class="actions"><button id="cancel" class="secondary" autofocus>Cancel</button><button id="go" class="primary">Start drill</button></div>
+</dialog>
+<dialog id="detail" aria-labelledby="detail-title">
+  <div class="line"><strong>Event details</strong><button class="icon-btn" id="closeDetail" aria-label="Close event details" autofocus>@@icon:close@@</button></div>
+  <h2 id="detail-title"></h2>
+  <p id="detail-summary"></p>
+  <dl id="fields"></dl>
+  <div class="actions">
+    <span id="copied" aria-live="polite"></span>
+    <button class="secondary" id="copyHash">Copy hash</button>
+    <a id="explorer" class="primary" target="_blank" rel="noopener noreferrer">View transaction</a>
+  </div>
+</dialog>

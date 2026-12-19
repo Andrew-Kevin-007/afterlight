@@ -1,0 +1,289 @@
+// Run node drill/build-site.mjs first. All Horizon reads here are fixtures.
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+import {setTimeout as delay} from 'node:timers/promises';
+import {sample} from '../web/policy.mjs';
+import {withPreview} from './browser.mjs';
+
+const example=sample();
+const fixture={account_id:example.address,thresholds:example.limits,signers:example.keys,last_modified_ledger:100};
+function intercept(account){
+  const real=window.fetch;
+  window.readCount=0;
+  window.accountFixture=account;
+  window.fetch=(input,options={})=>{
+    const url=new URL(input,location.href);
+    if(url.origin===location.origin)return real(input,options);
+    window.readCount++;
+    if(url.href!=='https://horizon.stellar.org/accounts/'+account.account_id||
+        options.credentials!=='omit'||options.redirect!=='error'||options.method)throw Error('Unexpected network request.');
+    if(window.outage)return Promise.resolve(new Response(null,{status:503}));
+    return Promise.resolve(Response.json(account));
+  };
+}
+
+// Mimic only the extension message protocol in an isolated profile. The
+// ephemeral signing key stays in Node, and all lookups use the local fixture.
+function walletBridge(address){
+  accountFixture.signers.find(s=>s.key===accountFixture.account_id).key=address;
+  accountFixture.account_id=address;
+  window.proofRequests=[];
+  window.mode='valid';
+  window.accountKey=address;
+  window.replyToWallet=(messageId,body)=>window.postMessage({
+    source:'FREIGHTER_EXTERNAL_MSG_RESPONSE',messagedId:messageId,...body,
+  },location.origin);
+  addEventListener('message',({data})=>{
+    if(data?.source!=='FREIGHTER_EXTERNAL_MSG_REQUEST')return;
+    const respond=body=>replyToWallet(data.messageId,body);
+    if(data.type==='REQUEST_CONNECTION_STATUS')respond({isConnected:true});
+    else if(data.type==='REQUEST_ACCESS')respond({publicKey:address});
+    else if(data.type==='REQUEST_PUBLIC_KEY')respond({publicKey:mode==='switch'?'':address});
+    else if(data.type==='REQUEST_NETWORK_DETAILS')respond({networkDetails:{
+      networkPassphrase:mode==='wrong'?'other':'Public Global Stellar Network ; September 2015',
+    }});
+    else if(data.type==='SUBMIT_BLOB')proofRequests.push(data);
+    else throw Error('Unexpected wallet action');
+  });
+}
+
+async function exercise(client,origin){
+  const {send,js,errors}=client;
+  async function waitFor(expression){
+    for(let i=0;i<150;i++){
+      if(await js(expression))return;
+      await delay(50);
+    }
+    throw Error('Timed out waiting for '+expression);
+  }
+  const click=id=>js('document.getElementById('+JSON.stringify(id)+').click()');
+  const text=id=>js('document.getElementById('+JSON.stringify(id)+').textContent');
+  async function open(path){
+    await send('Page.navigate',{url:origin+path});
+    await waitFor('location.href==='+JSON.stringify(origin+path)+'&&document.readyState==="complete"&&!!document.querySelector("footer")');
+    await js('document.fonts.ready.then(()=>true)');
+  }
+  await client.attach();
+  await send('Page.addScriptToEvaluateOnNewDocument',{source:'('+intercept.toString()+')('+JSON.stringify(fixture)+')'});
+  for(const path of ['/','/review/','/dashboard','/drill','/docs/','/support']){
+    await open(path);
+    assert.ok(await js('document.fonts.load("16px Inter").then(faces=>faces.length>0)'),path+' missing fallback webfont');
+    for(const width of [320,390,768,1024,1440]){
+      await send('Emulation.setDeviceMetricsOverride',{width,height:850,mobile:false,deviceScaleFactor:1});
+      await js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))');
+      assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),path+' overflows at '+width);
+      if(path==='/'){
+        const lines=await js('(()=>{const h=document.querySelector("h1");return Math.round(h.clientHeight/parseFloat(getComputedStyle(h).lineHeight))})()');
+        assert.ok(lines<=(width<650?3:2),'Extra headline line at '+width);
+      }
+    }
+    assert.equal(await js('readCount'),0,'Unexpected outbound request from '+path);
+    assert.equal(await js('typeof StellarSdk'),'undefined','Signing SDK loaded before consent');
+    if(path==='/'){
+      assert.equal(await js('document.querySelectorAll("video").length'),2);
+      assert.equal(await js('document.querySelectorAll("video[src]").length'),0,'Reduced motion should leave both posters still');
+      assert.equal(await js('document.querySelectorAll("iframe,#runs,#signers").length'),0);
+      await click('dismiss');
+      assert.equal(await js('document.getElementById("notice").hidden'),true);
+      await js('document.querySelector("[data-tour=access] button").click()');
+      await waitFor('document.getElementById("signerMovie").currentTime>0');
+      await js('document.querySelector("[data-tour=access] button").click()');
+      assert.ok(await js('document.getElementById("signerMovie").paused'));
+      assert.equal(await js('document.getElementById("freezeMovie").hasAttribute("src")'),false);
+      await js('document.querySelector("[data-tour=freeze]").scrollIntoView()');
+      await js('document.querySelector("[data-tour=freeze] button").click()');
+      await waitFor('document.getElementById("freezeMovie").currentTime>0');
+    }
+    if(path==='/support'){
+      await js('const search=document.getElementById("topics");search.value="zzzz";search.dispatchEvent(new Event("input"))');
+      assert.ok(await js('!document.getElementById("noMatch").hidden'));
+      await js('location.hash="privacy"');
+      await waitFor('document.getElementById("privacy").open&&!document.getElementById("privacy").hidden');
+    }
+    if(path==='/dashboard'||path==='/review/'){
+      await click('hideNav');
+      assert.ok(await js('document.getElementById("navigation").hidden'));
+      await click('menu');
+      assert.ok(await js('!document.getElementById("navigation").hidden'));
+    }
+  }
+  await open('/dashboard');
+  const {Keypair}=createRequire(new URL('../drill/package.json',import.meta.url))('@stellar/stellar-sdk');
+  const key=Keypair.random();
+  await js('('+walletBridge.toString()+')('+JSON.stringify(key.publicKey())+')');
+  let previous;
+  const seen=new Set();
+  for(const variant of ['wrong','cancel','switch','invalid','expired','replay','valid']){
+    await js('window.mode='+JSON.stringify(variant));
+    await click('connect');
+    if(variant==='wrong'){
+      await waitFor('!document.getElementById("walletDialog").open');
+      assert.match(await text('message'),/same network/);
+      continue;
+    }
+    await waitFor('!document.getElementById("verifyKey").hidden');
+    await click('verifyKey');
+    await waitFor('proofRequests.length===1');
+    const request=await js('proofRequests.shift()');
+    assert.equal(request.accountToSign,key.publicKey());
+    assert.ok(request.blob.includes(origin)&&request.blob.includes(key.publicKey()));
+    const nonce=request.blob.match(/Nonce ([a-f0-9]{64})$/)[1];
+    assert.ok(!seen.has(nonce));
+    seen.add(nonce);
+    if(variant==='cancel')await click('abortWallet');
+    if(variant==='expired')await js('window.realTime=Date.now;Date.now=()=>realTime()+91000');
+    const signature=variant==='replay'?previous:Buffer.from((variant==='invalid'?Keypair.random():key).signMessage(request.blob)).toString('base64');
+    previous=signature;
+    await js('replyToWallet('+request.messageId+','+JSON.stringify({signedBlob:signature,signerAddress:key.publicKey()})+')');
+    await waitFor('!document.getElementById("walletDialog").open');
+    if(variant==='expired')await js('Date.now=realTime');
+    if(variant!=='valid'){
+      assert.equal(await js('readCount'),0);
+      assert.equal(await js('document.getElementById("verified").hidden'),true);
+      if(variant==='invalid'||variant==='replay')assert.match(await text('message'),/Invalid wallet signature/);
+      if(variant==='expired')assert.match(await text('message'),/expired/);
+    }
+  }
+  await waitFor('!document.getElementById("work").hidden');
+  assert.equal(await js('readCount'),1);
+  assert.match(await text('verified'),/Address key verified.*Master key weight 1/);
+  assert.equal(await js('document.querySelectorAll("#riskRows tr").length'),3);
+  await js('document.querySelector("#riskRows button").click()');
+  assert.match(await text('headline'),/replace a key/);
+  await js('document.querySelectorAll("#riskRows button")[1].click()');
+  await click('test');
+  assert.match(await text('numbers'),/Exposed keys · 1/);
+  await click('cancel');
+  assert.equal(await js('localStorage.length+sessionStorage.length'),0);
+  await js('window.outage=true');
+  await click('refresh');
+  await waitFor('document.getElementById("message").textContent.includes("previous result")');
+  assert.match(await text('verified'),/permissions are unconfirmed/);
+  await js('window.outage=false;accountFixture.last_modified_ledger++;accountFixture.signers.find(s=>s.key===accountFixture.account_id).weight=0');
+  await click('refresh');
+  await waitFor('document.getElementById("verified").textContent.includes("disabled the master key")');
+  assert.equal(await js('document.querySelectorAll("#riskRows tr").length'),2);
+  await click('clear');
+  assert.equal(await text('verified'),'');
+  assert.equal(await js('document.getElementById("address").value'),'');
+  await open('/review#laptop');
+  assert.match(await text('deviceSummary'),/2 devices/);
+  assert.match(await text('headline'),/Neither/);
+  await open('/review');
+  assert.match(await text('headline'),/replace a key/);
+  assert.deepEqual(await js('Array.from(document.querySelectorAll("meter"),m=>[m.value,m.max])'),[[2,2],[0,2],[2,3],[0,3]]);
+  await click('try');
+  assert.match(await text('mode'),/Trial/);
+  assert.match(await text('headline'),/Both actions/);
+  await click('pair');
+  assert.match(await text('deviceSummary'),/2 devices/);
+  assert.match(await text('window'),/No single/);
+  assert.match(await text('headline'),/Exposed/);
+  await click('state-1-lost');
+  assert.equal(await js('document.getElementById("state-0-lost").checked'),true);
+  await click('state-0-exposed');
+  await js('const side=document.getElementById("side");side.value="exposed";side.dispatchEvent(new Event("change"))');
+  await click('test');
+  assert.match(await text('numbers'),/Exposed keys · 1, 1/);
+  await click('cancel');
+  await click('build');
+  await js('const count=document.getElementById("keyCount");count.value=8;count.dispatchEvent(new Event("change"));document.querySelector("#weights input").value=5;document.querySelector("#policyForm .primary").click()');
+  assert.match(await text('deviceSummary'),/8 keys/);
+  await click('own');
+  await js('const input=document.getElementById("address");input.value="secret marker";input.dispatchEvent(new Event("input"))');
+  assert.equal(await js('input.value'),'');
+  await click('read');
+  assert.equal(await js('readCount'),0);
+  await js('input.value=accountFixture.account_id');
+  await click('read');
+  await waitFor('!document.getElementById("work").hidden');
+  assert.equal(await js('readCount'),1);
+  assert.equal(await js('localStorage.length'),0);
+  await click('state-1-exposed');
+  await click('save');
+  await click('keep');
+  assert.doesNotMatch(await js('JSON.stringify(localStorage)'),/exposed|available|lost|Device/);
+  await click('clear');
+  await click('loadSaved');
+  assert.equal(await js('readCount'),1);
+  await js('accountFixture.last_modified_ledger++;accountFixture.signers[2].weight=2');
+  await click('read');
+  await waitFor('!document.getElementById("work").hidden');
+  assert.match(await text('difference'),/weight changed from 1 to 2/);
+  await click('forget');
+  await click('clear');
+  assert.equal(await js('localStorage.length'),0);
+  await open('/drill#start-drill');
+  await waitFor('document.querySelector("#newDrill").open');
+  await click('cancel');
+  assert.equal(await js('document.querySelectorAll("#steps button").length'),7);
+  await click('playRun');
+  assert.match(await text('balance'),/3,000/);
+  await click('playRun');
+  await js('document.querySelectorAll("#steps button")[4].click()');
+  assert.match(await text('accounts'),/Old key refused/);
+  assert.match(await text('ledger'),/tx_bad_auth/);
+  assert.equal(await js('document.querySelectorAll("#ledger a").length'),0);
+  await click('inspectStep');
+  assert.match(await text('fields'),/Attempted hash/);
+  assert.equal(await js('document.getElementById("explorer").hasAttribute("href")'),false);
+  await click('closeDetail');
+  await js('document.querySelectorAll("#steps button")[3].click()');
+  assert.match(await text('balance'),/1,000/);
+  assert.equal(await js('document.querySelectorAll("#ledger a").length'),1);
+  await click('inspectStep');
+  assert.match(await text('fields'),/Transaction hash/);
+  assert.match(await js('document.getElementById("explorer").href'),/^https:\/\/stellar\.expert\/explorer\/testnet\/tx\/[a-f0-9]{64}$/);
+  await click('closeDetail');
+  await js('const filter=document.getElementById("filter");filter.value="refused in simulation";filter.dispatchEvent(new Event("change"))');
+  assert.equal(await js('document.querySelectorAll("tbody tr").length'),4);
+  await js('document.querySelector("tbody button").click()');
+  assert.equal(await js('document.getElementById("copyHash").hidden'),true);
+  assert.equal(await js('document.getElementById("explorer").hasAttribute("href")'),false);
+  await click('closeDetail');
+  await js('document.querySelector("[data-panel=proof]").click()');
+  assert.equal(await js('document.getElementById("proof").hidden'),false);
+  await js('location.hash="rejected"');
+  await waitFor('document.getElementById("detail").open');
+  await js('location.hash="proof"');
+  await waitFor('!document.getElementById("detail").open&&!document.getElementById("proof").hidden');
+  assert.equal(await js('readCount'),0);
+  // Check a fresh landing without clicks, including responsive source changes.
+  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+  await open('/');
+  const hero='document.getElementById("signerMovie")';
+  await waitFor(hero+'.currentTime>0.25');
+  assert.ok(await js(hero+'.autoplay&&'+hero+'.muted&&'+hero+'.playsInline&&'+hero+'.loop'));
+  assert.equal(await js('document.querySelector("#freezeMovie").hasAttribute("src")'),false);
+  await js('document.querySelector("[data-tour=freeze]").scrollIntoView({block:"center"})');
+  await waitFor('document.getElementById("freezeMovie").currentTime>0.15&&'+hero+'.paused');
+  await js('scrollTo(0,0)');
+  await waitFor('!'+hero+'.paused');
+  await send('Emulation.setDeviceMetricsOverride',{width:390,height:850,mobile:false,deviceScaleFactor:1});
+  await waitFor(hero+'.currentSrc.endsWith("/access-phone.webm")&&'+hero+'.currentTime>0.15');
+  await js('document.querySelector("[data-tour=access] button").click()');
+  await js('scrollTo(0,document.body.scrollHeight)');
+  await delay(150);
+  await js('scrollTo(0,0)');
+  await delay(150);
+  assert.ok(await js(hero+'.paused'),'A manual pause must survive scrolling');
+  // Refuse autoplay until the visitor chooses Play, as a strict browser would.
+  await send('Page.addScriptToEvaluateOnNewDocument',{source:`
+    const nativePlay=HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play=function(){
+      if(window.allowPlay)return nativePlay.call(this);
+      this.autoplay=false;
+      return Promise.reject(new DOMException('Autoplay disabled','NotAllowedError'));
+    };
+  `});
+  await open('/');
+  await waitFor('!!document.querySelector("[data-tour=access] button[data-blocked]")');
+  assert.ok(await js(hero+'.paused'));
+  await js('window.allowPlay=true;document.querySelector("[data-tour=access] button").click()');
+  await waitFor(hero+'.currentTime>0.1');
+  assert.ok(await js('!document.querySelector("[data-tour=access] button[data-blocked]")'));
+  assert.deepEqual(errors,[],'Uncaught browser or network errors');
+  console.log('Passed six responsive pages, wallet signature verification, muted autoplay, manual playback, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
+}
+
+await withPreview(exercise);

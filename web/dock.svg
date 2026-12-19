@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="344" height="70" viewBox="0 0 344 70">
+  <defs>
+    <linearGradient id="sky" x2="0.3" y2="1"><stop stop-color="#76e2ff"/><stop offset="1" stop-color="#0b77ff"/></linearGradient>
+    <linearGradient id="light" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#eeeff1"/></linearGradient>
+    <linearGradient id="glass" x2="0" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#ffffff" stop-opacity=".35"/></linearGradient>
+    <linearGradient id="ink" x2="0" y2="1"><stop stop-color="#53565e"/><stop offset="1" stop-color="#17181f"/></linearGradient>
+    <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffdc4d"/><stop offset="1" stop-color="#ffa70b"/></linearGradient>
+    <path id="tile" d="M29 0C6 0 0 5 0 29s6 29 29 29 29-5 29-29S52 0 29 0"/>
+    <clipPath id="mask"><use href="#tile"/></clipPath>
+  </defs>
+  <g transform="translate(0 1)">
+    <use href="#tile" fill="url(#sky)"/>
+    <g clip-path="url(#mask)">
+      <path fill="url(#glass)" d="M39-3Q26 13 23 32L33 32Q30 47 37 60H62V-3Z"/>
+      <path d="M15 17v5m28-5v5M12 37Q29 49 46 36" fill="none" stroke="#102242" stroke-width="2.3" stroke-linecap="round"/>
+    </g>
+  </g>
+  <g transform="translate(71.5 1)">
+    <use href="#tile" fill="url(#light)"/>
+    <circle cx="29" cy="29" r="24" fill="url(#sky)"/>
+    <circle cx="29" cy="29" r="21.5" fill="none" stroke="#fff" stroke-width="3.5" stroke-dasharray=".72 2.35"/>
+    <path fill="white" d="M11 48 25 26 32 32Z"/>
+    <path fill="#fa3e3a" d="M47 10 25 26 32 32Z"/>
+    <path fill="#2c1627" opacity=".2" d="M11 48 32 32 47 10Z"/>
+  </g>
+  <g transform="translate(143 1)">
+    <use href="#tile" fill="url(#light)"/>
+    <path fill="#111" fill-rule="evenodd" transform="translate(9 8)" d="M15 3h10l14 34H28l-1.8-5H13.8L12 37H1zm5 7c-1.4 7.7-3.3 9.6-10 11 6.7 1.4 8.6 3.3 10 10 1.4-6.7 3.3-8.6 10-10-6.7-1.4-8.6-3.3-10-11Z"/>
+    <circle cx="29" cy="66" r="2.3" fill="#213127"/>
+  </g>
+  <g transform="translate(214.5 1)">
+    <use href="#tile" fill="url(#light)"/>
+    <g clip-path="url(#mask)">
+      <path fill="url(#sun)" d="M0 0h58v17H0z"/>
+      <path stroke="#d9d9d6" d="M0 27h58M0 37h58M0 47h58"/>
+      <path stroke="#fff" stroke-dasharray="3 2" d="M0 14h58"/>
+    </g>
+  </g>
+  <g transform="translate(286 1)">
+    <use href="#tile" fill="url(#ink)"/>
+    <path fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" d="m13 18 10 10-10 10m14 0h16"/>
+  </g>
+</svg>

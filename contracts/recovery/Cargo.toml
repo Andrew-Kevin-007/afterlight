@@ -1,0 +1,22 @@
+[package]
+name = "afterlight-recovery"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+soroban-sdk = { version = "=30.0.0", features = ["hazmat-address"] }
+lb-crypto = { path = "../../crates/lb-crypto" }
+
+[workspace]
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+strip = "symbols"
+panic = "abort"
+codegen-units = 1
+lto = true

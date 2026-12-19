@@ -1,0 +1,124 @@
+Signer review
+<span id="check" aria-hidden="true"></span><span id="laptop" aria-hidden="true"></span>
+<div class="page-heading">
+  <div>
+    <h1>Signer review</h1>
+    <p>See which keys can send a payment or change who controls a Stellar account.</p>
+  </div>
+  <div class="switcher" role="group" aria-label="Account source">
+    <button id="demo">Practice</button><button id="own">Check an account</button>
+  </div>
+</div>
+<section id="lookup" aria-label="Read a public account" hidden>
+<div class="network"><label>Network<select id="network"><option value="public">Public network</option><option value="test">Testnet</option></select></label><span>Read-only access</span></div>
+<div class="wallet-start" id="walletStart"><div><h2>Use your own wallet</h2><p>Verify your address with a message in Varial (Freighter). No transaction or spending permission.</p></div><button id="connect" class="primary">Connect wallet</button></div>
+<div id="verified" role="status" hidden></div>
+<form novalidate>
+<label>Public Stellar address<input id="address" maxlength="56" inputmode="text" translate="no" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="G… (56 characters)" required></label>
+<button class="primary" id="read">Read account</button>
+</form>
+<p>Only public G addresses. Never enter a secret key or recovery phrase. Reading an account sends its address directly to Stellar Horizon. Address lookup requires no signature.</p>
+<div class="tools"><button id="loadSaved" hidden>Load saved address</button><button id="forget" hidden>Forget baseline</button><button id="clear">Clear review</button></div>
+<p id="message" role="status"></p>
+</section>
+<section id="intro" hidden>
+  <h2>What can you test?</h2>
+  <div class="jobs">
+    <button id="introDemo"><b>A signer leaves</b><span>Can your team pay and replace the key?</span></button>
+    <a href="/review#laptop"><b>A laptop goes missing</b><span>What if two keys were on one device?</span></a>
+    <a href="/drill#example"><b>A key is stolen</b><span>See a preauthorized freeze on testnet.</span></a>
+  </div>
+</section>
+<dialog id="walletDialog" aria-labelledby="walletTitle">
+  <h2 id="walletTitle">Check your wallet</h2>
+  <p id="walletStatus" role="status"></p>
+  <code id="walletAddress"></code>
+  <p id="walletScope">Only approve an Afterlight wallet check message. Reject requests for transactions, secrets or recovery phrases.</p>
+  <div class="actions"><button id="abortWallet" class="secondary" autofocus>Cancel</button><button class="primary" id="verifyKey" hidden>Verify key</button></div>
+</dialog>
+<div id="work" hidden>
+<p class="printOnly">Afterlight · Signer review. This document contains a local scenario. Sharing it can reveal signer relationships and possible access gaps.</p>
+<div class="review-id">
+  <div><h2 id="source"></h2><p id="timestamp"></p></div>
+  <div class="tools">
+    <button id="build">Build a policy</button>
+    <button id="weighted">Try unequal weights</button>
+    <button id="refresh">Refresh</button>
+    <button id="save">Save baseline</button>
+    <button id="print">@@icon:printer@@ Print or save PDF</button>
+  </div>
+</div>
+<div id="difference" hidden></div>
+<section id="risk" hidden>
+  <h2>If a device goes missing</h2>
+  <p>Each row tests one device against the original rules. Select a result to inspect the weights. Group keys below if they share a device.</p>
+  <table>
+    <thead><tr><th scope="col">Device</th><th scope="col">Team after loss</th><th scope="col">Thief with device</th></tr></thead>
+    <tbody id="riskRows"></tbody>
+  </table>
+  <p>Results cover payment and signer changes using active Ed25519 keys only. Other signers and transaction conditions may change the outcome.</p>
+</section>
+<div class="review-grid">
+<section class="keys">
+<button id="quick" aria-label="Jump to the operation comparison"></button>
+<div class="line"><h3>Signing keys</h3><button class="quiet" id="reset">Reset</button></div>
+<p id="instruction"></p>
+<div id="signers"></div>
+<div class="hint">Lost removes the key from both sides. Exposed gives its weight to the other side.</div>
+<div id="deviceIntro">
+  <div><b>@@icon:laptop@@ <span id="deviceSummary"></span></b><p id="deviceNote"></p></div>
+  <button class="secondary" id="pair">Share a laptop</button>
+</div>
+<details id="devices"><summary>Group keys by device</summary>
+<p>Assign the same letter to keys that would be lost or exposed together. Editing a group resets the incident. This map stays in the tab.</p>
+<div id="locations"></div>
+</details>
+</section>
+<section class="outcome" tabindex="-1">
+<div class="decision" aria-live="polite"><span id="mode"></span><h2 id="headline"></h2><p id="reason"></p></div>
+<div class="matrix" id="matrix" role="table" aria-label="Signing weight required and available"></div>
+<p id="low"></p>
+<button id="jumpTest" class="secondary" hidden>Check these weights on testnet</button>
+</section>
+</div>
+<div class="review-grid second">
+<section class="trial">
+<h3>Compare thresholds</h3>
+<p>Find a threshold that blocks each stolen device on its own and still works after any single device is lost.</p>
+<div id="window"></div>
+<button id="try" class="secondary"></button>
+<p id="caveat">Only active Ed25519 signers count. Test each risk separately. These calculations leave your real account unchanged.</p>
+</section>
+<section id="testPanel" class="confirm">
+<h3>Verify on Stellar testnet</h3>
+<p>Recreate the numbers with disposable keys on Stellar testnet. Try a payment and a signer change. Only the selected group will sign for the temporary account.</p>
+<label id="cohort" hidden>Signing group<select id="side"><option value="team">Available keys</option><option value="exposed">Exposed keys</option></select></label>
+<button class="primary" id="test">Review testnet run</button>
+<p id="testLimit"></p>
+<p id="progress" role="status"></p>
+<div id="proofResult"></div>
+</section>
+</div>
+<details id="scope"><summary>Calculation and limitations</summary><p>Stellar checks the weight of each signature against the operation threshold. A zero threshold still needs positive signing weight. The review counts at most 20 signatures. By default each key is treated as a separate device. Group keys that share one failure. The comparison checks one failure at a time and assumes each key belongs to just one device. Actual backups can overlap.</p>
+<p>Authorization alone does not ensure success. Fees, source account authorization, asset restrictions, special signers, protocol settings and timing matter. Testnet uses a separate transaction source, so it isolates the operation check. Compare the result with your custody policy before considering a real change.</p>
+<a class="textlink" href="/docs#review">Read the model</a></details>
+</div>
+<dialog id="confirm" aria-labelledby="testTitle"><h2 id="testTitle">Test these numbers?</h2><p id="numbers"></p>
+<p>Afterlight will request free test XLM, create fresh keys and submit public testnet transactions. Your account address and original signer keys are excluded. The weights and thresholds are public and a distinctive pattern may be recognizable.</p>
+<p>A separate payer covers fees. The test sends one stroop of test XLM and attempts to set the same master weight. Keep this tab open during the run.</p>
+<div class="actions"><button class="secondary" id="cancel">Cancel</button><button class="primary" id="run">Start testnet run</button></div></dialog>
+<dialog id="saveDialog" aria-labelledby="saveTitle"><h2 id="saveTitle">Save this baseline?</h2><p>This stores one public account address, its active signing keys, thresholds, network and check time in this browser. It replaces your previous baseline. Other people with access to this browser may see or change it.</p><p>Scenario choices are excluded. No background monitoring. Use Forget baseline to remove it.</p><div class="actions"><button class="secondary" id="discard">Cancel</button><button class="primary" id="keep">Save on this device</button></div></dialog>
+<dialog id="builder" aria-labelledby="buildTitle">
+<h2 id="buildTitle">Model your own team</h2>
+<p>Use numbers only. No addresses or network request. One key can carry more weight than another.</p>
+<form id="policyForm">
+<label>Number of active keys<select id="keyCount"></select></label>
+<fieldset><legend>Weight per key (1–255)</legend><div id="weights"></div></fieldset>
+<fieldset><legend>Thresholds (0–255)</legend><div class="limits">
+<label>Source<input type="number" id="sourceLimit" min="0" max="255" step="1" required></label>
+<label>Payment<input type="number" id="payLimit" min="0" max="255" step="1" required></label>
+<label>Signers<input type="number" id="changeLimit" min="0" max="255" step="1" required></label>
+</div></fieldset>
+<p>A zero threshold still needs positive weight. Testing a new model resets this tab’s practice results.</p>
+<div class="actions"><button type="button" id="stopBuild" class="secondary">Cancel</button><button type="submit" class="primary">Use this model</button></div>
+</form></dialog>

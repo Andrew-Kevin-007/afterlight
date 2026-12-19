@@ -1,0 +1,746 @@
+import {selectWallet,verifyWallet,walletError} from './wallet.mjs';
+import {loadSdk} from './sdk.mjs';
+import {inspect} from './network.mjs';
+import {assess,publicAddress} from './scenarios.mjs';
+import {deviceRisks,customPolicy, sample, windowFor, evaluate, baseline, changes} from './policy.mjs';
+import {rehearse} from './rehearsal.mjs';
+
+const $=id=>document.getElementById(id);
+const label=(tag,text,css)=>{
+  const el=document.createElement(tag);
+  el.textContent=text;
+  if(css) el.className=css;
+  return el;
+};
+const short=key=>key.slice(0,7)+'…'+key.slice(-6);
+const count=(n,noun)=>n+' '+noun+(n===1?'':'s');
+const networkLabels={public:'Public network',test:'Testnet',sample:'Example'};
+const activities={low:'Transaction source',payments:'Send payment',changes:'Change signers'};
+const draft='afterlight.public-baseline.v1';
+let snapshot,entries,states,devices,trial,reading,active=false,nextTest=0;
+let receipts=[],plan,compareBase;
+const personal=location.pathname.replace(/\/$/,'')==='/dashboard';
+const own=()=>personal||location.hash==='#check';
+const demo=()=>snapshot?.network==='sample';
+const displayTime=iso=>new Date(iso).toLocaleString();
+const buttonsForScenario=()=>document.querySelectorAll('#signers input,#reset,#try,#test,#weighted,#own,#demo,#lookup button,#lookup input,#lookup select,#locations select,#riskRows button,#jumpTest,#build,#side,#pair,#refresh,#save');
+
+function selectedBaseline(){
+  try{
+    const data=localStorage.getItem(draft);
+    return data?baseline(JSON.parse(data)):null;
+  }catch{return null;}
+}
+
+function savedControls(){
+  let stored=false;
+  try{stored=localStorage.getItem(draft)!==null;}catch{ /* Storage is optional. */ }
+  $('forget').hidden=!stored;
+  $('loadSaved').hidden=!selectedBaseline();
+}
+function showChanges(){
+  const box=$('difference');
+  box.hidden=true;
+  box.replaceChildren();
+  if(demo())return;
+  const saved=selectedBaseline();
+  const matching=saved?.network===snapshot.network&&saved.address===snapshot.address;
+  const previous=matching?saved:compareBase;
+  if(!previous)return;
+  box.hidden=false;
+  const title=(matching?'Saved baseline':'Previous read')+' · '+displayTime(previous.observed);
+  let diff;
+  try{ diff=changes(previous,snapshot); }
+  catch{box.textContent='Could not compare this account version with the previous one. Check the network and ledger.';return;}
+  box.append(label('b',title));
+  if(!diff.changed){
+    box.append(label('p','No change in active Ed25519 weights, thresholds or count of other signers.'));
+    return;
+  }
+  const list=document.createElement('ul');
+  for(const {key,before,after} of diff.signers){
+    const change=before===null?'added at weight '+after:after===null?'removed from active keys':'weight changed from '+before+' to '+after;
+    list.append(label('li',key+' · '+change));
+  }
+  for(const {action,before,after} of diff.thresholds)
+    list.append(label('li',activities[action]+' threshold changed from '+before+' to '+after));
+  if(diff.other.before!==diff.other.after)
+    list.append(label('li','Other active signers changed from '+diff.other.before+' to '+diff.other.after));
+  box.append(list);
+}
+
+function clearReview(){
+  resetWallet();
+  reading?.abort();
+  reading=null;
+  enableReading();
+  $('progress').replaceChildren();
+  $('quick').replaceChildren();
+  $('side').value='team';
+  snapshot=entries=compareBase=plan=undefined;
+  states=[];
+  devices=[];
+  $('devices').open=false;
+  receipts=[];
+  $('address').value='';
+  $('message').textContent='';
+  $('work').hidden=true;
+  $('clear').textContent='Clear review';
+  $('intro').hidden=!own();
+  for(const id of ['riskRows','locations','deviceNote','deviceSummary','source','timestamp','difference','signers','matrix','reason','headline','proofResult','numbers','low','window'])
+    $(id).replaceChildren();
+}
+
+function load(data,removed=false){
+  if(snapshot?.network===data.network&&snapshot.address===data.address&&!demo())
+    compareBase=snapshot;
+  else compareBase=undefined;
+  snapshot=data;
+  trial=undefined;
+  receipts=[];
+  entries=assess(data).signers;
+  devices=entries.map((_,i)=>i);
+  $('devices').open=false;
+  $('side').value='team';
+  states=entries.map((s,i)=>removed&&i===0?'lost':'available');
+  $('work').hidden=false;
+  $('clear').textContent='Clear and change account';
+  $('intro').hidden=true;
+  $('weighted').hidden=!demo();
+  $('build').hidden=!demo();
+  $('build').textContent=data.custom?'Edit policy':'Build a policy';
+  const unequal=demo()&&!data.custom&&entries[0]?.weight===2;
+  $('weighted').textContent=unequal||data.custom?'Try equal weights':'Try unequal weights';
+  if(unequal)states[0]='exposed';
+  $('save').hidden=$('refresh').hidden=demo();
+  $('source').textContent=data.custom?'Custom practice policy':demo()?'Three-key treasury':networkLabels[data.network]+' · '+short(data.address);
+  $('timestamp').textContent=demo()?'Example only. No wallet or network request.':
+    'Read '+displayTime(data.observed)+' · Account last modified in ledger '+data.ledger;
+  if(!demo()&&!proof)$('timestamp').append(' · Public lookup only');
+  if(!demo()) $('timestamp').append(label('code',data.address));
+  $('instruction').textContent=data.custom?'Your keys are listed by weight. Group them by device to model a shared loss.':demo()?
+    unequal?'The finance lead’s key carries twice the weight of either backup. Try losing it instead.':
+      'Mark a key as lost or exposed to model a different incident.':
+    'Model a lost or exposed key. No account changes are made.';
+  showChanges();
+  makeDevices();
+  makeKeys();
+  calculate();
+}
+
+const deviceName=id=>'Device '+String.fromCharCode(65+id);
+function keyName(s,index){
+  if(snapshot.custom)return 'Key '+(snapshot.keys.findIndex(k=>k.key===s.key)+1);
+  if(demo())return ['Finance lead','Operations','Backup device'][index];
+  return s.master?'Master key':'Signer '+(index+1);
+}
+
+function makeDevices(){
+  const list=$('locations');
+  list.replaceChildren();
+  $('devices').hidden=entries.length<2;
+  entries.forEach((s,i)=>{
+    const row=label('label',keyName(s,i)+(demo()?'':' · '+short(s.key)));
+    const select=document.createElement('select');
+    entries.forEach((_,j)=>select.add(new Option(deviceName(j),String(j))));
+    select.value=String(devices[i]);
+    select.onchange=()=>{
+      devices[i]=Number(select.value);
+      states.fill('available');
+      trial=undefined;
+      makeKeys();
+      calculate();
+    };
+    row.append(select);
+    list.append(row);
+  });
+}
+function setStatus(index,status){
+  devices.forEach((id,i)=>{
+    if(id!==devices[index])return;
+    states[i]=status;
+    $('state-'+i+'-'+status).checked=true;
+  });
+  calculate();
+}
+function risks(){
+  const rows=$('riskRows');
+  rows.replaceChildren();
+  $('risk').hidden=demo()||!entries.length;
+  if($('risk').hidden)return;
+  for(const {device,count:n,remaining,stolen} of deviceRisks(snapshot,devices)){
+    const row=document.createElement('tr');
+    const header=label('th',deviceName(device));
+    header.scope='row';
+    header.append(label('small',count(n,'key')));
+    row.append(header);
+    for(const [state,side] of [['lost',remaining],['exposed',stolen]]){
+      const cell=document.createElement('td');
+      const result=side.pay?(side.change?'Pay and change signers':'Pay only'):
+        side.change?'Change signers only':'Neither action';
+      const concern=state==='lost'?(!side.pay||!side.change):(side.pay||side.change);
+      const button=label('button',result,concern?'attention':'');
+      button.setAttribute('aria-label',deviceName(device)+(state==='lost'?' lost. Team can approve ':' stolen. Thief can approve ')+result);
+      button.onclick=()=>{
+        if(active||reading)return;
+        trial=undefined;
+        states=devices.map(id=>id===device?state:'available');
+        $('side').value=state==='lost'?'team':'exposed';
+        makeKeys();
+        calculate();
+        $('quick').click();
+      };
+      cell.append(button);
+      row.append(cell);
+    }
+    rows.append(row);
+  }
+}
+$('jumpTest').onclick=()=>{
+  $('testPanel').scrollIntoView({block:'center'});
+  $('test').focus({preventScroll:true});
+};
+function makeKeys(){
+  risks();
+  const list=$('signers');
+  list.replaceChildren();
+  if(!entries.length)list.append(label('p','No active Ed25519 keys were found.'));
+  entries.forEach((s,index)=>{
+    const row=document.createElement('fieldset');
+    const title=keyName(s,index);
+    const legend=label('legend',title);
+    legend.append(label('small',deviceName(devices[index])+' · Weight '+s.weight));
+    row.append(legend);
+    if(!demo())row.append(label('code',s.key));
+    const group=label('div','','statuses');
+    for(const status of ['available','lost','exposed']){
+      const input=document.createElement('input');
+      input.type='radio';
+      input.name='state'+index;
+      input.id='state-'+index+'-'+status;
+      input.value=status;
+      input.checked=states[index]===status;
+      input.onchange=()=>setStatus(index,status);
+      const name=label('label',status[0].toUpperCase()+status.slice(1));
+      name.htmlFor=input.id;
+      group.append(input,name);
+    }
+    row.append(group);
+    const facts=[];
+    if(s.alone.payments)facts.push('Can pay alone');
+    if(s.alone.changes)facts.push('Can change signers alone');
+    if(s.essential.payments)facts.push('Needed for payments');
+    if(s.essential.changes)facts.push('Needed for signer changes');
+    if(facts.length) row.append(label('small',facts.join(' · '),'facts'));
+    list.append(row);
+  });
+}
+
+function resultCell(action,attack){
+  const cell=label('div','',action.canAuthorize?(attack?'danger':'met'):'short');
+  cell.setAttribute('role','cell');
+  const meter=document.createElement('meter');
+  meter.max=action.required;
+  meter.value=Math.min(action.required,action.required+action.margin);
+  meter.setAttribute('aria-hidden','true');
+  const summary=action.canAuthorize?'Meets weight':'Short by '+(-action.margin);
+  cell.append(label('strong',summary),label('small',action.canAuthorize?
+    count(action.minimum,'key')+' minimum':'Needs '+action.required+' total'),meter);
+  return cell;
+}
+
+function calculate(){
+  plan=evaluate(snapshot,states,trial,devices);
+  const {team,exposed}=plan;
+  const bounds=windowFor(snapshot,devices);
+  const raised=trial!==undefined;
+  const hasExposure=states.includes('exposed');
+  const locations=new Set(devices).size;
+  const shared=locations<entries.length;
+  $('deviceIntro').hidden=entries.length<2;
+  $('deviceSummary').textContent=count(entries.length,'key')+' on '+count(locations,'device');
+  $('deviceNote').textContent=shared?'Keys on one device change status together.':
+    'Each key is assumed to be on its own device. What if two share one?';
+  $('pair').textContent=shared?'Separate devices':demo()&&!snapshot.custom?'Expose one shared laptop':'Choose shared keys';
+  $('cohort').hidden=!hasExposure;
+  if(!hasExposure)$('side').value='team';
+  let headline,reason;
+  if(exposed.changes.canAuthorize){
+    headline='Exposed keys meet the signer threshold.';
+    reason='Exposed weight is '+exposed.usableWeight+' against a requirement of '+exposed.changes.required+
+      '. Whoever holds those keys could change who controls the account.';
+  }else if(exposed.payments.canAuthorize){
+    headline='Exposed keys meet the payment threshold.';
+    reason='Exposed weight is '+exposed.usableWeight+' against a requirement of '+exposed.payments.required+
+      '. '+(team.payments.canAuthorize?'The team can also authorize a payment.':'The remaining team falls short by '+(-team.payments.margin)+'.');
+  }else if(!team.payments.canAuthorize && !team.changes.canAuthorize){
+    headline='Neither action has enough weight.';
+    reason='The available keys fall short for payments and signer changes. Check whether another authorized signer exists.';
+  }else if(!team.payments.canAuthorize){
+    headline='Payments fall short.';
+    reason='The remaining keys still meet the signer-change threshold. Review the payment policy with your team.';
+  }else if(!team.changes.canAuthorize){
+    headline='Enough weight to pay, too little to replace a key.';
+    reason='The available weight covers a payment. Replacing a missing signer takes '+team.changes.required+' and the team has '+team.usableWeight+'.';
+  }else{
+    headline='Both actions have enough weight.';
+    reason=team.changes.solo.length?'At least one available key can change signers on its own. Check who holds it.':
+      'The available team meets both operation thresholds.'+(hasExposure?' Exposed keys alone meet neither threshold.':'');
+  }
+  $('quick').textContent=headline+' View weights';
+  const panel=$('headline').parentElement;
+  const changed=$('headline').textContent&&$('headline').textContent!==headline;
+  const resize=changed&&panel.offsetHeight&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const priorHeight=resize?panel.getBoundingClientRect().height:0;
+  $('headline').textContent=headline;
+  $('reason').textContent=reason;
+  if(changed){
+    panel.classList.remove('result-change');
+    void panel.offsetWidth;
+    panel.classList.add('result-change');
+  }
+  panel.classList.toggle('both',team.payments.canAuthorize&&team.changes.canAuthorize);
+  panel.classList.toggle('at-risk',exposed.payments.canAuthorize||exposed.changes.canAuthorize);
+  $('mode').textContent=raised?'Trial thresholds · '+trial+' for both operations':demo()?'Practice thresholds':'Recorded thresholds';
+  if(resize){
+    // The summary may gain two lines. Move the rows below it continuously.
+    panel.getAnimations().find(a=>a.id==='summary-height')?.cancel();
+    const nextHeight=panel.getBoundingClientRect().height;
+    if(nextHeight!==priorHeight)panel.animate(
+      [{height:priorHeight+'px'},{height:nextHeight+'px'}],
+      {id:'summary-height',duration:360,easing:'cubic-bezier(.25,.8,.25,1)'});
+  }
+  const header=label('div','','matrix-row');
+  header.setAttribute('role','row');
+  for(const name of ['Operation','Team · '+team.usableWeight,'Exposed · '+exposed.usableWeight]){
+    const cell=label('span',name);
+    cell.setAttribute('role','columnheader');
+    header.append(cell);
+  }
+  $('matrix').replaceChildren(header);
+  for(const name of ['payments','changes']){
+    const action=team[name];
+    const title=label('div',activities[name]);
+    title.append(label('small','Required '+action.required));
+    title.setAttribute('role','rowheader');
+    const row=label('div','','matrix-row');
+    row.setAttribute('role','row');
+    row.append(title,resultCell(action,false),resultCell(exposed[name],true));
+    $('matrix').append(row);
+  }
+  $('low').textContent='Operation weights only. This account also needs weight '+team.low.required+' as transaction source.'+
+    (team.low.canAuthorize?'':' The team falls short as source.')+
+    (team.other?' Excluded '+count(team.other,'other active signer')+'. Their authority is outside this model.':'')+
+    (team.masterActive?'':' Master key disabled.');
+  $('low').classList.toggle('warn',!!team.other||!team.low.canAuthorize);
+  const canTry=bounds?.possible;
+  $('window').replaceChildren();
+  if(bounds){
+    const range=bounds.min===bounds.max?String(bounds.min):bounds.min+' to '+bounds.max;
+    $('window').append(label('strong',canTry?'Possible weight · '+range:'No single threshold fits'),
+      label('p',canTry?
+        'One device holds at most '+(bounds.min-1)+' usable weight. Even after the largest loss, a threshold of '+bounds.max+' is reachable.':
+        'Blocking the strongest device requires '+bounds.min+'. Losing it leaves a maximum usable threshold of '+bounds.max+'. Review the distribution of signer weights.'));
+  }else $('window').textContent='An active Ed25519 signer is needed for this comparison.';
+  $('try').hidden=!canTry||(!raised&&snapshot.limits.med_threshold===bounds.min&&snapshot.limits.high_threshold===bounds.min);
+  $('try').textContent=raised?'Restore original thresholds':'Try '+bounds?.min+' for both actions';
+  $('test').disabled=!!reading||!entries.length||entries.length>8;
+  $('jumpTest').hidden=demo()||$('test').disabled;
+  $('testLimit').textContent=$('test').disabled&&!reading?'A live test requires 1–8 active Ed25519 keys.':'';
+  for(const [i,field] of [...$('signers').querySelectorAll('fieldset')].entries()){
+    const facts=field.querySelector('.facts');
+    if(facts) facts.hidden=raised;
+    field.dataset.state=states[i];
+  }
+  showReceipts();
+}
+
+function txLink(item,title){
+  const a=label('a',title+' · Ledger '+item.ledger,'textlink');
+  a.href='https://stellar.expert/explorer/testnet/tx/'+item.hash;
+  a.target='_blank';
+  a.rel='noopener noreferrer';
+  return a;
+}
+function exportRun(record){
+  const json=new Blob([JSON.stringify(record,null,2)+'\n'],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(json);
+  a.download='afterlight-rehearsal.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+function currentPolicy(){
+  return $('side').value==='team'?plan.policy:plan.exposedPolicy;
+}
+function showReceipts(){
+  const box=$('proofResult');
+  box.replaceChildren();
+  $('progress').textContent='';
+  const record=receipts.find(r=>JSON.stringify(r.policy)===JSON.stringify(currentPolicy()));
+  if(!record){
+    if(receipts.length) box.append(label('p','The earlier run used different numbers. Restore them to see its results.'));
+    return;
+  }
+  const {setup,tests}=record.result;
+  box.append(label('b','Both results matched · '+displayTime(record.observed)));
+  for(const row of tests){
+    const item=label('div','','verdict');
+    item.append(label('strong',activities[row.action]),label('span','Predicted '+(row.expected?'approval':'rejection')));
+    if(row.authorized) item.append(txLink(row,'Approved'));
+    else item.append(label('small','Rejected by Horizon · '+row.code));
+    box.append(item);
+  }
+  if(tests.some(item=>!item.authorized))
+    box.append(label('p','A rejection is an observed response. Only confirmed transactions have ledger links.'));
+  const detail=document.createElement('details');
+  detail.append(label('summary','Disposable account setup'),txLink(setup[0],'Created'),txLink(setup[1],'Configured'));
+  const save=label('button','Download testnet results','secondary');
+  save.onclick=()=>exportRun(record);
+  box.append(detail,save,label('small','Includes numbers, the test account and receipts. Your original address and keys are excluded.'));
+}
+
+function lockRun(locked){
+  active=locked;
+  for(const el of buttonsForScenario())el.disabled=locked;
+  $('run').disabled=locked;
+  $('work').classList.toggle('pending',locked);
+  if(!locked)calculate();
+}
+$('test').onclick=()=>{
+  if(active||reading)return;
+  const {weights,available,medium,high}=currentPolicy();
+  const availableWeights=available.map(i=>weights[i]);
+  $('numbers').textContent=(trial===undefined?'Original':'Trial')+' policy. Weights · '+weights.join(', ')+
+    '. '+$('side').selectedOptions[0].textContent+' · '+(availableWeights.join(', ')||'none')+'. Payment threshold '+medium+
+    '. Signer-change threshold '+high+'.';
+  $('confirm').showModal();
+};
+$('cancel').onclick=()=>$('confirm').close();
+$('run').onclick=async()=>{
+  if(!$('confirm').open||active||reading)return;
+  $('confirm').close();
+  if(Date.now()<nextTest){
+    $('progress').textContent='Please wait '+Math.ceil((nextTest-Date.now())/1000)+' seconds before starting another run.';
+    return;
+  }
+  const policy=currentPolicy();
+  nextTest=Date.now()+60000;
+  lockRun(true);
+  let status;
+  try{
+    $('progress').textContent='Loading the Stellar signing library…';
+    await loadSdk();
+    const result=await rehearse(policy,stage=>{$('progress').textContent=stage+'…';});
+    receipts.unshift({format:'afterlight-rehearsal-v1',network:'testnet',observed:new Date().toISOString(),policy,result});
+    status='Testnet run complete.';
+  }catch(error){
+    status='Inconclusive run. '+error.message;
+  }finally{
+    lockRun(false);
+    $('progress').textContent=status;
+  }
+};
+
+$('quick').onclick=()=>{
+  const panel=document.querySelector('.outcome');
+  panel.focus({preventScroll:true});
+  panel.scrollIntoView({block:'start'});
+};
+$('pair').onclick=()=>{
+  const shared=new Set(devices).size<entries.length;
+  if(!shared&&(!demo()||snapshot.custom)){
+    $('devices').open=true;
+    $('locations').querySelector('select').focus();
+    return;
+  }
+  devices=entries.map((_,i)=>!shared&&i===1?0:i);
+  states=entries.map((_,i)=>!shared&&i<2?'exposed':'available');
+  trial=undefined;
+  makeDevices();
+  makeKeys();
+  calculate();
+};
+$('side').onchange=showReceipts;
+$('try').onclick=()=>{
+  trial=trial===undefined?windowFor(snapshot,devices).min:undefined;
+  calculate();
+};
+$('reset').onclick=()=>{
+  states.fill('available');
+  trial=undefined;
+  makeKeys();
+  calculate();
+};
+$('weighted').onclick=()=>{
+  const next=sample();
+  if(!snapshot.custom&&entries[0].weight===1) next.keys[0].weight=2;
+  load(next,true);
+};
+$('print').onclick=()=>window.print();
+
+function weightFields(values){
+  const list=$('weights');
+  list.replaceChildren();
+  for(let i=0;i<Number($('keyCount').value);i++){
+    const row=label('label','Key '+(i+1));
+    const box=document.createElement('input');
+    Object.assign(box,{type:'number',required:true,min:'1',max:'255',step:'1',value:values[i]??1});
+    row.append(box);
+    list.append(row);
+  }
+}
+const weights=()=>[...$('weights').querySelectorAll('input')].map(box=>box.valueAsNumber);
+for(let i=1;i<=8;i++)$('keyCount').add(new Option(String(i),String(i)));
+$('keyCount').onchange=()=>weightFields(weights());
+$('build').onclick=()=>{
+  $('keyCount').value=String(entries.length);
+  weightFields(snapshot.keys.map(s=>s.weight));
+  $('sourceLimit').value=snapshot.limits.low_threshold;
+  $('payLimit').value=snapshot.limits.med_threshold;
+  $('changeLimit').value=snapshot.limits.high_threshold;
+  $('builder').showModal();
+};
+$('stopBuild').onclick=()=>$('builder').close();
+$('policyForm').onsubmit=e=>{
+  e.preventDefault();
+  if(!demo()||active||!$('builder').open)return;
+  const data=customPolicy(weights(),$('sourceLimit').valueAsNumber,$('payLimit').valueAsNumber,$('changeLimit').valueAsNumber);
+  $('builder').close();
+  load(data);
+};
+
+const input=$('address');
+const walletDialog=$('walletDialog');
+let walletRequest,proof;
+// A message proves possession of the address key even if its weight is zero.
+// Only describe its authority after a matching account read.
+function showWalletProof(data){
+  if(!proof)return;
+  const badge=$('verified');
+  const master=data?.keys.find(s=>s.key===proof.address);
+  const status=!data?'Account permissions are unconfirmed.':master?
+    'Master key weight '+master.weight+'. Check each operation below.':
+    'This account has disabled the master key. It carries no signing weight.';
+  badge.hidden=false;
+  badge.classList.toggle('inactive',!master);
+  badge.textContent='Address key verified at '+displayTime(proof.verifiedAt)+'. '+status;
+}
+function resetWallet(){
+  walletRequest?.abort();
+  walletRequest=proof=undefined;
+  walletDialog.close();
+  $('walletAddress').textContent='';
+  $('walletStatus').textContent='';
+  $('verifyKey').hidden=true;
+  $('verifyKey').onclick=null;
+  $('verified').hidden=true;
+  $('verified').textContent='';
+  $('walletStart').hidden=false;
+}
+$('abortWallet').onclick=resetWallet;
+walletDialog.oncancel=resetWallet;
+addEventListener('pagehide',resetWallet);
+$('connect').onclick=async()=>{
+  if(active||reading||walletRequest||!own())return;
+  clearReview();
+  const ctrl=new AbortController();
+  walletRequest=ctrl;
+  const network=$('network').value;
+  const fail=error=>{
+    if(ctrl!==walletRequest)return;
+    resetWallet();
+    $('message').textContent=walletError(error);
+  };
+  $('walletStatus').textContent='Waiting for Varial (Freighter) to share your public address…';
+  walletDialog.showModal();
+  try{
+    const wallet=await selectWallet(network,ctrl.signal);
+    if(ctrl!==walletRequest)return;
+    $('walletAddress').textContent=wallet.address;
+    $('walletStatus').textContent=networkLabels[network]+' · '+location.origin+
+      '. Check the address below. A one-time message expires after 90 seconds. After verification, Horizon will receive this address for a public lookup.';
+    $('verifyKey').hidden=false;
+    $('verifyKey').disabled=false;
+    $('verifyKey').onclick=async()=>{
+      if(ctrl!==walletRequest||$('verifyKey').disabled)return;
+      $('verifyKey').disabled=true;
+      $('walletStatus').textContent='Check the origin '+location.origin+' and the '+networkLabels[network]+' address in your wallet.';
+      try{
+        await loadSdk();
+        ctrl.signal.throwIfAborted();
+        const result=await verifyWallet(wallet,ctrl.signal,globalThis.StellarSdk.Keypair);
+        if(ctrl!==walletRequest)return;
+        resetWallet();
+        proof=result;
+        fill(proof);
+        $('walletStart').hidden=true;
+        await read();
+      }catch(error){fail(error);}
+    };
+  }catch(error){fail(error);}
+};
+
+function badInput(){
+  if(snapshot||proof)clearReview();
+  input.value='';
+  $('message').textContent='Use a public G address only. Never enter a secret or recovery phrase.';
+}
+input.onpaste=e=>{
+  e.preventDefault();
+  const address=e.clipboardData?.getData('text/plain').trim().toUpperCase();
+  if(!/^G[A-D][A-Z2-7]{54}$/.test(address))return badInput();
+  if((snapshot||proof)&&address!==(snapshot??proof).address)clearReview();
+  input.value=address;
+  $('message').textContent='';
+};
+input.ondrop=e=>{e.preventDefault();badInput();};
+input.onbeforeinput=e=>{
+  if(!e.data||!e.inputType.startsWith('insert'))return;
+  const next=(input.value.slice(0,input.selectionStart)+e.data+input.value.slice(input.selectionEnd)).toUpperCase();
+  if(!/^G([A-D][A-Z2-7]{0,54})?$/.test(next)){e.preventDefault();badInput();}
+};
+input.oninput=()=>{
+  const v=input.value.toUpperCase();
+  if(v&&!/^G([A-D][A-Z2-7]{0,54})?$/.test(v))return badInput();
+  if((snapshot||proof)&&v!==(snapshot??proof).address)clearReview();
+  input.value=v;
+  $('message').textContent='';
+};
+$('network').onchange=()=>{
+  const address=input.value;
+  clearReview();
+  input.value=address;
+};
+function fill(data){
+  $('network').value=data.network;
+  input.value=data.address;
+}
+async function read(){
+  if(active||reading||!own())return;
+  const address=input.value;
+  const network=$('network').value;
+  if(proof&&(proof.address!==address||proof.network!==network))resetWallet();
+  if(!publicAddress(address)){
+    $('message').textContent='Check the 56 characters and checksum of your public G address.';
+    input.focus();
+    return;
+  }
+  const ctrl=new AbortController();
+  reading=ctrl;
+  showWalletProof();
+  $('message').textContent='Reading the public account from Stellar Horizon…';
+  for(const id of ['connect','read','address','network','loadSaved','refresh','save','test'])$(id).disabled=true;
+  try{
+    const data=await inspect(address,network,ctrl.signal);
+    if(ctrl!==reading)return;
+    if(snapshot?.network===network&&snapshot.address===address&&snapshot.ledger>data.ledger){
+      $('message').textContent='Horizon returned an older account version. The previous result is still shown.';
+      return;
+    }
+    load(data);
+    showWalletProof(data);
+    $('message').textContent='';
+    $('source').tabIndex=-1;
+    $('source').focus({preventScroll:true});
+    if($('source').getBoundingClientRect().top>innerHeight/2) $('source').scrollIntoView();
+  }catch(error){
+    if(ctrl!==reading)return;
+    const text=error.status===404?'No account on this network. Check the address and network.':
+      error.status===429?'Horizon is busy. Wait before trying again.':
+        'Unable to confirm this account with Horizon. Check the network and try again.';
+    $('message').textContent=text+(snapshot?' The previous result is still shown.':'');
+  }finally{
+    if(ctrl===reading){
+      reading=null;
+      enableReading();
+      if(snapshot)calculate();
+    }
+  }
+}
+function enableReading(){
+  for(const id of ['connect','read','address','network','loadSaved','refresh','save'])$(id).disabled=false;
+}
+$('lookup').querySelector('form').onsubmit=e=>{e.preventDefault();read();};
+$('refresh').onclick=()=>{fill(snapshot);read();};
+$('clear').onclick=()=>{clearReview();input.focus();};
+$('save').onclick=()=>$('saveDialog').showModal();
+$('discard').onclick=()=>$('saveDialog').close();
+$('keep').onclick=()=>{
+  if(!$('saveDialog').open||demo()||!snapshot)return;
+  $('saveDialog').close();
+  try{
+    localStorage.setItem(draft,JSON.stringify(baseline(snapshot)));
+    $('message').textContent='Baseline saved on this device. Refresh after a rotation to compare it.';
+    savedControls();
+    showChanges();
+  }catch{$('message').textContent='Storage is unavailable. You can still print this review.';}
+};
+$('forget').onclick=()=>{
+  try{
+    localStorage.removeItem(draft);
+    compareBase=undefined;
+    savedControls();
+    if(snapshot)showChanges();
+    $('message').textContent='Saved baseline removed. Clear review to remove the current screen as well.';
+  }catch{$('message').textContent='Could not remove data. Clear site storage in your browser.';}
+};
+$('loadSaved').onclick=()=>{
+  const saved=selectedBaseline();
+  if(!saved)return savedControls();
+  clearReview();
+  fill(saved);
+  $('message').textContent='Saved on '+displayTime(saved.observed)+'. Choose Read account to check for changes.';
+};
+function route(){
+  if(!active&&personal&&['#example','#rejected','#start-drill','#proof'].includes(location.hash)){
+    location.replace('/drill'+location.hash);
+    return;
+  }
+  if(active){
+    history.replaceState(null,'',location.pathname+(demo()?'':'#check'));
+    return;
+  }
+  $('confirm').close();
+  $('saveDialog').close();
+  $('builder').close();
+  clearReview();
+  $('demo').setAttribute('aria-pressed',String(!own()));
+  $('own').setAttribute('aria-pressed',String(own()));
+  $('lookup').hidden=!own();
+  document.querySelector('h1').textContent=own()?'Wallet console':'Signer review';
+  document.querySelector('.switcher').hidden=personal;
+  if(own())savedControls();
+  else{
+    load(sample(),true);
+    if(/^#practice-[01]{3}$/.test(location.hash)){
+      states=[...location.hash.slice(-3)].map(x=>x==='1'?'lost':'available');
+      makeKeys();
+      calculate();
+    }else if(location.hash==='#laptop'){
+      devices=[0,0,2];
+      states=['lost','lost','available'];
+      makeDevices();
+      makeKeys();
+      calculate();
+      $('instruction').textContent='The laptop held the first two keys. Mark one as exposed to see what a thief could approve, or separate the devices to start over.';
+    }
+  }
+}
+function selectTab(hash){
+  if(active||location.hash===hash)return;
+  history.pushState(null,'',location.pathname+hash);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+  if(own())input.focus({preventScroll:true});
+}
+$('introDemo').onclick=$('demo').onclick=()=>personal?location.assign('/review'):selectTab('');
+$('own').onclick=()=>selectTab('#check');
+addEventListener('hashchange',route);
+addEventListener('storage',e=>{
+  if(own()&&(e.key===draft||e.key===null)){
+    savedControls();
+    if(snapshot)showChanges();
+  }
+});
+route();

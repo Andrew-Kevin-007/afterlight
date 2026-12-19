@@ -2,12 +2,15 @@
 target/
 node_modules/
 web/dist/
+# Optional, separately licensed webfont
+web/die-grotesk.woff2
 
 # Drill outputs (keep one example run)
 out/*
 !out/example/
 
 # Secrets and local key stores. Never commit these: the hackathon rules disqualify exposed private keys.
+.afterlight/
 .lifeboat/
 .stellar/
 .env
