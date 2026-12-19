@@ -133,11 +133,13 @@ export function fixes(snapshot, devices, availableKeys) {
     before[action].singlePoints[kind].map(device => ({kind, action, device}))));
   if (!weak.length) return [];
 
-  const payable = usable(base, available).payments.canAuthorize;
+  const now = usable(base, available), payable = now.payments.canAuthorize;
   const verify = (state, changes) => {
     if (!legal(state) || !signable(state, available) ||
         (!ordered(state.snapshot) && ordered(snapshot)) ||
-        (payable && !usable(state, available).payments.canAuthorize)) return null;
+        (payable && !usable(state, available).payments.canAuthorize) ||
+        // Every transaction must meet the source account's low threshold.
+        (now.low.canAuthorize && !usable(state, available).low.canAuthorize)) return null;
     const after = compile(state.snapshot, devicesOf(state));
     // An action nobody can ever reach has no single points, which would look
     // like a fix. Reject any action that becomes unreachable.

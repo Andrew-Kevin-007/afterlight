@@ -249,6 +249,8 @@ test('every returned fix is legal, signable, introduces no new lockout and no we
       const lostBefore=keys.filter(k=>!available.includes(k));
       if(assess(snapshot,lostBefore).payments.canAuthorize)
         assert.ok(assess(f.snapshot,lost).payments.canAuthorize,'the available keys can still pay');
+      if(assess(snapshot,lostBefore).low.canAuthorize)
+        assert.ok(assess(f.snapshot,lost).low.canAuthorize,'the available keys can still send transactions');
       for(const a of names){
         if(before[a].survives!==null)assert.notEqual(after[a].survives,null,`${a} stays reachable`);
         for(const kind of ['lockout','attack'])
