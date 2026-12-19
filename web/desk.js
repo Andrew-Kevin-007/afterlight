@@ -241,13 +241,13 @@ function render(r,id) {
   const proof=$('#proof');
   proof.replaceChildren(node('h2',finished?'Successor confirmed':'Confirmation pending'));
   if(browser){
-    proof.replaceChildren(node('h2','Freeze-only exercise'),node('p','This run used a temporary trigger key. It did not enroll a successor or run a seed proof. Open the recorded example to inspect those steps.'));
+    proof.replaceChildren(node('h2','Freeze-only exercise'),node('p','This run used a temporary trigger key. The browser demonstrates review and the freeze. Successor-account recovery and the ML-DSA recovery proof are recorded testnet evidence from the native drill, not performed in the browser. Open the recorded example to inspect them.'));
   } else if(finished) {
     proof.append(node('p','The registry confirmed control of the ML-DSA-65 key enrolled before the incident. The old key cannot spend the protected balance.'),
       node('h3','Evidence of control'),
       node('p',hasProof?'A local verifier checked a proof of seed knowledge. Two keys controlled by one operator signed the verdict. The contract verified both signatures.':'This run stopped after confirming control. It has no proof of seed knowledge or committee receipt.'),
-      node('h3','Spending remains disabled'),
-      node('p','The recovery model can assign future authority locally. No spending access was restored on Stellar.'),
+      node('h3','Scope'),
+      node('p','The recovery model can assign future authority locally. No spending authority was restored on Stellar: the protected test account stays locked. This record comes from a native testnet run, not from the browser.'),
       node('p','Registry contract'),link('contract',r.contract),node('p','Successor digest'),node('code',r.enrolledControl));
   } else proof.append(node('p','The final proof summary is available only after the drill finishes.'));
 }

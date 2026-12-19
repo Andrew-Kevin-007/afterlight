@@ -58,6 +58,12 @@ async function exercise(client,origin){
   }
   const click=id=>js('document.getElementById('+JSON.stringify(id)+').click()');
   const text=id=>js('document.getElementById('+JSON.stringify(id)+').textContent');
+  // The heading, breadcrumb and highlighted sidebar link must name the same page.
+  const agree=async()=>assert.deepEqual(await js(`(()=>{
+    const current=document.querySelectorAll('#navigation nav a[aria-current]');
+    return [document.querySelector('h1').textContent,document.querySelector('.toolbar>span:not(.slash)').textContent,
+      current.length,current[0]?.pathname.replace(/\\/$/,'')===location.pathname.replace(/\\/$/,'')];
+  })()`).then(([h1,crumb,links,path])=>({same:h1===crumb,links,path})),{same:true,links:1,path:true},'Heading, breadcrumb and sidebar disagree');
   async function open(path){
     await send('Page.navigate',{url:origin+path});
     await waitFor('location.href==='+JSON.stringify(origin+path)+'&&document.readyState==="complete"&&!!document.querySelector("footer")');
@@ -163,7 +169,9 @@ async function exercise(client,origin){
   await click('refresh');
   await waitFor('document.getElementById("verified").textContent.includes("disabled the master key")');
   assert.equal(await js('document.querySelectorAll("#riskRows tr").length'),2);
+  await agree();
   await click('clear');
+  await agree();
   assert.equal(await text('verified'),'');
   assert.equal(await js('document.getElementById("address").value'),'');
   await open('/review#laptop');
@@ -190,6 +198,7 @@ async function exercise(client,origin){
   await js('const count=document.getElementById("keyCount");count.value=8;count.dispatchEvent(new Event("change"));document.querySelector("#weights input").value=5;document.querySelector("#policyForm .primary").click()');
   assert.match(await text('deviceSummary'),/8 keys/);
   await click('own');
+  await agree();
   await js('const input=document.getElementById("address");input.value="secret marker";input.dispatchEvent(new Event("input"))');
   assert.equal(await js('input.value'),'');
   await click('read');

@@ -73,9 +73,9 @@
 #locations label{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:space-between;margin:6px 0}
 #devices p{font-size:13px}
 .outcome{position:sticky;top:70px;border-radius:10px}
-.decision{padding:22px 24px;border-radius:12px;background:#fff6e7;color:#835313}
-.decision.both{background:#eff8f3;color:#286346}
-.decision.at-risk{background:#fff1ed;color:#943c28}
+.decision{padding:22px 24px 22px 28px;border-radius:12px;border-left:8px solid #b87500;background:#ffe9b8;color:#5c3b00}
+.decision.both{border-left-color:var(--green);background:#d6f0e2;color:#0f4a31}
+.decision.at-risk{border-left-color:var(--red);background:#fbd7cf;color:#7a2418}
 #mode{font-size:13px;font-weight:570;line-height:1.35;display:inline-flex;align-items:center;gap:8px}
 #mode::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
 #headline{margin:10px 0;font-size:clamp(22px,2.1vw,30px);font-weight:630;line-height:1.1;text-wrap:pretty}
@@ -83,7 +83,7 @@
 .matrix{margin:18px 0 12px}
 .matrix-row{display:grid;grid-template-columns:1.1fr 1fr 1fr;border-bottom:1px solid var(--line);align-items:start;gap:10px;padding:13px 0;font-size:14px;font-weight:535}
 .matrix-row:first-child{color:var(--muted);font-size:13px;font-weight:515;padding:7px 0}
-.matrix-row strong{font-weight:540}
+.matrix-row strong{font-weight:640;font-size:1.3em;line-height:1.2}
 .matrix-row small{display:block;color:var(--muted);font-size:12px;font-weight:430;margin-top:2px}
 .matrix-row .met{color:var(--green)}
 .matrix-row .danger,#low.warn{color:var(--red)}
@@ -148,7 +148,7 @@ meter::-moz-meter-bar{background:currentColor;border-radius:2px}
   .outcome{position:static}
   #signers fieldset{margin-bottom:4px}
   #signers fieldset::after{content:attr(data-state);text-transform:capitalize;font-size:13px;font-weight:560}
-  .decision{background:white!important;padding:10px 0}
+  .decision{background:white!important;border-left:0;padding:10px 0}
   #signers fieldset,.matrix,.decision,.trial{break-inside:avoid}
 }
 #risk{margin:0 0 32px}

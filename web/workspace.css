@@ -11,6 +11,7 @@ body{font-size:14px;color:#292926;font-variation-settings:"opsz" 14}
 .rail-top,.toolbar,.wordmark,.help-link{display:flex;align-items:center}
 .rail-top{height:52px;flex:none;justify-content:space-between;padding:0 1px 0 8px}
 .wordmark{font-weight:700;font-size:17px;letter-spacing:-.04em;gap:7px}
+.wordmark small{display:block;font-size:11px;font-weight:450;letter-spacing:0;color:#676764;line-height:1.2}
 .rail-top button{color:#71716e;font-size:15px}
 #navigation nav p{color:#757570;font-size:12px;margin:25px 10px 6px;font-weight:560}
 #navigation nav p:first-child{margin-top:16px}

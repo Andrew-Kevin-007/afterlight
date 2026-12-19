@@ -24,7 +24,8 @@ export function page(path,hosted=false){
   const template=load('shell.html').replace('@@layout@@',()=>layout);
   const styles=path==='/'?'home':path==='/drill'?'console':workspace?'review':'guide';
   const script=path==='/drill'?'desk':workspace?'review':path==='/'?'tour':null;
-  const [title,body]=load(name).trim().split(/\r?\n([\s\S]*)/);
+  const [title,source]=load(name).trim().split(/\r?\n([\s\S]*)/);
+  const body=path==='/dashboard'?source.replace('<h1>Signer review</h1>','<h1>Wallet console</h1>'):source;
   return template.replaceAll('@@title@@',()=>path==='/dashboard'?'Wallet console':title).replace('@@mode@@',hosted?'static':'local')
     .replace('@@class@@',name.split('.')[0]).replace('@@body@@',()=>body)
     .replace('@@font@@',licensed?'die-grotesk.woff2':'inter.woff2')

@@ -88,9 +88,10 @@ Documentation
       <li><b>Simulated</b> calls were refused before submission. The code comes from the contract simulation.</li>
     </ul>
     <p>Use <b>Check receipts</b> to compare successful hashes and ledger numbers with Horizon. That checks inclusion only. <a href="https://developers.stellar.org/docs/learn/fundamentals/networks">Testnet resets</a> may remove historical records. Export JSON to keep the selected run.</p>
-    <h2 id="recovery">What remains locked?</h2>
-    <p>The browser exercise stops after the old key fails. In the <a href="/drill#proof">recorded recovery evidence</a>, a Soroban registry also confirms control of a previously enrolled ML-DSA-65 key. A local verifier checks proof of seed knowledge. Two committee keys controlled by one operator attest to the result. The contract verifies their signatures.</p>
+    <h2 id="recovery">What the browser does and does not show</h2>
+    <p>The browser demonstrates signer review and the freeze: it ends when the old key’s payment is refused. Successor-account recovery and the ML-DSA recovery proof are not performed in the browser. They are recorded testnet evidence from the native drill. In the <a href="/drill#proof">recorded recovery evidence</a>, a Soroban registry confirms control of a previously enrolled ML-DSA-65 key. A local verifier checks proof of seed knowledge. Two committee keys controlled by one operator attest to the result. The contract verifies their signatures.</p>
     <p>Restoring spending authority is a local reference model. The protected test account stays locked. Afterlight cannot freeze or restore a real wallet.</p>
+    <p>Restoring spending authority is a local reference model. Afterlight cannot freeze or restore a real wallet.</p>
     <h2 id="technical">Run the native exercise</h2>
     <p>Use Node.js 26, npm and stable Rust with edition 2024 support. The compiled contract is included. Run these commands from the repository root.</p>
     <pre><code>npm ci --prefix drill --ignore-scripts

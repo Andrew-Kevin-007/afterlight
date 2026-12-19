@@ -709,7 +709,6 @@ function route(){
   $('demo').setAttribute('aria-pressed',String(!own()));
   $('own').setAttribute('aria-pressed',String(own()));
   $('lookup').hidden=!own();
-  document.querySelector('h1').textContent=own()?'Wallet console':'Signer review';
   document.querySelector('.switcher').hidden=personal;
   if(own())savedControls();
   else{
