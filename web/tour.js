@@ -72,28 +72,65 @@ for(const tour of document.querySelectorAll('[data-tour]')){
   });
   observer.observe(tour);
   update(false);
-  // Start the hero on the first render, even before the observer's first delivery.
+  // Start on the first render, even before the observer's first delivery.
   const rect=tour.getBoundingClientRect();
   visible=rect.bottom>0&&rect.top<innerHeight;
   sync();
 }
 
-const scene=document.querySelector('.mapping');
-const toggle=scene.querySelector('.playback');
-let playing=allowAutoplay();
-let onscreen=false;
-function syncScene(){
-  scene.classList.toggle('paused',!playing||!onscreen||document.hidden);
-  if(playing)scene.classList.add('motion-enabled');
-  toggle.querySelector('use').setAttribute('href',playing?'/icons.svg#pause':'/icons.svg#play');
-  toggle.setAttribute('aria-label',(playing?'Pause':'Play')+' device example');
-  toggle.hidden=reduced.matches;
+// The product film mounts itself; the hero button scrolls to it and plays it from the start.
+const film=document.getElementById('film');
+const player=import('./film.mjs')
+  .then(module=>typeof module.mount==='function'?module.mount(film):undefined)
+  .catch(()=>undefined);
+document.getElementById('watch').onclick=event=>{
+  event.preventDefault();
+  if(!film.hasAttribute('tabindex'))film.tabIndex=-1;
+  film.scrollIntoView({behavior:reduced.matches?'auto':'smooth',block:'start'});
+  film.focus({preventScroll:true});
+  player.then(controls=>controls?.play?.());
+};
+
+// The engine examples load as their section approaches.
+const bench=document.getElementById('experiment');
+new IntersectionObserver((entries,observer)=>{
+  if(!entries.some(entry=>entry.isIntersecting))return;
+  observer.disconnect();
+  import('./showcase.mjs').catch(()=>{
+    document.getElementById('verdict').textContent='The compiler could not load in this browser.';
+  });
+},{rootMargin:'100% 0px'}).observe(bench);
+
+// Recorded drill figures and receipts come from the published report.
+const sum=accounts=>accounts.reduce((total,account)=>total+Number(account.LFUND),0);
+function showReport(report){
+  const confirmed=report.transactions.filter(t=>t.result==='success'&&/^[a-f0-9]{64}$/.test(t.hash)&&Number.isSafeInteger(t.ledger));
+  const started=new Date(report.started);
+  const values={issued:sum(report.before),retained:sum(report.after),confirmed:confirmed.length};
+  if(!Object.values(values).every(Number.isFinite)||Number.isNaN(started.getTime()))return;
+  const text={...Object.fromEntries(Object.entries(values).map(([k,v])=>[k,v.toLocaleString('en-US')])),
+    date:started.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})};
+  for(const node of document.querySelectorAll('[data-report]')){
+    if(Object.hasOwn(text,node.dataset.report))node.textContent=text[node.dataset.report];
+  }
+  const receipts=document.getElementById('receipts');
+  receipts.querySelector('ol').replaceChildren(...confirmed.map(t=>{
+    const item=document.createElement('li');
+    const step=document.createElement('span');
+    const link=document.createElement('a');
+    const ledger=document.createElement('small');
+    step.textContent=t.step;
+    link.href='https://stellar.expert/explorer/testnet/tx/'+t.hash;
+    link.rel='noopener noreferrer';
+    link.textContent=t.hash.slice(0,8)+'…'+t.hash.slice(-8);
+    ledger.textContent='Ledger '+t.ledger.toLocaleString('en-US');
+    item.append(step,ledger,link);
+    return item;
+  }));
+  receipts.querySelector('summary').textContent=confirmed.length+' confirmed transactions';
+  receipts.hidden=!confirmed.length;
 }
-toggle.onclick=()=>{playing=!playing;syncScene();};
-new IntersectionObserver(entries=>{
-  onscreen=entries.at(-1).isIntersecting;
-  syncScene();
-},{threshold:0.2}).observe(scene);
-document.addEventListener('visibilitychange',syncScene);
-reduced.addEventListener('change',()=>{playing=allowAutoplay();syncScene();});
-syncScene();
+addEventListener('load',()=>{
+  fetch(film.dataset.report).then(response=>response.ok?response.json():Promise.reject(Error(response.status)))
+    .then(showReport).catch(()=>{});
+},{once:true});

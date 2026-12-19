@@ -18,7 +18,7 @@ test('hosted pages use only published assets, routes and anchors',()=>{
       const dest=url.pathname;
       const name=dest.slice(1);
       if(routes.has(dest)){
-        if(url.hash&&!['#example','#start-drill','#rejected'].includes(url.hash))
+        if(url.hash&&!['#example','#start-drill','#rejected','#practice-000'].includes(url.hash))
           assert.ok(page(dest,true).includes('id="'+url.hash.slice(1)+'"'),href);
       } else assert.ok(files.includes(name)||vendor.has(name)||name==='report.json',href);
     }
@@ -41,11 +41,11 @@ test('public reads and sample pages avoid signing code and the lazy loader pins 
   }
 });
 
-test('landing page contains responsive recordings of both example workflows only',()=>{
+test('landing page contains a responsive recording of the freeze workflow only',()=>{
   const home=page('/',true);
   assert.doesNotMatch(home,/<iframe|<script[^>]+(?:desk|review)\.js/);
-  assert.deepEqual([...home.matchAll(/data-tour="([^"]+)"/g)].map(m=>m[1]),['access','freeze']);
-  for(const tour of ['access','freeze']){
+  assert.deepEqual([...home.matchAll(/data-tour="([^"]+)"/g)].map(m=>m[1]),['freeze']);
+  for(const tour of ['freeze']){
     for(const variant of ['','-phone']){
       const name=tour+variant;
       assert.ok(files.includes(name+'.webm'));

@@ -7,7 +7,7 @@ export const files=[
   'style.css','workspace.css','home.css','guide.css','console.css','review.css',
   'wallet.mjs','sdk.mjs','timeline.mjs','review.js','policy.mjs','rehearsal.mjs','tour.js','desk.js',
   'site.js','network.mjs','scenarios.mjs','compiler.mjs','compiler-worker.mjs','firewall.mjs','remedy.mjs',
-  'assurance.mjs','drills.mjs','mark.svg','icons.svg','help.svg','wallpaper.webp',
+  'assurance.mjs','drills.mjs','film.mjs','film.css','showcase.mjs','mark.svg','icons.svg','help.svg','wallpaper.webp',
   'dock.svg','access.webp','freeze.webp','access-phone.webp','freeze-phone.webp',
   'access.webm','freeze.webm','access-phone.webm','freeze-phone.webm',
   'laptop.webp','lookup.webp','rejected.webp','successor.webp',

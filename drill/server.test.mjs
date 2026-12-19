@@ -37,7 +37,7 @@ test('only a same-origin console request can launch a single fixed drill',async 
   const landing=await (await get('/')).text();
   const total=accounts=>accounts.reduce((sum,a)=>sum+Number(a.LFUND),0);
   const values=[total(example.before),total(example.after),example.transactions.filter(t=>t.result==='success').length];
-  assert.deepEqual([...landing.matchAll(/<dd>([\d,]+)<\/dd>/g)].map(m=>m[1]),values.map(n=>n.toLocaleString('en-US')));
+  assert.deepEqual([...landing.matchAll(/<dd data-report="\w+">([\d,]+)<\/dd>/g)].map(m=>m[1]),values.map(n=>n.toLocaleString('en-US')));
   assert.ok(landing.includes('href="/dashboard"'));
   assert.doesNotMatch(landing,/desk\.js|<iframe|class="preview"/);
   assert.equal((await get('/api/report/..%2Fpackage.json')).status,404);

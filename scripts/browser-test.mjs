@@ -92,19 +92,39 @@ async function exercise(client,origin){
     assert.equal(await js('readCount'),0,'Unexpected outbound request from '+path);
     assert.equal(await js('typeof StellarSdk'),'undefined','Signing SDK loaded before consent');
     if(path==='/'){
-      assert.equal(await js('document.querySelectorAll("video").length'),2);
-      assert.equal(await js('document.querySelectorAll("video[src]").length'),0,'Reduced motion should leave both posters still');
+      assert.equal(await js('document.querySelectorAll("video").length'),1);
+      assert.equal(await js('document.querySelectorAll("video[src]").length'),0,'Reduced motion should leave the poster still');
       assert.equal(await js('document.querySelectorAll("iframe,#runs,#signers").length'),0);
+      // Reduced motion mounts the film as a still storyboard with no cursor.
+      await waitFor('document.querySelectorAll("#film .fc-board>li").length===8');
+      assert.equal(await js('document.querySelectorAll("#film .fc-cursor,#film .fc-stage").length'),0);
+      assert.match(await js('document.querySelector("#film figcaption").textContent'),/Payments survive\. .*payments still go through/);
+      await click('watch');
+      assert.equal(await js('document.activeElement.id'),'film');
+      // The landing examples are computed by the engine as their section nears.
+      await js('document.getElementById("experiment").scrollIntoView()');
+      await waitFor('document.querySelectorAll("#figures dd").length===3');
+      assert.deepEqual(await js('Array.from(document.querySelectorAll("#figures dd"),d=>d.textContent)'),['0','1','1']);
+      assert.equal(await js('document.getElementById("bench").dataset.verdict'),'broken');
+      assert.deepEqual(await js('Array.from(document.querySelectorAll("#map li"),l=>l.dataset.tone??"")'),['bad','good','']);
+      await js('document.querySelector("input[name=key1][value=\'2\']").click()');
+      assert.equal(await js('document.getElementById("bench").dataset.verdict'),'holds');
+      assert.match(await text('verdict'),/No single point of failure/);
+      assert.ok(await js('document.querySelectorAll("#fix .ranked li").length>=1&&!!document.querySelector("#fix .tx dd")'));
+      assert.deepEqual(await js('Array.from(document.querySelectorAll("#gate li"),l=>l.dataset.verdict)'),['block','warn','warn','allow']);
+      assert.match(await text('caseGate'),/Key-change threshold 2 → 4Blocked/);
+      await waitFor('!document.getElementById("receipts").hidden');
+      assert.deepEqual(await js('Array.from(document.querySelectorAll(".stats dd"),d=>d.textContent)'),['3,000','1,000','11']);
       await click('dismiss');
       assert.equal(await js('document.getElementById("notice").hidden'),true);
-      await js('document.querySelector("[data-tour=access] button").click()');
-      await waitFor('document.getElementById("signerMovie").currentTime>0');
-      await js('document.querySelector("[data-tour=access] button").click()');
-      assert.ok(await js('document.getElementById("signerMovie").paused'));
-      assert.equal(await js('document.getElementById("freezeMovie").hasAttribute("src")'),false);
       await js('document.querySelector("[data-tour=freeze]").scrollIntoView()');
       await js('document.querySelector("[data-tour=freeze] button").click()');
       await waitFor('document.getElementById("freezeMovie").currentTime>0');
+    }
+    if(path==='/docs/'){
+      assert.equal(await js('[...document.querySelectorAll(\'a[href^="#"]\')].filter(a=>!document.getElementById(a.hash.slice(1))).length'),0,'Docs link to a missing anchor');
+      for(const id of ['concepts','compiler','fix-rules','firewall','transactions','drills','recovery','limits','standards'])
+        assert.ok(await js('!!document.getElementById('+JSON.stringify(id)+')'),'Docs section missing: '+id);
     }
     if(path==='/support'){
       await js('const search=document.getElementById("topics");search.value="zzzz";search.dispatchEvent(new Event("input"))');
@@ -334,25 +354,35 @@ async function exercise(client,origin){
   await click('clearLog');
   await click('clearLog');
   assert.equal(await js('localStorage.length'),0);
-  // Check a fresh landing without clicks, including responsive source changes.
+  // A fresh landing with motion: the film plays, and the hero button restarts it.
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
   await open('/');
-  const hero='document.getElementById("signerMovie")';
-  await waitFor(hero+'.currentTime>0.25');
-  assert.ok(await js(hero+'.autoplay&&'+hero+'.muted&&'+hero+'.playsInline&&'+hero+'.loop'));
-  assert.equal(await js('document.querySelector("#freezeMovie").hasAttribute("src")'),false);
+  const stage='document.querySelector("#film .fc-stage")',toggle='document.querySelector("#film .fc-play")';
+  await waitFor('document.querySelectorAll("#film .fc-chapter").length===8');
+  await js('document.querySelectorAll("#film .fc-chapter")[3].click()');
+  assert.equal(await js(stage+'.dataset.scene'),'4');
+  await js(toggle+'.click()');
+  assert.equal(await js(toggle+'.getAttribute("aria-label")'),'Play product film');
+  await click('watch');
+  await waitFor(stage+'.dataset.scene==="1"&&'+toggle+'.getAttribute("aria-label")==="Pause product film"');
+  assert.equal(await js('document.activeElement.id'),'film');
+  // The freeze recording plays only in view and keeps a manual pause.
+  const movie='document.getElementById("freezeMovie")';
+  assert.equal(await js(movie+'.hasAttribute("src")'),false);
   await js('document.querySelector("[data-tour=freeze]").scrollIntoView({block:"center"})');
-  await waitFor('document.getElementById("freezeMovie").currentTime>0.15&&'+hero+'.paused');
+  await waitFor(movie+'.currentTime>0.15');
+  assert.ok(await js(movie+'.autoplay&&'+movie+'.muted&&'+movie+'.playsInline&&'+movie+'.loop'));
   await js('scrollTo(0,0)');
-  await waitFor('!'+hero+'.paused');
+  await waitFor(movie+'.paused');
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:850,mobile:false,deviceScaleFactor:1});
-  await waitFor(hero+'.currentSrc.endsWith("/access-phone.webm")&&'+hero+'.currentTime>0.15');
-  await js('document.querySelector("[data-tour=access] button").click()');
-  await js('scrollTo(0,document.body.scrollHeight)');
-  await delay(150);
+  await js('document.querySelector("[data-tour=freeze]").scrollIntoView({block:"center"})');
+  await waitFor(movie+'.currentSrc.endsWith("/freeze-phone.webm")&&'+movie+'.currentTime>0.15');
+  await js('document.querySelector("[data-tour=freeze] button").click()');
   await js('scrollTo(0,0)');
   await delay(150);
-  assert.ok(await js(hero+'.paused'),'A manual pause must survive scrolling');
+  await js('document.querySelector("[data-tour=freeze]").scrollIntoView({block:"center"})');
+  await delay(150);
+  assert.ok(await js(movie+'.paused'),'A manual pause must survive scrolling');
   // Refuse autoplay until the visitor chooses Play, as a strict browser would.
   await send('Page.addScriptToEvaluateOnNewDocument',{source:`
     const nativePlay=HTMLMediaElement.prototype.play;
@@ -363,13 +393,14 @@ async function exercise(client,origin){
     };
   `});
   await open('/');
-  await waitFor('!!document.querySelector("[data-tour=access] button[data-blocked]")');
-  assert.ok(await js(hero+'.paused'));
-  await js('window.allowPlay=true;document.querySelector("[data-tour=access] button").click()');
-  await waitFor(hero+'.currentTime>0.1');
-  assert.ok(await js('!document.querySelector("[data-tour=access] button[data-blocked]")'));
+  await js('document.querySelector("[data-tour=freeze]").scrollIntoView({block:"center"})');
+  await waitFor('!!document.querySelector("[data-tour=freeze] button[data-blocked]")');
+  assert.ok(await js(movie+'.paused'));
+  await js('window.allowPlay=true;document.querySelector("[data-tour=freeze] button").click()');
+  await waitFor(movie+'.currentTime>0.1');
+  assert.ok(await js('!document.querySelector("[data-tour=freeze] button[data-blocked]")'));
   assert.deepEqual(errors,[],'Uncaught browser or network errors');
-  console.log('Passed six responsive pages, compiler worker, firewall block, unsigned fix preview, account assurance, drill schedule, wallet signature verification, muted autoplay, manual playback, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
+  console.log('Passed six responsive pages, product film, landing engine examples, docs anchors, compiler worker, firewall block, unsigned fix preview, account assurance, drill schedule, wallet signature verification, muted autoplay, manual playback, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
 }
 
 await withPreview(exercise);

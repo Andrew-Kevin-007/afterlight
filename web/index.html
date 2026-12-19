@@ -1,70 +1,83 @@
-Test your Stellar signing rules
+Signer assurance for Stellar
 <div class="wrap">
-  <section class="hero">
-    <h1>Would one lost key lock your team out?</h1>
-    <p>Test your Stellar wallet’s signing rules without risking real funds.</p>
-    <div class="actions">
-      <a class="primary" href="/dashboard">Check an account</a>
-      <a class="primary phone-drill" href="/drill">Run a freeze drill</a>
-      <a class="secondary" href="/review">Try an example</a>
-    </div>
-  </section>
-  <figure class="desktop" data-tour="access">
-    <div class="mac">
-      <div class="titlebar" aria-hidden="true">
-        <i></i><i></i><i></i>@@icon:panel@@@@icon:history@@@@icon:file@@
-        <span>Signer review</span>@@icon:plus@@
-      </div>
-      <div class="screen">
-        <picture>
-          <source media="(max-width: 650px)" srcset="/access-phone.webp">
-          <img src="/access.webp" alt="Afterlight’s signer review for a three-key Stellar treasury" width="1656" height="984" fetchpriority="high">
-        </picture>
-        <video id="signerMovie" autoplay muted playsinline loop preload="none" aria-label="Signer review walkthrough" aria-describedby="signerText"></video>
-      </div>
-    </div>
-    <div class="dock" aria-hidden="true"><img src="/dock.svg" width="344" height="70" alt=""></div>
-    <button class="playback icon-btn" hidden aria-controls="signerMovie" aria-label="Play signer walkthrough">@@icon:play@@</button>
-    <figcaption id="signerText" class="sr-only">With one of three keys lost, the team can pay but cannot replace a key. Losing two keys blocks both actions. The operator restores one key and previews the disposable testnet check without submitting.</figcaption>
-  </figure>
-
-  <section id="experiment" class="chapter">
-    <h2>Two keys can disappear together.</h2>
-    <figure class="mapping">
-      <div id="deviceScene" aria-hidden="true">
-        <div class="computer"><i></i><span>Laptop · 2 keys</span></div>
-        <div class="phone"><i></i><span>Phone · 1 key</span></div>
-        <div class="map-window">
-          <div class="map-wall"></div>
-          <div class="map-content">
-            <strong>Three-key treasury</strong>
-            <div class="map-meta">3 keys on 2 devices</div>
-            <div><span>Finance lead</span> Laptop <b class="switch-key">Lost</b></div>
-            <div><span>Operations</span> Laptop <b class="switch-key">Lost</b></div>
-            <div><span>Backup key</span> Phone <b>Available</b></div>
-          </div>
+  <section class="hero" aria-labelledby="heroTitle">
+    <p class="eyebrow">Signer assurance for Stellar</p>
+    <h1 id="heroTitle"><span>Lose a key.</span> <span>Keep the treasury.</span></h1>
+    <div class="hero-foot">
+      <p class="lede">Afterlight maps every way your signer setup can fail, writes the smallest fix, and proves recovery on Stellar before an incident does.</p>
+      <div class="cta">
+        <div class="actions">
+          <a class="primary" id="watch" href="#film">@@icon:play@@ Watch the 50-second demo</a>
+          <a class="secondary" href="/review#laptop">Break a sample treasury</a>
         </div>
-        <div class="caption ready-note"><b>All three keys available</b><span>Two signatures can approve a payment.</span></div>
-        <div class="caption lost-note"><b>One key left</b><span>It takes two to send a payment.</span></div>
+        <ul class="proof">
+          <li>Verified on Stellar testnet</li>
+          <li><b data-report="confirmed">11</b> confirmed transactions</li>
+          <li>ML-DSA recovery evidence</li>
+        </ul>
       </div>
-      <button class="playback icon-btn" hidden aria-controls="deviceScene" aria-label="Play device example">@@icon:play@@</button>
-      <figcaption class="sr-only">Losing the shared laptop removes two of three signing keys. The one on the phone falls short of the payment threshold.</figcaption>
-    </figure>
-    <div class="thirds">
-      <div><h3>Start with an address</h3><p>Use a public Stellar address to see which keys can approve payments and replace other signers.</p></div>
-      <div><h3>Group keys by device</h3><p>Put two keys on one laptop. Mark it lost, then exposed. Compare what your team and a thief could each approve.</p></div>
-      <div><h3>Try a different rule</h3><p>Change the weights in a local model. See if any threshold can block a stolen device and still let the team pay.</p></div>
     </div>
-    <a class="textlink" href="/review#laptop">Try the lost laptop example</a>
   </section>
 
-  <section class="chapter race" id="drill">
-    <h2>What if the thief signs first?</h2>
-    <div class="thirds">
-      <div><h3>Set up a freeze</h3><p>Two of three test accounts allow a separate key to trigger a one-time freeze. Each account starts with 1,000 LFUND.</p></div>
-      <div><h3>Run both outcomes</h3><p>The thief empties the ordinary account and removes one freeze in time. On the third account, the freeze gets there first.</p></div>
-      <div><h3>Inspect the next payment</h3><p>The original key tries to spend again. Open the rejection and compare it with the freeze transaction on Stellar testnet.</p></div>
+  <figure id="film" data-report="@@report@@" aria-label="Afterlight product film"></figure>
+
+  <nav class="loop" aria-label="The assurance loop">
+    <ol>
+      <li><a href="/review"><small>01</small><b>Detect</b><span>Signer review</span></a></li>
+      <li><a href="/review#laptop"><small>02</small><b>Simulate</b><span>Lost laptop</span></a></li>
+      <li><a href="/review#practice-000"><small>03</small><b>Fix</b><span>Ranked repairs</span></a></li>
+      <li><a href="/review#firewall"><small>04</small><b>Block</b><span>Change firewall</span></a></li>
+      <li><a href="/drill#start-drill"><small>05</small><b>Rehearse</b><span>Testnet drill</span></a></li>
+      <li><a href="/drill#proof"><small>06</small><b>Prove</b><span>Testnet evidence</span></a></li>
+    </ol>
+  </nav>
+
+  <section id="experiment" class="chapter" aria-labelledby="computedTitle">
+    <header class="head">
+      <p class="eyebrow">Detect · Simulate</p>
+      <h2 id="computedTitle">Every failure, computed.</h2>
+      <p class="lede">Afterlight checks every combination of lost and stolen devices, up to <span data-engine="limit">4,096</span> per layout, and returns the minimal attack paths, the single points of failure, and a proof when no threshold can work.</p>
+    </header>
+    <div class="bench" id="bench" data-verdict="pending">
+      <form class="layout" id="layout" aria-describedby="layoutHint">
+        <p id="layoutHint" class="hint">Move three keys between devices and watch the result change.</p>
+        <div class="map" id="map"></div>
+      </form>
+      <div class="result">
+        <p class="verdict" aria-live="polite"><i aria-hidden="true"></i><span id="verdict">Loading the compiler…</span></p>
+        <dl class="figures" id="figures"></dl>
+        <div class="rail" id="rail"></div>
+        <p class="evidence" id="checked"></p>
+      </div>
     </div>
+  </section>
+
+  <section class="chapter split" aria-labelledby="fixTitle">
+    <header class="head">
+      <p class="eyebrow">Fix</p>
+      <h2 id="fixTitle">The fix, written for you.</h2>
+      <p class="lede">Ranked repairs that never strand the keys you hold, exported as an unsigned Stellar transaction you sign in your own wallet.</p>
+      <a class="textlink" href="/review#practice-000">Open the fix planner</a>
+    </header>
+    <div class="card fix" id="fix"></div>
+  </section>
+
+  <section class="chapter split" aria-labelledby="firewallTitle">
+    <header class="head">
+      <p class="eyebrow">Block</p>
+      <h2 id="firewallTitle">A firewall for signer changes.</h2>
+      <p class="lede">Paste any transaction. If it would strand your keys, lower your defences or open a payment attack, Afterlight blocks it before anyone signs.</p>
+      <a class="textlink" href="/review#firewall">Check a change</a>
+    </header>
+    <ol class="card gate" id="gate"></ol>
+  </section>
+
+  <section class="chapter proofs" aria-labelledby="proofTitle">
+    <header class="head">
+      <p class="eyebrow">Rehearse · Prove</p>
+      <h2 id="proofTitle">Proof, not promises.</h2>
+      <p class="lede">Recorded testnet drill: <span data-report="issued">3,000</span> LFUND issued, <span data-report="retained">1,000</span> retained and locked, <span data-report="confirmed">11</span> confirmed transactions, receipts checked against Horizon.</p>
+    </header>
     <figure class="desktop" data-tour="freeze">
       <div class="mac">
         <div class="titlebar" aria-hidden="true">
@@ -80,38 +93,92 @@ Test your Stellar signing rules
         </div>
       </div>
       <button class="playback icon-btn" hidden aria-controls="freezeMovie" aria-label="Play freeze walkthrough">@@icon:play@@</button>
-      <figcaption id="freezeText" class="sr-only">In the recorded testnet example, only the protected account keeps its 1,000 test tokens. The event inspector shows the old key’s rejected payment and explains why there is no confirmation ledger.</figcaption>
+      <figcaption id="freezeText" class="sr-only">In the recorded testnet example, only the protected account keeps its <span data-report="retained">1,000</span> test tokens. The event inspector shows the old key’s rejected payment and explains why there is no confirmation ledger.</figcaption>
     </figure>
     <div class="line receipt-heading">
-      <h3>Recorded testnet drill · 17 December 2026</h3>
+      <h3>Recorded testnet drill · <span data-report="date">17 December 2026</span></h3>
       <a class="textlink" href="@@report@@" download="afterlight-example.json">Download report</a>
     </div>
-    <dl class="thirds stats">
-      <div><dt>LFUND issued across three accounts</dt><dd>3,000</dd></div>
-      <div><dt>LFUND retained and locked</dt><dd>1,000</dd></div>
-      <div><dt>Transactions confirmed on testnet</dt><dd>11</dd></div>
+    <dl class="stats">
+      <div><dt>LFUND issued across three accounts</dt><dd data-report="issued">3,000</dd></div>
+      <div><dt>LFUND retained and locked</dt><dd data-report="retained">1,000</dd></div>
+      <div><dt>Transactions confirmed on testnet</dt><dd data-report="confirmed">11</dd></div>
     </dl>
+    <details class="receipts" id="receipts" hidden>
+      <summary>Confirmed transactions</summary>
+      <ol></ol>
+    </details>
   </section>
 
-  <section class="chapter scenarios">
-    <div class="line">
-      <h2>Pick a situation to rehearse.</h2>
-      <a class="primary" href="/docs">Read the guide</a>
+  <section class="chapter" aria-labelledby="fitTitle">
+    <header class="head">
+      <h2 id="fitTitle">Where Afterlight fits.</h2>
+    </header>
+    <table class="compare">
+      <caption class="sr-only">What each tool does for a multisig treasury</caption>
+      <tbody>
+        <tr><th scope="row">Explorer</th><td>Shows configuration.</td></tr>
+        <tr><th scope="row">Wallet</th><td>Signs what it is given.</td></tr>
+        <tr><th scope="row">Vault</th><td>Holds funds, assumes the signer set is sound.</td></tr>
+        <tr><th scope="row">Monitoring</th><td>Reports changes after they happen.</td></tr>
+        <tr><th scope="row">Audit firm</th><td>Expert, slow, point in time.</td></tr>
+        <tr class="us"><th scope="row"><img src="/mark.svg" width="22" height="22" alt=""> Afterlight</th><td>Simulates failure, writes the fix, blocks unsafe changes, proves recovery on chain.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="chapter audience" aria-labelledby="teamsTitle">
+    <header class="head">
+      <h2 id="teamsTitle">Built for teams with real money in multisig.</h2>
+      <ul class="tags">
+        <li>Protocol treasuries</li><li>Grant programs</li><li>Anchors</li><li>Payment operators</li>
+      </ul>
+    </header>
+    <div class="pricing">
+      <p class="eyebrow">Pricing we are testing</p>
+      <div class="tiers">
+        <div><h3>Free</h3><p>Account check and simulator.</p></div>
+        <div><h3>Paid</h3><p>Continuous assurance and audit evidence, per treasury.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" aria-labelledby="standardsTitle">
+    <header class="head">
+      <h2 id="standardsTitle">Standards in use.</h2>
+    </header>
+    <ul class="standards">
+      <li><code>SEP-7</code><p>Signing links for fixes.</p></li>
+      <li><code>SEP-23</code><p>Key validation.</p></li>
+      <li><code>SEP-53</code><p>Wallet message proofs.</p></li>
+      <li><code>CAP-87</code><p>ML-DSA verification in the recorded recovery.</p></li>
+    </ul>
+  </section>
+
+  <section class="chapter" aria-labelledby="situationsTitle">
+    <div class="line head">
+      <h2 id="situationsTitle">Situations.</h2>
+      <a class="secondary" href="/docs">Read the guide</a>
     </div>
     <div class="cases">
-      <a href="/review#laptop"><h3>A missing laptop</h3><p>See what one backup key can do.</p><img loading="lazy" src="/laptop.webp" width="588" height="1044" alt="Two lost keys on a shared laptop"></a>
-      <a href="/dashboard"><h3>A signer rotation</h3><p>Save a baseline before you change keys.</p><img loading="lazy" src="/lookup.webp" width="588" height="1044" alt="Public account lookup"></a>
-      <a href="/drill#rejected"><h3>A stolen key</h3><p>Inspect a rejected payment.</p><img loading="lazy" src="/rejected.webp" width="588" height="1044" alt="A testnet rejection in the event inspector"></a>
-      <a href="/drill#proof"><h3>A frozen account</h3><p>Check the evidence for the next signer.</p><img loading="lazy" src="/successor.webp" width="588" height="1044" alt="Successor control evidence"></a>
+      <a href="/review#laptop"><h3>A missing laptop</h3><img loading="lazy" src="/laptop.webp" width="588" height="1044" alt="Two lost keys on a shared laptop"></a>
+      <a href="/drill#rejected"><h3>A stolen shared device</h3><img loading="lazy" src="/rejected.webp" width="588" height="1044" alt="A testnet rejection in the event inspector"></a>
+      <a href="/review#firewall"><h3>An unsafe signer change</h3><div class="mini" id="caseGate" aria-hidden="true"></div></a>
+      <a href="/drill#proof"><h3>Recovery proven on testnet</h3><img loading="lazy" src="/successor.webp" width="588" height="1044" alt="Successor control evidence"></a>
     </div>
   </section>
 
-  <section class="chapter closing">
-    <h2>Find the gap before a key goes missing.</h2>
-    <p>Account checks are read-only. Drills use disposable Stellar testnet accounts. The browser demonstrates review and the freeze. Successor-account recovery and the ML-DSA recovery proof are recorded testnet evidence from the native drill, not performed in the browser.</p>
+  <section class="chapter closing" aria-labelledby="closeTitle">
+    <h2 id="closeTitle">Find the gap before a key goes missing.</h2>
+    <ul class="bounds">
+      <li>@@icon:lock@@ Afterlight never asks for a secret key, never signs and never submits.</li>
+      <li>@@icon:search@@ Account checks are read-only.</li>
+      <li>@@icon:shield@@ Drills use disposable testnet accounts.</li>
+      <li>@@icon:file@@ Recovery is recorded native evidence.</li>
+    </ul>
     <div class="actions">
-      <a class="primary" href="/dashboard">Check an account</a>
-      <a class="secondary" href="/review">Try an example</a>
+      <a class="primary" href="/review#laptop">Break a sample treasury</a>
+      <a class="secondary" href="/dashboard">Check an account</a>
     </div>
   </section>
 </div>
