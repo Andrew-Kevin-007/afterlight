@@ -32,7 +32,9 @@ test('read-only inspections bind network and account, suppress cache and discard
     assert.equal(url,'https://horizon.stellar.org/accounts/'+key(0));
     assert.equal(options.cache,'no-store');
     assert.equal(options.credentials,'omit');
-    return Response.json({...account,last_modified_ledger:8192,data:{example:1}});
+    return Response.json({...account,last_modified_ledger:8192,data:{example:1},num_sponsoring:0,num_sponsored:0,
+      balances:[{asset_type:'native',balance:'1.0000000'}],
+      flags:{auth_required:false,auth_revocable:false,auth_immutable:false,auth_clawback_enabled:false}});
   });
   await assert.rejects(inspect(key(0),'unknown'));
   const info=await inspect(key(0),'public');
