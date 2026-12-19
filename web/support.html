@@ -3,10 +3,15 @@ Help center
   <aside aria-label="Help center">
     <b>Help center</b>
     <a href="#main">Browse topics</a>
+    <a href="#wallet-help">Wallet connection</a>
+    <a href="#network">Network mismatch</a>
+    <a href="#rejected">Rejected transactions</a>
+    <a href="#rate-limits">Rate limits</a>
+    <a href="#never">What Afterlight never does</a>
+    <b>More answers</b>
     <a href="#address-help">Account checks</a>
     <a href="#device-help">Keys and devices</a>
     <a href="#funding">Testnet funding</a>
-    <a href="#payment">Freeze drills</a>
     <a href="#receipts">Receipts and exports</a>
     <a href="#privacy">Data and privacy</a>
     <a href="#limits">Security limits</a>
@@ -24,32 +29,73 @@ Help center
       <input id="topics" type="search" placeholder="Search Afterlight help" autocomplete="off" aria-label="Search help topics">
     </label>
     <div class="suggestions">
-      <button data-search="address">Address</button>
+      <button data-search="wallet">Wallet</button>
+      <button data-search="network">Network</button>
+      <button data-search="rejected">Rejected</button>
+      <button data-search="limit">Rate limit</button>
       <button data-search="lost">Lost key</button>
-      <button data-search="funding">Test funding</button>
-      <button data-search="baseline">Baseline</button>
     </div>
     <section id="popular">
       <h2>Popular topics</h2>
       <div class="topics">
-        <a href="#address-help"><h3>Account checks</h3><p>Find the right address and network.</p><svg aria-hidden="true"><use href="/help.svg#review"/></svg></a>
-        <a href="#device-help"><h3>Keys and devices</h3><p>Model a lost laptop or stolen key.</p><svg aria-hidden="true"><use href="/help.svg#devices"/></svg></a>
+        <a href="#wallet-help"><h3>Wallet connection</h3><p>Connect Varial and verify a key.</p><svg aria-hidden="true"><use href="/help.svg#review"/></svg></a>
+        <a href="#network"><h3>Network mismatch</h3><p>Match the wallet, account and console.</p><svg aria-hidden="true"><use href="/help.svg#devices"/></svg></a>
+        <a href="#rejected"><h3>Rejected transactions</h3><p>Read the code and build again.</p><svg aria-hidden="true"><use href="/help.svg#receipt"/></svg></a>
+        <a href="#rate-limits"><h3>Rate limits</h3><p>Wait out Horizon and Friendbot.</p><svg aria-hidden="true"><use href="/help.svg#funding"/></svg></a>
         <a href="#payment"><h3>Freeze drills</h3><p>Understand the old key’s rejection.</p><svg aria-hidden="true"><use href="/help.svg#freeze"/></svg></a>
-        <a href="#receipts"><h3>Receipts</h3><p>Check a hash and export a report.</p><svg aria-hidden="true"><use href="/help.svg#receipt"/></svg></a>
-        <a href="#funding"><h3>Testnet funding</h3><p>Resolve Friendbot delays.</p><svg aria-hidden="true"><use href="/help.svg#funding"/></svg></a>
-        <a href="#privacy"><h3>Privacy</h3><p>See what leaves your device.</p><svg aria-hidden="true"><use href="/help.svg#privacy"/></svg></a>
+        <a href="#never"><h3>What we never do</h3><p>Keys, signing and your data.</p><svg aria-hidden="true"><use href="/help.svg#privacy"/></svg></a>
       </div>
     </section>
     <h2 id="questions">Questions and answers</h2>
-    <p id="noMatch" role="status" hidden>No matching answer. Try “funding”, “address” or “proof”.</p>
+    <p id="noMatch" role="status" hidden>No matching answer. Try “wallet”, “network” or “proof”.</p>
+    <details id="wallet-help">
+      <summary>How do I connect my wallet?</summary>
+      <p>Use the Varial (Freighter) browser extension, unlocked, in the same browser. Open the <a href="/dashboard">wallet console</a> directly, not inside another page, over HTTPS or on this computer. Choose the network your wallet uses, then <b>Connect wallet</b>.</p>
+      <p>Check the full address and site origin. Approve only the short-lived Afterlight message, which expires after 90 seconds. Reject any transaction prompt. If no wallet responds, unlock the extension and try again, or read a public address without signing.</p>
+      <p>The signature is checked in this tab. It records a moment in time. It does not create an online account or prove spending authority. Clear the review to remove the result, then revoke the site connection in the extension if you no longer need it.</p>
+    </details>
+    <details id="network">
+      <summary>Why does it say the network does not match?</summary>
+      <p>The wallet, the console and the account must all be on the same network: public or testnet. If the wallet uses another one, Afterlight asks you to select the same network in both and reconnect.</p>
+      <p>An address that exists on only one network reads as unavailable on the other. A pasted transaction is decoded for the account’s own network, and fix transactions are built only for it. The SEP-7 link carries the network passphrase, so your wallet can show which network it is for.</p>
+    </details>
+    <details id="rejected">
+      <summary>Why was my fix transaction rejected?</summary>
+      <p>Afterlight never submits, so a rejection comes from your wallet or the network. Read the result code:</p>
+      <ul>
+        <li><code>tx_too_late</code>: more than 15 minutes passed since it was built. Build it again.</li>
+        <li><code>tx_bad_seq</code>: another transaction from the account used its sequence number. Read the account again and rebuild.</li>
+        <li><code>tx_bad_auth</code> or <code>op_bad_auth</code>: the signatures did not reach the required threshold or were made for another network. Changes to signers or thresholds need the key-change threshold, so collect enough signatures in your wallet.</li>
+        <li><code>tx_insufficient_fee</code>: the network is busy. Try again later.</li>
+      </ul>
+      <p>Before building, Afterlight stops if the account’s signers or thresholds changed since the review. Read the account again and pick the fix again. See <a href="/docs#transactions">fix transactions</a>.</p>
+    </details>
+    <details id="blocked">
+      <summary>Why did the firewall block or warn about my change?</summary>
+      <p>A block means some action could no longer be approved by any key set, or by the keys you hold. A warning means a new single point of failure, fewer devices for an attacker, payments needing more weight than key changes, an unmodelled signer, or a layout too large to check. Each reason is listed with the check. The full rules are in <a href="/docs#firewall">the firewall</a>.</p>
+    </details>
+    <details id="no-fix">
+      <summary>Why is there no fix for my account?</summary>
+      <p>Fixes appear only when a single point of failure exists, the keys marked Available can approve key changes today, and the layout has at most 8 devices. A candidate is shown only if it passes every rule in <a href="/docs#fix-rules">how fixes are chosen</a>. If none does, try grouping devices differently or changing weights by hand in the firewall.</p>
+    </details>
+    <details id="rate-limits">
+      <summary>What do request limits mean?</summary>
+      <p>Stellar Horizon limits how often one connection can ask. When it says the request limit is reached or Horizon is busy, wait a minute and try again. Afterlight repeats a read only while Horizon indexes a new transaction. It never repeats a funding request or a submission.</p>
+      <p>Browser testnet runs and drills wait one minute between starts. The local native runner accepts one drill at a time, with a minute between starts and a 15-minute timeout. Friendbot has its own limits: see <a href="#funding">test funding</a>.</p>
+    </details>
+    <details id="never">
+      <summary>What does Afterlight never do?</summary>
+      <ul>
+        <li>Never asks for a secret key, recovery phrase or backup file.</li>
+        <li>Never signs or submits a transaction for your account. Drills sign only with disposable testnet keys they create and then discard.</li>
+        <li>Never holds funds or changes a real account. Account checks only read public data.</li>
+        <li>Never freezes or restores a real wallet.</li>
+        <li>No server login, user database or analytics script.</li>
+      </ul>
+    </details>
     <details id="limits">
       <summary>Can Afterlight freeze or recover my real account?</summary>
       <p>No. Account checks only read public information. Drills use new testnet accounts. If you suspect a real compromise, contact your wallet or custody provider through its verified support channel. Never send anyone a recovery phrase, private key or backup file.</p>
-    </details>
-    <details id="wallet-help">
-      <summary>What should my wallet ask me to sign?</summary>
-      <p>Use the Varial (Freighter) browser extension on the same network as the console. Check the full address and site origin. Approve only the short-lived Afterlight wallet check message. Reject unexpected transaction prompts. Afterlight never needs a private key.</p>
-      <p>The signature is checked in this tab. The check records a moment in time. It does not create an online account or prove spending authority. Clear the review to remove the result, then revoke the site connection in the extension if you no longer need it. Other wallets can use a public address without signing.</p>
     </details>
     <details id="address-help">
       <summary>Why can’t I find my address?</summary>
@@ -88,7 +134,7 @@ Help center
     </details>
     <details id="privacy">
       <summary>What data leaves my device?</summary>
-      <p>Reading an account sends its public address to Stellar Horizon. The hosting provider can log ordinary page requests. Afterlight has no user database or analytics script. Device assignments and incident choices stay in the tab. Saving a baseline stores the public address, signer information and thresholds in this browser.</p>
+      <p>Reading an account sends its public address to Stellar Horizon. The hosting provider can log ordinary page requests. Afterlight has no user database or analytics script. Device assignments and incident choices stay in the tab. Saving a baseline stores the public address, signer information and thresholds in this browser. The drill log stores only public testnet receipts.</p>
       <p>Testnet runs contact Friendbot and Horizon. Transactions are public. A signer rehearsal uses fresh keys and the selected numbers. An unusual combination of weights may be recognizable. Browser test keys remain in memory. The local native runner writes public evidence under <code>out/</code>.</p>
       <p>Printed reviews can reveal account relationships and potential weaknesses. Check what is included before sharing any export.</p>
     </details>

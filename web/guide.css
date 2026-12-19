@@ -65,6 +65,55 @@
 .book summary::after{content:"+";color:#585851;font-size:22px;line-height:1;font-weight:400}
 .book details[open] summary::after{content:"−"}
 .book details[open] p:last-child{margin-bottom:24px}
+.book details ul{margin:4px 0 18px}
+.book details li{font-size:16px;margin-bottom:8px}
+.book :is(h1,h2,h3,summary),.topics h3{text-wrap:balance}
+.book .eyebrow{font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:18px}
+.docs .book>h2{margin-top:76px;padding-top:44px;border-top:1px solid var(--line)}
+.book .sub{font-size:21px;line-height:1.35;letter-spacing:-.022em;color:var(--ink);font-weight:500;margin:-6px 0 18px;max-width:46ch}
+/* The loop doubles as the page index; gap lines keep borders right at any column count. */
+.loop{margin:44px 0 8px}
+.book .loop ol{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.book .loop li{margin:0;padding:0}
+.book .loop a{position:relative;display:flex;flex-direction:column;height:100%;padding:16px 14px 15px;background:#fff;text-decoration:none;transition:background .15s}
+.loop a::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .2s}
+.loop a:hover{background:var(--paper)}
+.loop a:is(:hover,:focus-visible)::before{transform:none}
+.loop a:focus-visible{outline-offset:-3px}
+.loop span{font:500 11px/1 var(--mono);color:var(--muted);margin-bottom:12px}
+.loop b{font-size:16px;font-weight:600;letter-spacing:-.02em;line-height:1.25}
+.loop small{font-size:13px;line-height:1.3;color:var(--muted);margin-top:2px}
+.terms{display:grid;grid-template-columns:200px minmax(0,1fr);margin:26px 0 10px;border-top:1px solid var(--line)}
+.terms :is(dt,dd){padding:14px 0;border-bottom:1px solid var(--line)}
+.terms dt{font-weight:600;font-size:15px;line-height:1.55;padding-right:20px}
+.terms dd,.standards dd{font-size:16px;line-height:1.55;color:#3d3d3a}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:28px 0 30px}
+.facts div{border:1px solid var(--line);border-radius:12px;padding:18px 20px 17px;background:linear-gradient(#fff,var(--paper))}
+.facts dt{font-weight:600;font-size:16px;letter-spacing:-.015em;margin-bottom:6px}
+.facts dd{font-size:15px;line-height:1.5;color:#454541}
+/* Each rule is a guarantee the compiler re-verifies, so the counter reads as "holds". */
+.book .rules{list-style:none;padding:0;margin:22px 0 28px;border-top:1px solid var(--line);counter-reset:rule}
+.book .rules li{position:relative;counter-increment:rule;margin:0;padding:14px 0 14px 48px;border-bottom:1px solid var(--line)}
+.rules li::before{content:counter(rule,decimal-leading-zero);position:absolute;left:0;top:18px;font:500 12px/1.4 var(--mono);color:var(--green)}
+.book .verdicts td{vertical-align:top}
+.verdicts td:first-child{width:96px}
+.chip{display:inline-block;padding:5px 10px;border-radius:99px;font-size:12px;font-weight:620;line-height:1;letter-spacing:.02em}
+.chip.block{color:var(--red);background:#fbecea}
+.chip.warn{color:#8a5100;background:#fdf1dc}
+.chip.allow{color:var(--green);background:#e7f4ee}
+.book .sequence{list-style:none;padding:0;margin:24px 0;border:1px solid var(--line);border-radius:12px;background:var(--paper);counter-reset:step}
+.book .sequence li{display:flex;align-items:baseline;gap:14px;counter-increment:step;margin:0;padding:12px 18px;border-top:1px solid var(--line);font-size:15px}
+.book .sequence li:first-child{border-top:0}
+.sequence li::before{content:counter(step);font:500 12px var(--mono);color:var(--muted)}
+.book .sequence code{flex:none;min-width:11ch;padding:0;background:none;font-size:13px;font-weight:600;color:var(--ink)}
+.book .boundary{border-left:3px solid var(--ink);background:var(--soft);border-radius:0 10px 10px 0;padding:16px 20px;margin:26px 0}
+.boundary b{display:block;margin-bottom:4px;color:var(--ink)}
+.book code.tag{font-size:11.5px;letter-spacing:.02em;background:#eef0f4;color:#3b4252;white-space:nowrap}
+.standards{margin:24px 0;border-top:1px solid var(--line)}
+.standards div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:20px;padding:16px 0;border-bottom:1px solid var(--line)}
+.standards dt{font:600 14px/1.75 var(--mono)}
+.standards dt a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:#9d9d96}
+.standards dt a:hover{text-decoration-color:currentColor}
 @media(max-width:1120px){
   .book{width:calc(100% - 56px)}
   .topics{gap:14px}
@@ -77,6 +126,8 @@
   .book{width:min(100% - 2 * var(--gutter),760px);margin:38px auto 80px}
   .book h2{font-size:30px;margin-top:38px}
   .book h1{font-size:42px}
+  .docs .book>h2{margin-top:56px;padding-top:36px}
+  .book .loop ol{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:650px){
   .book{margin-top:26px}
@@ -101,10 +152,21 @@
   .topics h3{font-size:18px}
   .topics p{font-size:14px}
   .book summary{font-size:17px}
+  .book .sub{font-size:19px}
+  .book .loop ol{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .terms{grid-template-columns:minmax(0,1fr)}
+  .terms dt{border-bottom:0;padding-bottom:2px}
+  .terms dd{padding-top:0}
+  .facts{grid-template-columns:minmax(0,1fr)}
+  .book .rules li{padding-left:40px}
+  .verdicts td:first-child{width:76px}
+  .book .sequence li{padding-inline:14px;gap:10px}
+  .book .sequence code{min-width:10ch}
+  .standards div{grid-template-columns:minmax(0,1fr);gap:4px}
 }
 @media print{
   .reading{display:block}
-  .reading aside,.topic-search,.suggestions,.topics,.book .actions{display:none}
+  .reading aside,.topic-search,.suggestions,.topics,.book .actions,.loop{display:none}
   .book{width:100%;margin:0}
 }
 .tech .node-wordmark{width:auto;height:1.34em}

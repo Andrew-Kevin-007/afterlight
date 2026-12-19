@@ -1,49 +1,64 @@
 Documentation
 <div class="reading">
   <aside aria-label="Documentation">
-    <b>Getting started</b>
-    <a href="#main">First review</a>
+    <b>Start</b>
+    <a href="#concepts">Concepts</a>
+    <a href="#review">Signature rules</a>
+    <a href="#read">Read an account</a>
     <a href="#verification">Verify a wallet</a>
-    <a href="#review">Account checks</a>
-    <a href="#devices">Shared devices</a>
-    <a href="#rehearsal">Test a prediction</a>
-    <b>Freeze console</b>
-    <a href="#model">Run a drill</a>
+    <b>The loop</b>
+    <a href="#compiler">The compiler</a>
+    <a href="#fix-rules">How fixes are chosen</a>
+    <a href="#firewall">The firewall</a>
+    <a href="#transactions">Fix transactions</a>
+    <a href="#drills">Drills and schedule</a>
     <a href="#proofs">Check receipts</a>
     <a href="#recovery">Recovery evidence</a>
-    <b>Developers</b>
-    <a href="#technical">Local setup</a>
+    <b>Reference</b>
+    <a href="#limits">Limits and trust</a>
+    <a href="#standards">Standards in use</a>
+    <a href="#technical">Native exercise</a>
     <a href="#credits">Tools and licenses</a>
     <a href="/support">Help center</a>
   </aside>
   <article class="book">
-    <h1>Get started with Afterlight</h1>
-    <p class="lead">If a signer loses a key, can someone still pay an invoice? Can they replace the key? Try a Stellar account where those answers differ.</p>
+    <p class="eyebrow">Documentation</p>
+    <h1>How Afterlight works</h1>
+    <p class="lead">Afterlight maps every way your signer setup can fail, writes the smallest fix it can verify, and blocks unsafe changes before anyone signs. This guide states exactly what each step computes and where it stops.</p>
     <div class="actions">
-      <a class="primary" href="/review">Open the example</a>
+      <a class="primary" href="/review#laptop">Break a sample treasury</a>
       <a class="secondary" href="/dashboard">Check an account</a>
     </div>
-    <figure>
-      <a href="/review">
-        <picture>
-          <source media="(max-width: 650px)" srcset="/access-phone.webp">
-          <img src="/access.webp" width="1656" height="984" alt="Signer review showing three keys and two operation thresholds">
-        </picture>
-      </a>
-      <figcaption>In the example, the finance lead’s key is missing. The two remaining keys can pay but cannot replace it.</figcaption>
-    </figure>
-    <h2 id="verification">Verify a wallet</h2>
-    <p>Open the <a href="/dashboard">wallet console</a> and choose the network matching your Varial (Freighter) extension. Select <b>Connect wallet</b>. Compare the public address and origin before choosing <b>Verify key</b>. Approve only the Afterlight message. Reject any transaction prompt.</p>
-    <p>The browser verifies a <a href="https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md">Stellar signed message</a> bound to this site, address, network, a random nonce and a 90-second expiry. The signature stays in memory during the check. The result proves possession of the address key at the time shown. Even a disabled master key can sign a message. The account’s signing rules still determine authority.</p>
-    <p>Afterlight has no server login. Clear the review to discard its local result. Remove site permissions separately in the wallet. To use another wallet, skip verification and read a public address.</p>
-    <h2 id="review">Check an account</h2>
-    <ol>
-      <li>In <a href="/dashboard">Wallet console</a>, choose the public network or testnet. Paste the 56-character address beginning with G from your wallet’s receive screen. Never enter a secret key or recovery phrase.</li>
-      <li>Choose <b>Read account</b>. Your browser sends the public address directly to Stellar Horizon. Check the network, address and time displayed above the keys.</li>
-      <li>Mark a key <b>Lost</b> to remove it from use. Choose <b>Exposed</b> to give its weight to a possible attacker and remove it from your side.</li>
-    </ol>
-    <p>In <b>If a device goes missing</b>, choose a team or thief result to load that scenario and inspect it. The table tests one device at a time against the original policy.</p>
-    <p>Stellar gives each signer a weight. An operation needs a minimum total called a threshold. A key with weight 2 contributes as much as two keys with weight 1.</p>
+    <nav class="loop" aria-label="The assurance loop">
+      <ol>
+        <li><a href="#read"><span>01</span><b>Detect</b><small>Read the signers</small></a></li>
+        <li><a href="#compiler"><span>02</span><b>Simulate</b><small>Every failure</small></a></li>
+        <li><a href="#fix-rules"><span>03</span><b>Fix</b><small>Verified repairs</small></a></li>
+        <li><a href="#firewall"><span>04</span><b>Block</b><small>Before signing</small></a></li>
+        <li><a href="#drills"><span>05</span><b>Rehearse</b><small>Testnet drills</small></a></li>
+        <li><a href="#recovery"><span>06</span><b>Prove</b><small>Testnet proof</small></a></li>
+      </ol>
+    </nav>
+
+    <h2 id="concepts">Concepts</h2>
+    <p>Stellar gives every signer a weight and every account three thresholds. An operation is authorized when the weights of the keys that sign it reach its threshold.</p>
+    <dl class="terms">
+      <dt>Source threshold</dt>
+      <dd>Stellar’s low threshold. Every transaction must meet it on its source account, so losing it stops the account sending anything, including an undo.</dd>
+      <dt>Payment threshold</dt>
+      <dd>Stellar’s medium threshold. Payments and most other operations need it.</dd>
+      <dt>Key‑change threshold</dt>
+      <dd>Stellar’s high threshold. Adding, removing or reweighting signers and changing thresholds need it.</dd>
+      <dt>Device</dt>
+      <dd>Anything that fails as one unit: a laptop, a phone, a hardware wallet, a shared backup. Each key is its own device until you group keys stored together.</dd>
+      <dt>Lost or stolen</dt>
+      <dd>A lost device is gone for everyone. A stolen device is gone for your team and in an attacker’s hands, so its keys count for the attacker.</dd>
+      <dt>Keys you hold</dt>
+      <dd>The keys marked Available: the ones your team can sign with today. Fixes and the firewall protect what these keys can do.</dd>
+    </dl>
+
+    <h3 id="review">How Stellar counts signatures</h3>
+    <p>A key with weight 2 counts as much as two keys with weight 1. In the three-key example, each key has weight 1 and one key is lost.</p>
     <table>
       <caption>Three-key example with one lost key</caption>
       <thead><tr><th scope="col">Operation</th><th scope="col">Threshold</th><th scope="col">Available</th></tr></thead>
@@ -52,17 +67,105 @@ Documentation
         <tr><th scope="row">Change signers</th><td>3 · High</td><td>2 · Short by 1</td></tr>
       </tbody>
     </table>
-    <p>The model counts up to 20 active Ed25519 signatures. A zero threshold still needs positive weight. Other signer types are excluded. A transaction source also has a low threshold. Fees, sequence numbers and asset restrictions can still prevent an operation. See <a href="https://developers.stellar.org/docs/learn/fundamentals/transactions/signatures-multisig">Stellar’s signature rules</a>.</p>
-    <h3>Compare a signer rotation</h3>
-    <p>Choose <b>Save baseline</b> before a planned change. This saves one editable snapshot in this browser. After your team changes signers elsewhere, use <b>Refresh</b> or <b>Load saved address</b> and <b>Read account</b>. Review changed keys, weights and thresholds. Remove the saved copy with <b>Forget baseline</b>.</p>
-    <h2 id="devices">Model a shared device</h2>
-    <p>Open the <a href="/review#laptop">lost laptop example</a>. The finance and operations keys share a device. Changing either key to <b>Exposed</b> gives the other side enough weight to pay.</p>
-    <p>In your own review, use <b>Group keys by device</b> and assign the same letter to keys stored together. The map stays in this tab. It assumes one device per key. Test overlapping backups separately.</p>
-    <p>Under <b>Compare thresholds</b>, a possible range must block the strongest device on its own and remain reachable after losing any one device. If the range is empty, investigate how the keys are distributed. In Practice, choose <b>Build a policy</b> to try different weights.</p>
-    <h2 id="rehearsal">Test a prediction</h2>
+    <p>The model counts up to 20 active Ed25519 signatures. A zero threshold still needs positive weight, and a key with weight 0 cannot sign. Hash, pre-authorized transaction and signed-payload signers are counted, never modelled. Fees, sequence numbers and asset restrictions can still stop an operation. See <a href="https://developers.stellar.org/docs/learn/fundamentals/transactions/signatures-multisig">Stellar’s signature rules</a>.</p>
+
+    <h3 id="read">Read an account</h3>
+    <ol>
+      <li>In the <a href="/dashboard">wallet console</a>, choose the public network or testnet. Paste the 56-character address beginning with G from your wallet’s receive screen. Never enter a secret key or recovery phrase.</li>
+      <li>Choose <b>Read account</b>. Your browser sends the public address directly to Stellar Horizon. Check the network, address and time displayed above the keys.</li>
+      <li>Under <b>Group keys by device</b>, give keys stored together the same letter. The map stays in this tab and assumes each key lives on exactly one device.</li>
+      <li>Mark a key <b>Lost</b> to remove it from use, or <b>Exposed</b> to give its weight to an attacker and remove it from your side.</li>
+    </ol>
+    <p>Before a planned signer rotation, choose <b>Save baseline</b> to keep one snapshot in this browser. After the change, read the account again to compare keys, weights and thresholds. <b>Forget baseline</b> removes the saved copy.</p>
+
+    <h3 id="verification">Verify a wallet</h3>
+    <p>Open the <a href="/dashboard">wallet console</a> and choose the network matching your Varial (Freighter) extension. Select <b>Connect wallet</b>. Compare the public address and origin before choosing <b>Verify key</b>. Approve only the Afterlight message. Reject any transaction prompt.</p>
+    <p>The browser verifies a <a href="https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md">Stellar signed message</a> bound to this site, address, network, a random nonce and a 90-second expiry. The signature stays in memory during the check. The result proves possession of the address key at the time shown. Even a disabled master key can sign a message. The account’s signing rules still determine authority.</p>
+    <p>Afterlight has no server login. Clear the review to discard its local result. Remove site permissions separately in the wallet. To use another wallet, skip verification and read a public address.</p>
+
+    <h2 id="compiler">The compiler</h2>
+    <p class="sub">Every loss and theft, computed.</p>
+    <p>The compiler takes your keys, thresholds and device groups and asks, for every combination of devices, whether the team can still act and whether an attacker can. With 12 devices that is 4,096 combinations, each judged by the signature rules above. A stolen device is also lost to the team. Losing more devices never helps, so any larger set that contains a failing one is skipped without a check. The work runs in a background worker in your browser.</p>
+    <dl class="facts">
+      <div><dt>Minimal lockout sets</dt><dd>The smallest groups of devices whose loss stops the team paying or changing keys. Losing any smaller part of a set leaves the team able to act.</dd></div>
+      <div><dt>Minimal attack sets</dt><dd>The smallest groups of stolen devices whose keys alone reach the payment or key‑change threshold.</dd></div>
+      <div><dt>Single points of failure</dt><dd>A device that is a lockout set or an attack set on its own.</dd></div>
+      <div><dt>Survival number</dt><dd>How many devices the team can lose, in any combination, and still both pay and change keys: one less than the smallest lockout set. None means an action is already out of reach.</dd></div>
+      <div><dt>Attacker number</dt><dd>The fewest devices an attacker must steal to pay, and separately to change keys.</dd></div>
+      <div><dt>Impossibility proof</dt><dd>The lowest threshold no single device meets alone, against the highest threshold the team still reaches after losing any one device. When the first is higher, no threshold can stop one stolen device and survive one lost device. Move keys or change weights instead.</dd></div>
+    </dl>
+    <p>Payments and key changes are computed separately. Layouts above 12 devices get no structural result rather than a partial one. Unmodelled signers are reported with every result, so a clean result never means the account is safe.</p>
+
+    <h3 id="fix-rules">How fixes are chosen</h3>
+    <p>When a single point of failure exists, the compiler searches for repairs: change a threshold, change one key’s weight, move a key off a shared device, or add a new signer on a device of its own. If fewer than three single edits pass, it also tries one edit followed by a threshold moved into the new safe range. Fixes are searched for layouts of up to 8 devices.</p>
+    <p>Every candidate is compiled again from scratch and kept only if all of these hold.</p>
+    <ol class="rules">
+      <li><b>Legal on Stellar.</b> Weights and thresholds stay between 0 and 255, and the signer count stays within Stellar’s limit.</li>
+      <li><b>Signable by the keys you hold.</b> They meet the key‑change threshold before and after, and keep any payment and source authority they have now.</li>
+      <li><b>Nothing reachable becomes unreachable.</b> If the team can pay or change keys today, it still can afterwards.</li>
+      <li><b>Payments never above key changes.</b> A fix never moves the payment threshold above the key‑change threshold. Anyone who can change keys can add a signer and pay, so a higher payment bar only hides attacks.</li>
+      <li><b>No new single point.</b> No device becomes a single point of lockout or attack, for payments or key changes, that was not one before.</li>
+      <li><b>No fewer attacker devices.</b> An attacker never needs fewer devices than before to pay or to change keys.</li>
+      <li><b>Real progress.</b> At least one existing single point is gone.</li>
+    </ol>
+    <p>Fixes that pass are ranked by fewest changes, then by the smallest total change, and the review shows the top three. A new signer carries a placeholder until you supply its real public key. The search is bounded: every fix shown is verified, but a better fix outside the search can exist. No fix appears when there is no single point, when the keys you hold cannot approve key changes today, or when no candidate passes every rule.</p>
+
+    <h2 id="firewall">The firewall</h2>
+    <p class="sub">Every signer change, judged before signing.</p>
+    <p>The firewall compares the account now with the account after a proposed change. Under <b>Check a change before signing</b>, pick a fix, enter new weights and thresholds, or paste a transaction. New keys are assumed to sit on new devices of their own.</p>
+    <table class="verdicts">
+      <caption>Verdict rules, checked for every change</caption>
+      <thead><tr><th scope="col">Verdict</th><th scope="col">When</th></tr></thead>
+      <tbody>
+        <tr><td><span class="chip block">Block</span></td><td>Some set of keys could send any transaction, make payments or change keys before, and no set of keys could afterwards.</td></tr>
+        <tr><td><span class="chip block">Block</span></td><td>The keys you hold could do one of those three before, and cannot afterwards.</td></tr>
+        <tr><td><span class="chip warn">Warn</span></td><td>A device becomes a new single point of lockout or attack for payments or key changes.</td></tr>
+        <tr><td><span class="chip warn">Warn</span></td><td>An attacker would need fewer devices to pay or change keys, or some devices become enough where none were before.</td></tr>
+        <tr><td><span class="chip warn">Warn</span></td><td>Payments would need more weight than key changes, where they did not before.</td></tr>
+        <tr><td><span class="chip warn">Warn</span></td><td>A hash, pre-authorized transaction or signed-payload signer is added. It is counted, not modelled.</td></tr>
+        <tr><td><span class="chip warn">Warn</span></td><td>The layout has more than 12 devices, so single points and attacker numbers were not checked.</td></tr>
+        <tr><td><span class="chip allow">Allow</span></td><td>No rule fired. That is not a claim that the account is safe.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="envelopes">Pasted transactions</h3>
+    <p>Under <b>Paste a transaction instead</b>, paste a base64 transaction envelope (XDR). Afterlight loads the pinned Stellar library, decodes the envelope for the account’s own network and, for a fee bump, judges the inner transaction.</p>
+    <ul>
+      <li>Only set‑options operations whose source is this account are applied, in order: master weight, the three thresholds and Ed25519 signers, where weight 0 removes.</li>
+      <li>Every intermediate state must be a legal account. Otherwise the envelope is refused and the failing operation is named.</li>
+      <li>Other operations, and set‑options on other accounts, are listed and marked not judged. So are changes to flags, the home domain or the inflation destination.</li>
+      <li>An added hash, pre-authorized or signed-payload signer is counted. For an account read from Horizon, removing or reweighting an existing one is judged exactly. Otherwise a removal is marked not judged.</li>
+      <li>Adding the account’s own key as a signer is refused, as Stellar refuses it.</li>
+    </ul>
+    <p>The verdict compares the account before with the account after the last operation. Nothing is signed or sent.</p>
+
+    <h2 id="transactions">Fix transactions and signing safety</h2>
+    <p class="sub">An unsigned transaction you review and sign yourself.</p>
+    <p>Choosing a fix opens <b>Fix plan</b>. For each new signer, supply a real public key: a valid G address that is not already on the account and is not the account itself. Afterlight then orders the changes as set‑options operations.</p>
+    <ol class="sequence" aria-label="Operation order">
+      <li><code>add</code> New signers</li>
+      <li><code>raise</code> Weights that go up</li>
+      <li><code>thresholds</code> Every threshold change, in one operation</li>
+      <li><code>lower</code> Weights that go down</li>
+      <li><code>remove</code> Signers that leave</li>
+    </ol>
+    <p>Moving a key to its own device is a physical step with no transaction. Afterlight walks the account through every state: now, after each operation and at the end. In each one, the keys you hold must alone meet the key‑change and source thresholds on a legal account. If any step would break that, the plan is refused and the step is named. The final state must equal the fix the compiler verified.</p>
+    <h3 id="building">Build and sign</h3>
+    <ol>
+      <li>Choose <b>Build unsigned transaction</b>. The practice account shows the plan only.</li>
+      <li>Afterlight reads the account again from Horizon for its current sequence number. If signers or thresholds changed since the review, it stops and asks you to read the account again.</li>
+      <li>It builds the operations with the account as source, a fee of 1,000 stroops per operation and a time bound of 15 minutes.</li>
+      <li>It decodes the envelope it just built, refuses anything but plain set‑options on this account, and walks every state again. The preview shows what the envelope says, not what was intended.</li>
+    </ol>
+    <p>The preview lists the source, network, sequence, total fee, expiry and each operation, then the account afterwards with its survival and attacker numbers computed again. Copy the XDR, or open it in a wallet that supports <a href="https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0007.md">SEP-7</a> through a <code>web+stellar:tx</code> link that carries the network passphrase.</p>
+    <p class="boundary"><b>Afterlight never signs or submits.</b> Your wallet collects the signatures. Set-options that change signers or thresholds need the key‑change threshold. On the public network the transaction changes who controls real funds, so review every operation in the wallet before signing.</p>
+
+    <h2 id="drills">Drills and schedule</h2>
+    <p class="sub">Rehearse the incident on testnet, on a schedule.</p>
+    <h3 id="rehearsal">Test a prediction</h3>
     <p>With one to eight active keys, choose <b>Review testnet run</b>. Check the numbers and select the available or exposed group before starting. Afterlight creates disposable keys, sends one stroop of test XLM and tries a signer setting with the same master weight. A separate account pays the fee and signs as transaction source.</p>
     <p>Only the numeric policy and signing group are reproduced. The original keys and address are excluded. A distinctive weight pattern could still be recognizable on public testnet. Download the result before leaving the page.</p>
-    <h2 id="model">Run a freeze drill</h2>
+    <h3 id="model">Run a freeze drill</h3>
     <p>The <a href="/drill">freeze console</a> uses separate test accounts. Start with the recorded example or choose <b>New testnet drill</b> and review the confirmation. Leave the tab open until the run finishes.</p>
     <figure>
       <a href="/drill#example">
@@ -80,7 +183,10 @@ Documentation
       <li><b>Freeze.</b> The trigger arrives in time for the protected account. Its master weight drops to zero. The original address retains the tokens and issuer approval.</li>
       <li><b>Payment attempt.</b> The old signer tries to pay again. A rejection with <code>tx_bad_auth</code> is the expected outcome.</li>
     </ol>
-    <h2 id="proofs">Check receipts</h2>
+    <h3 id="schedule">Keep a drill schedule</h3>
+    <p>In the freeze console, open <b>Schedule</b> and choose an interval from 1 to 365 days, 30 by default. After a finished testnet run, choose <b>Log this drill</b>. The next drill is due one interval after the last drill that passed. Interrupted drills are logged but never postpone the next one, and with no passed drill a drill is due now.</p>
+    <p>The log stays in this browser and keeps the latest 100 drills. Each entry holds only the run identifier, start time, outcome, confirmed hashes and ledgers, and the number of refused steps: no keys, seeds, addresses or balances. <b>Export log</b> saves it as JSON and <b>Clear log</b> removes it.</p>
+    <h3 id="proofs">Check receipts</h3>
     <p>Select an event in <b>Transactions</b> to inspect its outcome. A browser drill should have five confirmed transactions and one rejection. The <a href="/drill#example">recorded native exercise</a> also covers registry operations and simulations.</p>
     <ul>
       <li><b>Confirmed</b> transactions have a ledger and a transaction hash. Open the receipt on Stellar Expert.</li>
@@ -88,11 +194,12 @@ Documentation
       <li><b>Simulated</b> calls were refused before submission. The code comes from the contract simulation.</li>
     </ul>
     <p>Use <b>Check receipts</b> to compare successful hashes and ledger numbers with Horizon. That checks inclusion only. <a href="https://developers.stellar.org/docs/learn/fundamentals/networks">Testnet resets</a> may remove historical records. Export JSON to keep the selected run.</p>
-    <h2 id="recovery">What the browser does and does not show</h2>
+
+    <h2 id="recovery">Recovery evidence</h2>
+    <p class="sub">What the browser shows, and what was recorded on testnet.</p>
     <p>The browser demonstrates signer review and the freeze: it ends when the old key’s payment is refused. Successor-account recovery and the ML-DSA recovery proof are not performed in the browser. They are recorded testnet evidence from the native drill. In the <a href="/drill#proof">recorded recovery evidence</a>, a Soroban registry confirms control of a previously enrolled ML-DSA-65 key. A local verifier checks proof of seed knowledge. Two committee keys controlled by one operator attest to the result. The contract verifies their signatures.</p>
     <p>Restoring spending authority is a local reference model. The protected test account stays locked. Afterlight cannot freeze or restore a real wallet.</p>
-    <p>Restoring spending authority is a local reference model. Afterlight cannot freeze or restore a real wallet.</p>
-    <h2 id="technical">Run the native exercise</h2>
+    <h3 id="technical">Run the native exercise</h3>
     <p>Use Node.js 26, npm and stable Rust with edition 2024 support. The compiled contract is included. Run these commands from the repository root.</p>
     <pre><code>npm ci --prefix drill --ignore-scripts
 cargo build --release --locked -p lb-cli
@@ -101,12 +208,46 @@ node drill/server.mjs</code></pre>
     <p>Check the bundled native report, archived transactions and signatures from a separate shell.</p>
     <pre><code>node drill/verify.mjs</code></pre>
     <p>Browser exports use a different format. Use the console receipt check for those files while the original run is still open.</p>
+
+    <h2 id="limits">Limits and trust model</h2>
+    <p class="sub">Where the results stop, and what you rely on.</p>
+    <h3>What the model covers</h3>
+    <ul>
+      <li>Ordinary Ed25519 keys only. Hash, pre-authorized transaction and signed-payload signers are counted and flagged, never modelled.</li>
+      <li>The device map is yours. Each key is assumed to live on exactly one device. Overlapping backups are not modelled.</li>
+      <li>Authorization is not success. Fees, sequence numbers, reserves, sponsorships, asset flags and timing can still stop an operation.</li>
+      <li>The compiler covers up to 12 devices and the fix search up to 8. Fixes come from a bounded search.</li>
+      <li>The firewall judges set‑options on this account. Everything else is listed as not judged.</li>
+    </ul>
+    <h3>What you trust</h3>
+    <ul>
+      <li><b>Horizon</b> for account state and receipts. Your browser reads it directly, and a fix is built only after a fresh read matches the review.</li>
+      <li><b>The Stellar JavaScript SDK</b>, served from this site and pinned by a SHA-384 integrity hash. It loads only to verify a wallet, decode or build a transaction, or run on testnet.</li>
+      <li><b>Your wallet</b>, for what it displays and what it signs.</li>
+      <li><b>The committee</b> <code class="tag">[COMMITTEE]</code> in the recorded recovery: both members were run by one operator. The seed proof is checked by a local verifier, not on chain.</li>
+      <li><b>The trigger</b> <code class="tag">[DRILL KEY]</code> <code class="tag">[SIMULATED CAPABILITY]</code>: a controlled drill key releases the freeze. There is no public break detector.</li>
+    </ul>
+    <h3>What it cannot stop</h3>
+    <ul>
+      <li><b>A silent attacker.</b> If a stolen key is used before anyone notices, the freeze arrives too late. In the drill, the account whose attacker moves first loses its whole balance.</li>
+      <li><b>A frozen account waits.</b> It stays frozen until protocol-level recovery exists. Restoring spending authority is a local reference model <code class="tag">[REFERENCE IMPLEMENTATION]</code>.</li>
+    </ul>
+
+    <h2 id="standards">Standards in use</h2>
+    <p class="sub">Only the specifications the code follows today.</p>
+    <dl class="standards">
+      <div><dt><a href="https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0007.md">SEP-7</a></dt><dd>Fix transactions open in a wallet through a <code>web+stellar:tx</code> link with the unsigned XDR and the network passphrase.</dd></div>
+      <div><dt><a href="https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0023.md">SEP-23</a></dt><dd>Every G address is checked against its version byte and CRC16 checksum, even offline.</dd></div>
+      <div><dt><a href="https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md">SEP-53</a></dt><dd>Wallet verification signs a Stellar message bound to this site, address, network, a nonce and a 90-second expiry.</dd></div>
+      <div><dt><a href="https://github.com/stellar/stellar-protocol/blob/master/core/cap-0087.md">CAP-87</a></dt><dd>In the recorded recovery, the Soroban registry verifies ML-DSA-65 signatures with the Protocol 30 host function.</dd></div>
+    </dl>
+
     <h2 id="credits">Tools and licenses</h2>
     <div class="tech">
       <a href="https://developers.stellar.org/"><img src="/stellar.svg" width="30" height="30" alt=""> Stellar</a>
       <a href="https://rust-lang.org/"><img src="/rust.svg" width="31" height="31" alt=""> Rust</a>
       <a href="https://nodejs.org/"><img class="node-wordmark" src="/node.svg" width="99" height="30" alt="Node.js"></a>
     </div>
-    <p>The browser loads the <a href="/stellar-license.txt">Stellar JavaScript SDK</a> for wallet verification or testnet signing after confirmation. The interface adapts free <a href="https://www.boardui.com/">BoardUI</a> patterns to native controls and serves <a href="/inter-OFL.txt">Inter</a> locally. Project marks belong to their respective owners.</p>
+    <p>The browser loads the <a href="/stellar-license.txt">Stellar JavaScript SDK</a> only after you choose wallet verification, a pasted or built transaction, or a testnet run. The interface adapts free <a href="https://www.boardui.com/">BoardUI</a> patterns to native controls and serves <a href="/inter-OFL.txt">Inter</a> locally. Project marks belong to their respective owners.</p>
   </article>
 </div>
