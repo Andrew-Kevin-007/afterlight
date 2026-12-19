@@ -22,6 +22,7 @@
 .wallet-start>div{flex:1 1 330px}
 .wallet-start p{margin-top:7px;max-width:54ch}
 .wallet-start button{padding:11px 20px}
+#verified.inactive{color:#835313}
 #verified{margin:14px 0 18px;color:var(--green);font-weight:540}
 #walletAddress{display:block;font-size:14px}
 .jobs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}

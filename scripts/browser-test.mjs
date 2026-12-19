@@ -17,6 +17,7 @@ function intercept(account){
     window.readCount++;
     if(url.href!=='https://horizon.stellar.org/accounts/'+account.account_id||
         options.credentials!=='omit'||options.redirect!=='error'||options.method)throw Error('Unexpected network request.');
+    if(window.outage)return Promise.resolve(new Response(null,{status:503}));
     return Promise.resolve(Response.json(account));
   };
 }
@@ -145,7 +146,7 @@ async function exercise(client,origin){
   }
   await waitFor('!document.getElementById("work").hidden');
   assert.equal(await js('readCount'),1);
-  assert.match(await text('verified'),/Address key verified/);
+  assert.match(await text('verified'),/Address key verified.*Master key weight 1/);
   assert.equal(await js('document.querySelectorAll("#riskRows tr").length'),3);
   await js('document.querySelector("#riskRows button").click()');
   assert.match(await text('headline'),/replace a key/);
@@ -154,6 +155,14 @@ async function exercise(client,origin){
   assert.match(await text('numbers'),/Exposed keys · 1/);
   await click('cancel');
   assert.equal(await js('localStorage.length+sessionStorage.length'),0);
+  await js('window.outage=true');
+  await click('refresh');
+  await waitFor('document.getElementById("message").textContent.includes("previous result")');
+  assert.match(await text('verified'),/permissions are unconfirmed/);
+  await js('window.outage=false;accountFixture.last_modified_ledger++;accountFixture.signers.find(s=>s.key===accountFixture.account_id).weight=0');
+  await click('refresh');
+  await waitFor('document.getElementById("verified").textContent.includes("disabled the master key")');
+  assert.equal(await js('document.querySelectorAll("#riskRows tr").length'),2);
   await click('clear');
   assert.equal(await text('verified'),'');
   assert.equal(await js('document.getElementById("address").value'),'');

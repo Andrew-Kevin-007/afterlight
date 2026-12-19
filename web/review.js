@@ -514,6 +514,19 @@ $('policyForm').onsubmit=e=>{
 const input=$('address');
 const walletDialog=$('walletDialog');
 let walletRequest,proof;
+// A message proves possession of the address key even if its weight is zero.
+// Only describe its authority after a matching account read.
+function showWalletProof(data){
+  if(!proof)return;
+  const badge=$('verified');
+  const master=data?.keys.find(s=>s.key===proof.address);
+  const status=!data?'Account permissions are unconfirmed.':master?
+    'Master key weight '+master.weight+'. Check each operation below.':
+    'This account has disabled the master key. It carries no signing weight.';
+  badge.hidden=false;
+  badge.classList.toggle('inactive',!master);
+  badge.textContent='Address key verified at '+displayTime(proof.verifiedAt)+'. '+status;
+}
 function resetWallet(){
   walletRequest?.abort();
   walletRequest=proof=undefined;
@@ -563,8 +576,6 @@ $('connect').onclick=async()=>{
         proof=result;
         fill(proof);
         $('walletStart').hidden=true;
-        $('verified').hidden=false;
-        $('verified').textContent='Address key verified at '+displayTime(proof.verifiedAt)+'. Signing authority depends on account settings.';
         await read();
       }catch(error){fail(error);}
     };
@@ -618,6 +629,7 @@ async function read(){
   }
   const ctrl=new AbortController();
   reading=ctrl;
+  showWalletProof();
   $('message').textContent='Reading the public account from Stellar Horizon…';
   for(const id of ['connect','read','address','network','loadSaved','refresh','save','test'])$(id).disabled=true;
   try{
@@ -628,6 +640,7 @@ async function read(){
       return;
     }
     load(data);
+    showWalletProof(data);
     $('message').textContent='';
     $('source').tabIndex=-1;
     $('source').focus({preventScroll:true});
