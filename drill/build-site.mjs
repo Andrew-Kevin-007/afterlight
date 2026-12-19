@@ -1,4 +1,7 @@
 import {lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {integrity} from '../web/sdk.mjs';
+import {milestones} from '../web/timeline.mjs';
 import {join, relative} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {web, routes, files, page, policy, vendor, sdk} from './site.mjs';
@@ -49,10 +52,15 @@ export function publicReport(text) {
       /"[^"]*(?:secret|seed|private)[^"]*"\s*:/i.test(canonical)) {
     throw Error(message);
   }
+  try {
+    if (milestones(report).length !== 7) throw Error(message);
+  } catch {
+    throw Error(message);
+  }
   return canonical+'\n';
 }
 
-function manifest() {
+export function manifest() {
   const entries = new Map();
   function add(name, value) {
     parts(name);
@@ -69,6 +77,11 @@ function manifest() {
     add(name, readFileSync(source(web, name), text ? 'utf8' : null));
   }
   for (const [name, src] of vendor) add(name, readFileSync(source(sdk, src), 'utf8'));
+  // Verify the published bytes here too. A release with a mismatched vendor
+  // bundle would disable the wallet and rehearsal after the user consents.
+  if ('sha384-'+createHash('sha384').update(entries.get('stellar-sdk.js')).digest('base64') !== integrity) {
+    throw Error('Stellar SDK integrity mismatch');
+  }
   add('report.json', publicReport(readFileSync(source(new URL('../out/example/',web), 'report.json'), 'utf8')));
   // A top-level 404 prevents a missing API path from serving the home page.
   add('404.html', '<!doctype html><html lang="en"><meta charset="utf-8"><title>Page unavailable | Afterlight</title><h1>Page unavailable</h1><a href="/">Return to Afterlight</a></html>\n');

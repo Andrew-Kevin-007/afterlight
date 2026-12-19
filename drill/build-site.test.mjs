@@ -72,7 +72,7 @@ test('linked files and directory junctions are refused before writing', t => {
 test('the bundled example rejects private material and wrong networks without echoing values',()=>{
   const sample = JSON.parse(readFileSync(new URL('../out/example/report.json',import.meta.url)));
   assert.throws(()=>publicReport('{"memo": private}'),/^Error: Expected a completed public testnet report without private key material$/);
-  for (const change of [{network:'other'},{secret:'private'},{memo:'S'+'A'.repeat(55)},{status:'interrupted'}]) {
+  for (const change of [{network:'other'},{secret:'private'},{memo:'S'+'A'.repeat(55)},{status:'interrupted'},{transactions:[]},{after:sample.before}]) {
     assert.throws(()=>publicReport(JSON.stringify({...sample,...change})),/^Error: Expected a completed public testnet report without private key material$/);
   }
 });
