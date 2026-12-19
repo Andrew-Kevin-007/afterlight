@@ -49,6 +49,7 @@ Freeze console
     <button aria-pressed="true" data-panel="events" aria-controls="events">@@icon:table@@ Transactions</button>
     <button aria-pressed="false" data-panel="proof" aria-controls="proof">@@icon:shield@@ Recovery</button>
     <button aria-pressed="false" data-panel="help" aria-controls="help">@@icon:book@@ Run guide</button>
+    <button aria-pressed="false" data-panel="schedule" aria-controls="schedule">@@icon:history@@ Schedule</button>
   </div>
   <section id="events" aria-label="Transactions and attempts">
     <div class="line filters">
@@ -77,6 +78,22 @@ Freeze console
     </ol>
     <p>For a key you actually use, <a class="textlink" href="/dashboard">check a public address</a> to see the signing rules. This drill uses separate test accounts.</p>
     <a class="textlink" href="/docs#model">Read the protocol</a>
+  </section>
+  <section id="schedule" hidden aria-labelledby="scheduleTitle">
+    <h2 id="scheduleTitle">Drill schedule</h2>
+    <p>Repeat the drill on a schedule. The log stays on this device and keeps only public testnet receipts: no keys, seeds, addresses or balances. Recorded native recovery remains the recovery evidence.</p>
+    <form id="every" class="tools" novalidate>
+      <label for="days">Drill every</label><input id="days" type="number" min="1" max="365" step="1" required><span>days</span>
+      <button class="secondary">Save schedule</button>
+    </form>
+    <p id="due" role="status"></p>
+    <div class="tools">
+      <button id="logRun" class="secondary" hidden>@@icon:check@@ Log this drill</button>
+      <button id="exportLog">@@icon:download@@ Export log</button>
+      <button id="clearLog">Clear log</button>
+    </div>
+    <p id="logNote" role="status"></p>
+    <ol id="drillLog"></ol>
   </section>
   <p class="disclosure">This exercise simulates an attacker with disposable keys on Stellar testnet. Receipt links open Stellar Expert. <a class="textlink" href="/docs#proofs">How to verify the report</a></p>
 </section>

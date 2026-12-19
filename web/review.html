@@ -99,6 +99,64 @@ Signer review
 <div id="proofResult"></div>
 </section>
 </div>
+<section id="compiler" class="study" aria-labelledby="compilerTitle">
+  <div class="line"><h2 id="compilerTitle">Every loss and theft</h2><span id="compilerState" role="status"></span></div>
+  <p>Afterlight tries every set of lost or stolen devices for the device groups above. A stolen device is also lost to the team.</p>
+  <div id="tallies" class="tallies"></div>
+  <div id="paths"></div>
+  <p id="impossible" class="warn" hidden></p>
+  <p id="unmodelled" class="small"></p>
+  <h3>Smallest safe fixes</h3>
+  <p class="small">Fixes treat the keys marked Available as the keys you hold. Each one keeps what those keys can do now and adds no new single point.</p>
+  <ol id="fixes" class="fixes"></ol>
+</section>
+<section id="firewall" class="study" aria-labelledby="firewallTitle">
+  <h2 id="firewallTitle">Check a change before signing</h2>
+  <p>Pick a fix above or edit the numbers. Afterlight compares the account before and after the change. Weight 0 removes a signer.</p>
+  <form id="proposal" novalidate>
+    <fieldset><legend>Signer weights</legend><div id="proposalKeys" class="proposal-keys"></div></fieldset>
+    <fieldset><legend>Thresholds</legend><div class="limits">
+      <label>Source<input type="number" id="nextLow" min="0" max="255" step="1" required></label>
+      <label>Payment<input type="number" id="nextPay" min="0" max="255" step="1" required></label>
+      <label>Signers<input type="number" id="nextChange" min="0" max="255" step="1" required></label>
+    </div></fieldset>
+    <div class="actions"><button type="button" class="quiet" id="resetProposal">Reset to current</button><button class="primary" id="checkChange">Check change</button></div>
+  </form>
+  <details id="pasteBox"><summary>Paste a transaction instead</summary>
+    <label>Transaction envelope (XDR)<textarea id="envelope" rows="4" spellcheck="false" autocomplete="off" translate="no"></textarea></label>
+    <p class="small">Only set-options operations on this account are judged. Other operations are listed and marked not judged. Nothing is signed or sent.</p>
+    <button class="secondary" id="decode">Decode and check</button>
+    <ol id="decoded" class="small"></ol>
+  </details>
+  <div id="gate" aria-live="polite" hidden><strong id="gateVerdict"></strong><ul id="gateReasons"></ul><h3>Before and after</h3><ul id="gateDiff"></ul></div>
+</section>
+<section id="remedy" class="study" aria-labelledby="remedyTitle" hidden>
+  <h2 id="remedyTitle">Fix plan</h2>
+  <p class="never"><b>Afterlight never signs or submits.</b> It prepares an unsigned transaction for you to review and sign in your own wallet.</p>
+  <div id="newKeys"></div>
+  <ol id="planSteps"></ol>
+  <p id="planNote" role="status"></p>
+  <button class="primary" id="buildTx" hidden>Build unsigned transaction</button>
+  <div id="preview" hidden>
+    <h3>Transaction preview</h3>
+    <p id="previewNotice" class="warn"></p>
+    <dl id="previewFields"></dl>
+    <h4>Operations</h4><ol id="previewOps"></ol>
+    <h4>Account afterwards</h4><ul id="previewAfter"></ul>
+    <label>Unsigned transaction (XDR)<textarea id="xdr" rows="4" readonly spellcheck="false" translate="no"></textarea></label>
+    <div class="tools"><button class="secondary" id="copyXdr">Copy XDR</button><a class="secondary" id="sep7">Open in a SEP-7 wallet</a><span id="copiedXdr" aria-live="polite"></span></div>
+  </div>
+</section>
+<section id="assurance" class="study" aria-labelledby="assuranceTitle" hidden>
+  <h2 id="assuranceTitle">Assets and issuer settings</h2>
+  <p>From the same Horizon read. Amounts stay in each asset’s own units. No prices are fetched.</p>
+  <table>
+    <thead><tr><th scope="col">Asset</th><th scope="col">Amount</th><th scope="col">Status</th></tr></thead>
+    <tbody id="assetRows"></tbody>
+  </table>
+  <dl id="accountFacts"></dl>
+  <ul id="risks" class="risks"></ul>
+</section>
 <details id="scope"><summary>Calculation and limitations</summary><p>Stellar checks the weight of each signature against the operation threshold. A zero threshold still needs positive signing weight. The review counts at most 20 signatures. By default each key is treated as a separate device. Group keys that share one failure. The comparison checks one failure at a time and assumes each key belongs to just one device. Actual backups can overlap.</p>
 <p>Authorization alone does not ensure success. Fees, source account authorization, asset restrictions, special signers, protocol settings and timing matter. Testnet uses a separate transaction source, so it isolates the operation check. Compare the result with your custody policy before considering a real change.</p>
 <a class="textlink" href="/docs#review">Read the model</a></details>

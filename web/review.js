@@ -1,9 +1,13 @@
 import {selectWallet,verifyWallet,walletError} from './wallet.mjs';
 import {loadSdk} from './sdk.mjs';
-import {inspect} from './network.mjs';
-import {assess,publicAddress} from './scenarios.mjs';
+import {inspect,review as signerReview} from './network.mjs';
+import {assess,compare,publicAddress} from './scenarios.mjs';
 import {deviceRisks,customPolicy, sample, windowFor, evaluate, baseline, changes} from './policy.mjs';
 import {rehearse} from './rehearsal.mjs';
+import {decodeChange} from './firewall.mjs';
+import {maxFixDevices} from './compiler.mjs';
+import {plan as planFix,build,replace,validity} from './remedy.mjs';
+import {assurance} from './assurance.mjs';
 
 const $=id=>document.getElementById(id);
 const label=(tag,text,css)=>{
@@ -23,7 +27,7 @@ const personal=location.pathname.replace(/\/$/,'')==='/dashboard';
 const own=()=>personal||location.hash==='#check';
 const demo=()=>snapshot?.network==='sample';
 const displayTime=iso=>new Date(iso).toLocaleString();
-const buttonsForScenario=()=>document.querySelectorAll('#signers input,#reset,#try,#test,#weighted,#own,#demo,#lookup button,#lookup input,#lookup select,#locations select,#riskRows button,#jumpTest,#build,#side,#pair,#refresh,#save');
+const buttonsForScenario=()=>document.querySelectorAll('#signers input,#reset,#try,#test,#weighted,#own,#demo,#lookup button,#lookup input,#lookup select,#locations select,#riskRows button,#jumpTest,#build,#side,#pair,#refresh,#save,#fixes button,#proposal button,#decode');
 
 function selectedBaseline(){
   try{
@@ -87,8 +91,12 @@ function clearReview(){
   $('work').hidden=true;
   $('clear').textContent='Clear review';
   $('intro').hidden=!own();
-  for(const id of ['riskRows','locations','deviceNote','deviceSummary','source','timestamp','difference','signers','matrix','reason','headline','proofResult','numbers','low','window'])
+  for(const id of ['riskRows','locations','deviceNote','deviceSummary','source','timestamp','difference','signers','matrix','reason','headline','proofResult','numbers','low','window',
+    'compilerState','tallies','paths','unmodelled','fixes','proposalKeys','decoded','assetRows','accountFacts','risks'])
     $(id).replaceChildren();
+  resetCompiler();
+  $('envelope').value='';
+  $('assurance').hidden=true;
 }
 
 function load(data,removed=false){
@@ -123,6 +131,10 @@ function load(data,removed=false){
       'Mark a key as lost or exposed to model a different incident.':
     'Model a lost or exposed key. No account changes are made.';
   showChanges();
+  resetCompiler();
+  fillProposal(data);
+  $('pasteBox').hidden=demo();
+  showAssurance();
   makeDevices();
   makeKeys();
   calculate();
@@ -353,6 +365,431 @@ function calculate(){
     field.dataset.state=states[i];
   }
   showReceipts();
+  compileReview();
+}
+
+// Every-scenario compiler, pre-signing firewall and fix plan. Verdicts come
+// from compile(), fixes() and check() in the worker, or from assess() inside
+// remedy.mjs; this page only words them. Fixes treat Available keys as held.
+const thresholdNames={low_threshold:'source',med_threshold:'payment',high_threshold:'key-change'};
+const verbs={payments:'pay',changes:'change keys'};
+const core=s=>({address:s.address,network:s.network,other:s.other,limits:{...s.limits},keys:s.keys.map(k=>({...k}))});
+const held=()=>entries.filter((_,i)=>states[i]==='available').map(s=>s.key);
+const whole=v=>Number.isInteger(v)&&v>=0&&v<=255;
+const waiting=new Map();
+let worker,ticket=0,reviewed='',reviewTurn=0,gateTurn=0,fixList=[],chosen,remedyPlan,proposal,building=false;
+
+function ask(type,input){
+  if(!worker){
+    const started=new Worker(new URL('./compiler-worker.mjs',import.meta.url),{type:'module'});
+    started.onmessage=({data})=>{
+      const job=waiting.get(data.id);
+      if(!job)return;
+      waiting.delete(data.id);
+      if(data.error)job.reject(Error(data.error));
+      else job.resolve(data.result);
+    };
+    started.onerror=event=>{
+      event.preventDefault();
+      for(const job of waiting.values())job.reject(Error('The compiler could not start in this browser.'));
+      waiting.clear();
+      started.terminate();
+      if(worker===started)worker=undefined;
+    };
+    worker=started;
+  }
+  const id=++ticket;
+  return new Promise((resolve,reject)=>{
+    waiting.set(id,{resolve,reject});
+    worker.postMessage({id,type,input});
+  });
+}
+
+function resetCompiler(){
+  reviewed='';
+  reviewTurn++;
+  fixList=[];
+  resetFix();
+}
+// The gate and plan depend on the layout and held keys, so they reset with them.
+function resetFix(){
+  gateTurn++;
+  chosen=remedyPlan=undefined;
+  $('gate').hidden=true;
+  $('remedy').hidden=true;
+  for(const id of ['newKeys','planSteps','planNote','previewFields','previewOps','previewAfter','previewNotice','copiedXdr'])$(id).replaceChildren();
+  $('preview').hidden=true;
+  $('xdr').value='';
+  $('sep7').removeAttribute('href');
+  mark(-1);
+}
+const mark=index=>[...$('fixes').children].forEach((item,i)=>i===index?item.setAttribute('aria-current','true'):item.removeAttribute('aria-current'));
+
+function compileReview(){
+  const signature=JSON.stringify([snapshot.address,snapshot.network,snapshot.ledger,snapshot.keys,snapshot.limits,snapshot.other,devices,held()]);
+  if(signature===reviewed)return;
+  reviewed=signature;
+  const turn=++reviewTurn;
+  resetFix();
+  $('compilerState').textContent='Checking every combination…';
+  ask('review',{snapshot:core(snapshot),devices:[...devices],held:held()}).then(result=>{
+    if(turn===reviewTurn)showCompiled(result);
+  },error=>{
+    if(turn===reviewTurn)$('compilerState').textContent='Compiler unavailable. '+error.message;
+  });
+}
+
+const devicesText=set=>set.map(deviceName).join(' + ');
+const who=key=>{
+  const i=entries.findIndex(s=>s.key===key);
+  return i<0?'the new signer':keyName(entries[i],i);
+};
+const named=key=>entries.some(s=>s.key===key)?who(key):
+  chosen?.changes.some(c=>c.key===key&&c.placeholder)?'New signer, supply a key':'New signer '+short(key);
+const entriesText=n=>n+(n===1?' entry':' entries');
+function changeText(c){
+  if(c.type==='threshold')return 'Set the '+thresholdNames[c.field]+' threshold from '+c.from+' to '+c.to+'.';
+  if(c.type==='weight')return 'Change the weight of '+who(c.key)+' from '+c.from+' to '+c.to+'.';
+  if(c.type==='add')return (c.placeholder?'Add a new signer, supply a key':'Add signer '+short(c.key))+
+    '. Weight '+c.weight+', kept on its own device ('+deviceName(c.device)+').';
+  return 'Move '+who(c.key)+' to its own device ('+deviceName(c.to)+'). This is a physical step with no transaction.';
+}
+const resolveText=({kind,action,device})=>kind==='lockout'?
+  'Losing '+deviceName(device)+' alone no longer stops the team being able to '+verbs[action]+'.':
+  'Stealing '+deviceName(device)+' alone no longer lets an attacker '+verbs[action]+'.';
+
+function showCompiled({report,fixes:found}){
+  $('compilerState').textContent='';
+  $('impossible').hidden=true;
+  $('paths').replaceChildren();
+  $('tallies').replaceChildren();
+  $('fixes').replaceChildren();
+  fixList=found;
+  if(report.tooLarge){
+    $('compilerState').textContent='More than 12 devices. Group keys that share a device to check every combination.';
+    $('unmodelled').textContent='';
+    return;
+  }
+  const tally=(value,text,concern)=>{
+    const box=label('div','',concern?'concern':'');
+    box.append(label('strong',value),label('span',text));
+    return box;
+  };
+  const attack=action=>{
+    const n=report[action].attackers;
+    return tally(n===null?'None':String(n),n===null?'No set of stolen devices lets an attacker '+verbs[action]+'.':
+      'Fewest stolen devices that let an attacker '+verbs[action]+'.',n===1);
+  };
+  $('tallies').append(
+    tally(report.survives===null?'None':String(report.survives),report.survives===null?
+      'An action is out of reach even with every device.':
+      'Most devices the team can lose and still pay and change keys.',!report.survives),
+    attack('payments'),attack('changes'));
+  const block=(title,lines,empty)=>{
+    const box=document.createElement('div');
+    const list=document.createElement('ul');
+    for(const line of lines.length?lines:[empty])list.append(label('li',line));
+    box.append(label('h4',title),list);
+    return box;
+  };
+  const sets=action=>{
+    const all=report[action].minimalAttacks.map(devicesText);
+    return all.length>6?[...all.slice(0,6),'and '+(all.length-6)+' more']:all;
+  };
+  const single=['payments','changes'].flatMap(action=>[
+    ...report[action].singlePoints.lockout.map(d=>'Losing '+deviceName(d)+' alone stops the team being able to '+verbs[action]+'.'),
+    ...report[action].singlePoints.attack.map(d=>'Stealing '+deviceName(d)+' alone lets an attacker '+verbs[action]+'.')]);
+  $('paths').append(
+    block('Smallest stolen sets that can pay',sets('payments'),'No set of stolen devices is enough.'),
+    block('Smallest stolen sets that can change keys',sets('changes'),'No set of stolen devices is enough.'),
+    block('Single points',single,'No single device can lock the team out or let an attacker in.'));
+  if(report.impossible){
+    $('impossible').hidden=false;
+    $('impossible').textContent='No single threshold blocks every stolen device and still works after any one loss with this layout. Changing thresholds alone cannot fix it.';
+  }
+  $('unmodelled').textContent=report.unmodelled.note;
+  if(!found.length)$('fixes').append(label('li',!single.length?'Nothing to fix: no single device is a point of failure.':
+    report.devices.length>maxFixDevices?'Fixes are suggested for up to '+maxFixDevices+' devices. Group keys that share a device.':
+    'No safe fix found. The keys marked Available cannot approve one, or every candidate would make something worse.'));
+  found.forEach((fix,i)=>{
+    const item=document.createElement('li');
+    const resolved=document.createElement('ul');
+    for(const r of fix.resolves)resolved.append(label('li',resolveText(r)));
+    const use=label('button','Use this fix','secondary');
+    use.onclick=()=>useFix(i);
+    item.append(label('p',fix.changes.map(changeText).join(' ')),resolved,use);
+    $('fixes').append(item);
+  });
+}
+
+function useFix(i){
+  if(active||!fixList[i])return;
+  resetFix();
+  chosen=fixList[i];
+  mark(i);
+  fillProposal(chosen.snapshot);
+  checkProposal(core(chosen.snapshot));
+  showPlan();
+  $('firewall').scrollIntoView({block:'start'});
+}
+
+function fillProposal(next){
+  proposal=core(next);
+  const placeholders=new Set(chosen?.changes.filter(c=>c.type==='add'&&c.placeholder).map(c=>c.key));
+  $('proposalKeys').replaceChildren(...proposal.keys.map(k=>{
+    const i=entries.findIndex(s=>s.key===k.key);
+    const row=label('label',i>=0?keyName(entries[i],i):placeholders.has(k.key)?'New signer, supply a key':'New signer '+short(k.key));
+    const box=document.createElement('input');
+    Object.assign(box,{type:'number',min:'0',max:'255',step:'1',required:true,value:String(k.weight)});
+    box.dataset.key=k.key;
+    row.append(box);
+    return row;
+  }));
+  $('nextLow').value=proposal.limits.low_threshold;
+  $('nextPay').value=proposal.limits.med_threshold;
+  $('nextChange').value=proposal.limits.high_threshold;
+  $('gate').hidden=true;
+}
+function readProposal(){
+  const weights=[...$('proposalKeys').querySelectorAll('input')].map(box=>[box.dataset.key,box.valueAsNumber]);
+  const limits={low_threshold:$('nextLow').valueAsNumber,med_threshold:$('nextPay').valueAsNumber,high_threshold:$('nextChange').valueAsNumber};
+  if(!weights.every(([,w])=>whole(w))||!Object.values(limits).every(whole))throw Error('Use whole numbers from 0 to 255.');
+  return {...proposal,limits,keys:weights.filter(([,w])=>w>0).map(([key,weight])=>({key,type:'ed25519_public_key',weight}))};
+}
+
+const verdicts={allow:'Allow · no new weakness found',warn:'Warn · review before signing',block:'Block · do not sign this change'};
+async function checkProposal(after){
+  const turn=++gateTurn;
+  const gate=$('gate');
+  gate.hidden=false;
+  delete gate.dataset.verdict;
+  $('gateVerdict').textContent='Checking the change…';
+  $('gateReasons').replaceChildren();
+  $('gateDiff').replaceChildren();
+  try{
+    const before=core(snapshot);
+    const diff=compare(before,after);
+    const result=await ask('check',{before,after,devices:[...devices],held:held()});
+    if(turn!==gateTurn)return;
+    gate.dataset.verdict=result.verdict;
+    $('gateVerdict').textContent=verdicts[result.verdict];
+    const reasons=result.reasons.map(r=>r.text);
+    for(const {key,device} of result.placed)
+      reasons.push((chosen?.changes.some(c=>c.key===key&&c.placeholder)?'The new signer':'New signer '+short(key))+
+        ' is assumed to be on its own device, '+deviceName(device)+'.');
+    for(const text of reasons.length?reasons:['Every action stays reachable, the keys you hold keep their authority and no new single point appears.'])
+      $('gateReasons').append(label('li',text));
+    const lines=[
+      ...diff.signers.map(({key,before:was,after:now})=>named(key)+': '+
+        (was===null?'added at weight '+now:now===null?'removed':'weight '+was+' → '+now)),
+      ...diff.thresholds.map(({action,before:was,after:now})=>activities[action]+' threshold '+was+' → '+now),
+      ...diff.other.before!==diff.other.after?['Other signers '+diff.other.before+' → '+diff.other.after]:[],
+    ];
+    for(const text of lines.length?lines:['No change to weights or thresholds.'])$('gateDiff').append(label('li',text));
+  }catch(error){
+    if(turn!==gateTurn)return;
+    gate.dataset.verdict='block';
+    $('gateVerdict').textContent='Cannot check this change';
+    $('gateReasons').append(label('li',error.message));
+  }
+}
+$('proposal').onsubmit=e=>{
+  e.preventDefault();
+  if(active||!snapshot)return;
+  let after;
+  try{after=readProposal();}
+  catch(error){
+    gateTurn++;
+    $('gate').hidden=false;
+    $('gate').dataset.verdict='block';
+    $('gateVerdict').textContent='Cannot check this change';
+    $('gateReasons').replaceChildren(label('li',error.message));
+    $('gateDiff').replaceChildren();
+    return;
+  }
+  // A hand-edited change is no longer the chosen fix, so its plan goes away.
+  if(chosen&&compare(core(chosen.snapshot),after).changed)resetFix();
+  checkProposal(after);
+};
+$('resetProposal').onclick=()=>{
+  if(!snapshot)return;
+  resetFix();
+  fillProposal(snapshot);
+};
+$('decode').onclick=async()=>{
+  if(active||!snapshot||demo())return;
+  const list=$('decoded');
+  const target=snapshot;
+  list.replaceChildren(label('li','Loading the verified Stellar library…'));
+  try{
+    await loadSdk();
+    const {after,operations,complete}=decodeChange($('envelope').value,core(target),target.network,target.holdings?.special);
+    if(target!==snapshot)return;
+    list.replaceChildren(...operations.map(({index,type,judged,note})=>
+      label('li','Operation '+(index+1)+' · '+type+' · '+(judged?'judged':'not judged')+(note?'. '+note:''))));
+    if(!complete)list.append(label('li','A clean result covers only the judged operations.'));
+    resetFix();
+    fillProposal(after);
+    checkProposal(after);
+  }catch(error){
+    if(target===snapshot)list.replaceChildren(label('li',error.message));
+  }
+};
+
+function showPlan(){
+  $('remedy').hidden=false;
+  const missing=chosen.changes.filter(c=>c.type==='add'&&c.placeholder);
+  const steps=$('planSteps'),note=$('planNote');
+  for(const c of missing){
+    const row=label('label','Public key of the new signer on '+deviceName(c.device));
+    const box=document.createElement('input');
+    Object.assign(box,{maxLength:56,autocomplete:'off',autocapitalize:'off',spellcheck:false,translate:false,placeholder:'G… (56 characters)'});
+    box.oninput=()=>{
+      box.value=box.value.trim().toUpperCase();
+      if(box.value&&!/^G[A-Z2-7]*$/.test(box.value)){
+        box.value='';
+        note.textContent='Use a public G address only. Never enter a secret or recovery phrase.';
+      }
+    };
+    const use=label('button','Use this key','secondary');
+    use.onclick=()=>{
+      if(active)return;
+      try{
+        const index=fixList.indexOf(chosen);
+        const next=replace(chosen,c.key,box.value);
+        resetFix();
+        chosen=fixList[index]=next;
+        mark(index);
+        fillProposal(next.snapshot);
+        checkProposal(core(next.snapshot));
+        showPlan();
+      }catch(error){note.textContent=error.message;}
+    };
+    const actions=label('div','','actions');
+    actions.append(use);
+    row.append(box);
+    $('newKeys').append(row,actions);
+  }
+  if(missing.length){
+    steps.replaceChildren(...chosen.changes.map(c=>label('li',changeText(c))));
+    note.textContent='Supply the public key for each new signer to see the ordered steps.';
+    return;
+  }
+  try{remedyPlan=planFix(chosen,held());}
+  catch(error){note.textContent=error.message;return;}
+  steps.replaceChildren(...[...remedyPlan.steps,...remedyPlan.physical].map(s=>label('li',s.text)));
+  const physical=!remedyPlan.operations.length;
+  note.textContent=demo()?'Practice account: this is the plan only. No transaction is built.':
+    physical?'This fix is a physical step only. No transaction is needed.':
+    'Signers are added and raised first, then thresholds change, then weights are lowered and signers removed. The keys you hold keep key-change authority after every step.';
+  $('buildTx').hidden=demo()||physical;
+}
+
+const horizons={public:'https://horizon.stellar.org',test:'https://horizon-testnet.stellar.org'};
+// The sequence must be current when the transaction is built, so read it
+// again and refuse to build if the signers or thresholds moved since review.
+async function liveAccount(address,network){
+  const response=await fetch(horizons[network]+'/accounts/'+address,{credentials:'omit',redirect:'error',
+    referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(20000)});
+  if(!response.ok)throw Error('Horizon did not return the account. Try again.');
+  const data=await response.json();
+  if(data?.account_id!==address||typeof data.sequence!=='string')throw Error('Account response mismatch.');
+  return {sequence:data.sequence,snapshot:{...signerReview(data),network}};
+}
+$('buildTx').onclick=async()=>{
+  const target=remedyPlan;
+  if(!target||demo()||building||active)return;
+  building=true;
+  $('buildTx').disabled=true;
+  const note=$('planNote');
+  try{
+    note.textContent='Loading the verified Stellar library…';
+    await loadSdk();
+    note.textContent='Reading the current sequence from Stellar Horizon…';
+    const live=await liveAccount(target.address,target.network);
+    if(compare(target.before,live.snapshot).changed)throw Error('The account changed since it was read. Read it again before building.');
+    const tx=build(target,{address:target.address,sequence:live.sequence,network:target.network});
+    if(target!==remedyPlan)return;
+    showPreview(tx);
+    note.textContent='Unsigned transaction ready. It expires '+validity/60+' minutes after it was built.';
+  }catch(error){
+    if(target===remedyPlan)note.textContent=error.message;
+  }finally{
+    building=false;
+    $('buildTx').disabled=false;
+  }
+};
+function showPreview({xdr,uri,preview}){
+  const fields=$('previewFields');
+  fields.replaceChildren();
+  for(const [name,value] of [['Source',preview.source],['Network',networkLabels[preview.network]],['Sequence',preview.sequence],
+    ['Fee',preview.fee+' stroops in total'],['Valid until',displayTime(preview.validUntil)]])
+    fields.append(label('dt',name),label('dd',value));
+  $('previewNotice').textContent=preview.notice;
+  $('previewOps').replaceChildren(...[...preview.operations,...preview.physical].map(o=>label('li',o.text)));
+  const {limits,signers,report}=preview.after;
+  const attackers=n=>n===null?'more devices than exist':count(n,'device');
+  $('previewAfter').replaceChildren(
+    label('li','Thresholds · source '+limits.low_threshold+', payment '+limits.med_threshold+', signers '+limits.high_threshold),
+    ...signers.map(s=>label('li',short(s.key)+' · weight '+s.weight)),
+    label('li',report.tooLarge?'Too many devices to check every combination.':
+      'The team can lose '+(report.survives===null?'none: an action is out of reach':count(report.survives,'device'))+
+      '. An attacker needs '+attackers(report.payments.attackers)+' to pay and '+attackers(report.changes.attackers)+' to change keys.'));
+  $('xdr').value=xdr;
+  $('sep7').href=uri;
+  $('copiedXdr').textContent='';
+  $('preview').hidden=false;
+}
+$('copyXdr').onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText($('xdr').value);
+    $('copiedXdr').textContent='Copied';
+  }catch{$('copiedXdr').textContent='Select and copy the text above.';}
+};
+
+const flagNames={auth_required:'Authorization required',auth_revocable:'Revocable',auth_immutable:'Immutable',auth_clawback_enabled:'Clawback enabled'};
+function assetStatus(e){
+  if(e.kind==='native')return 'Native asset';
+  return [e.authorized?'Authorized':e.maintain?'Limited by issuer':'Frozen by issuer',
+    ...e.clawback?['issuer can claw back']:[],...e.sponsor?['reserve paid by '+short(e.sponsor)]:[]].join(' · ');
+}
+function showAssurance(){
+  const box=$('assurance');
+  box.hidden=demo()||!snapshot.holdings;
+  if(box.hidden)return;
+  let view;
+  try{view=assurance(snapshot);}
+  catch(error){
+    $('assetRows').replaceChildren();
+    $('accountFacts').replaceChildren();
+    $('risks').replaceChildren(label('li',error.message,'warn'));
+    return;
+  }
+  $('assetRows').replaceChildren(...view.exposure.map(e=>{
+    const row=document.createElement('tr');
+    const asset=label('td',e.units);
+    if(e.issuer)asset.append(label('small','Issuer '+short(e.issuer)));
+    if(e.pool)asset.append(label('small','Pool '+e.pool.slice(0,10)+'…'));
+    const amount=label('td',e.amount);
+    if(e.limit)amount.append(label('small','Limit '+e.limit));
+    row.append(asset,amount,label('td',assetStatus(e)));
+    return row;
+  }));
+  const facts=$('accountFacts');
+  facts.replaceChildren();
+  const fact=(name,value)=>facts.append(label('dt',name),typeof value==='string'?label('dd',value):value);
+  const flags=Object.keys(flagNames).filter(f=>view.flags[f]).map(f=>flagNames[f]);
+  fact('Issuer flags',flags.join(', ')||'None set');
+  fact('Sponsorship','Pays reserves for '+entriesText(view.sponsoring)+' · others pay for '+entriesText(view.sponsored));
+  const home=label('dd',view.home?view.home.domain:'None');
+  if(view.home?.link){
+    const a=label('a',view.home.domain,'textlink');
+    Object.assign(a,{href:view.home.link,target:'_blank',rel:'noopener noreferrer'});
+    home.replaceChildren(a,label('small',' Linked only. Its stellar.toml is not fetched.'));
+  }
+  fact('Home domain',home);
+  fact('Other signers',view.special.map(s=>s.label+' · weight '+s.weight).join(', ')||'None');
+  $('risks').replaceChildren(...view.risks.map(r=>label('li',r.text,r.level)));
 }
 
 function txLink(item,title){

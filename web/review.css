@@ -172,3 +172,67 @@ main:has(#work:not([hidden])) #lookup .tools{margin:0 0 0 -8px}
 main:has(#work:not([hidden])) #lookup #verified{margin:6px 0}
 #risk td button{text-decoration:underline;text-underline-offset:4px;text-decoration-color:#a9b8c6}
 #risk td button:hover{text-decoration-color:currentColor}
+/* Compiler, firewall, fix plan and account assurance. */
+.study{border-top:1px solid var(--line);margin-top:30px;padding-top:26px}
+.study>p,.study .small{margin:8px 0 14px;max-width:72ch}
+.study h3{font-size:17px;margin-top:22px}
+.study h4{font-size:14px;margin:16px 0 6px}
+.small,#decoded,.study dl{font-size:13px;color:var(--muted);line-height:1.5}
+.study .warn{color:var(--red)}
+#compilerState{font-size:13px;color:var(--muted)}
+.tallies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.tallies div{padding:15px 16px;border-radius:10px;background:var(--paper)}
+.tallies strong{display:block;font-size:30px;font-weight:640;line-height:1.1;font-variant-numeric:tabular-nums}
+.tallies span{display:block;margin-top:4px;font-size:13px;color:var(--muted)}
+.tallies .concern strong{color:var(--red)}
+#paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;font-size:14px}
+#paths h4{margin:4px 0}
+#paths li{margin:3px 0}
+.fixes{padding-left:20px}
+.fixes>li{margin:12px 0;padding:14px 16px;border:1px solid var(--line);border-radius:10px}
+.fixes>li[aria-current]{border-color:#272724;box-shadow:0 0 0 1px #272724}
+.fixes ul{margin:6px 0 10px;padding-left:18px;font-size:13px;color:var(--muted)}
+.fixes li li{margin:3px 0}
+#proposal fieldset{margin-top:14px}
+#proposal legend{font-weight:620;margin-bottom:6px}
+#proposal label,#remedy label,#pasteBox label{display:flex;flex-direction:column;gap:5px}
+#proposal input{width:100%;padding-inline:7px}
+.proposal-keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+#proposal .actions{justify-content:flex-start;margin-top:16px}
+#pasteBox{margin:18px 0;padding:10px 0;border-block:1px solid var(--line)}
+#pasteBox summary{font-weight:560}
+textarea{width:100%;font:12px/1.5 var(--mono);padding:8px 10px;border:1px solid #dddeda;border-radius:6px;resize:vertical;overflow-wrap:anywhere}
+#gate{margin-top:20px;padding:18px 20px;border-radius:12px;border-left:8px solid #b87500;background:#ffe9b8;color:#5c3b00}
+#gate[data-verdict=allow]{border-left-color:var(--green);background:#d6f0e2;color:#0f4a31}
+#gate[data-verdict=block]{border-left-color:var(--red);background:#fbd7cf;color:#7a2418}
+#gate strong{font-size:20px}
+#gate ul{margin:8px 0;padding-left:18px;font-size:14px;overflow-wrap:anywhere}
+#gate h3{font-size:14px;margin-top:12px;color:inherit}
+.never{padding:12px 14px;border-radius:8px;background:#f1f6f9;color:#173b55}
+#newKeys label{margin:10px 0}
+#newKeys .actions{margin-bottom:12px}
+#planSteps,#previewOps,#previewAfter{padding-left:20px;font-size:14px;overflow-wrap:anywhere}
+#planSteps li,#previewOps li{margin:6px 0}
+#buildTx{margin-top:10px}
+#preview{margin-top:18px;padding:18px;border:1px solid var(--line);border-radius:12px}
+#previewFields{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:12px 0;overflow-wrap:anywhere}
+#previewFields dt{font-weight:560;color:#54544f}
+#preview label{margin-top:14px}
+#copiedXdr{font-size:13px;color:var(--muted)}
+#assurance table{width:100%;border-collapse:collapse;table-layout:fixed;margin:6px 0 18px}
+#assurance th,#assurance td{border-bottom:1px solid var(--line);text-align:left;padding:9px 6px;overflow-wrap:anywhere;font-size:14px}
+#assurance thead{background:var(--paper);color:var(--muted);font-size:13px}
+#assurance td small{display:block;color:var(--muted);font-size:12px}
+#accountFacts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;overflow-wrap:anywhere}
+#accountFacts dt{font-weight:560;color:#54544f}
+.risks{margin-top:14px;padding-left:18px;font-size:14px}
+.risks li{margin:6px 0}
+.risks .warn{color:var(--red)}
+@media(max-width:780px){
+  .tallies,#paths{grid-template-columns:minmax(0,1fr)}
+  #previewFields,#accountFacts{grid-template-columns:minmax(0,1fr)}
+  #previewFields dd,#accountFacts dd{margin-bottom:6px}
+}
+@media print{#firewall,#remedy,.fixes button{display:none!important}}
+#previewFields dd,#accountFacts dd{margin:0}
+.fixes p{color:var(--ink);font-weight:540}

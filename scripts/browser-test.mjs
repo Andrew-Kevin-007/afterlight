@@ -5,8 +5,14 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {sample} from '../web/policy.mjs';
 import {withPreview} from './browser.mjs';
 
+const {Keypair,Networks,TransactionBuilder}=createRequire(new URL('../drill/package.json',import.meta.url))('@stellar/stellar-sdk');
 const example=sample();
-const fixture={account_id:example.address,thresholds:example.limits,signers:example.keys,last_modified_ledger:100};
+const fixture={account_id:example.address,thresholds:example.limits,signers:example.keys,last_modified_ledger:100,
+  sequence:'4294967296',num_sponsoring:0,num_sponsored:0,
+  flags:{auth_required:false,auth_revocable:false,auth_immutable:false,auth_clawback_enabled:false},
+  balances:[{asset_type:'native',balance:'125.5000000'},{asset_type:'credit_alphanum4',asset_code:'USDC',
+    asset_issuer:Keypair.random().publicKey(),balance:'40.0000000',limit:'1000.0000000',is_authorized:true,
+    is_authorized_to_maintain_liabilities:true,is_clawback_enabled:true}]};
 function intercept(account){
   const real=window.fetch;
   window.readCount=0;
@@ -114,7 +120,6 @@ async function exercise(client,origin){
     }
   }
   await open('/dashboard');
-  const {Keypair}=createRequire(new URL('../drill/package.json',import.meta.url))('@stellar/stellar-sdk');
   const key=Keypair.random();
   await js('('+walletBridge.toString()+')('+JSON.stringify(key.publicKey())+')');
   let previous;
@@ -222,6 +227,70 @@ async function exercise(client,origin){
   await click('forget');
   await click('clear');
   assert.equal(await js('localStorage.length'),0);
+  // Practice accounts get the compiler and plan, never a pasted or built transaction.
+  await open('/review');
+  await waitFor('document.querySelectorAll("#tallies strong").length===3');
+  assert.ok(await js('document.getElementById("pasteBox").hidden&&document.getElementById("assurance").hidden'));
+  assert.match(await text('fixes'),/No safe fix found\. The keys marked Available cannot approve one/);
+  await click('reset');
+  await waitFor('!!document.querySelector("#fixes button")');
+  await js('document.querySelector("#fixes button").click()');
+  await waitFor('document.getElementById("gate").dataset.verdict==="allow"');
+  assert.ok(await js('!document.getElementById("remedy").hidden&&document.getElementById("buildTx").hidden'));
+  // Compiler worker, firewall, unsigned fix and account assurance on the public fixture.
+  await open('/review#check');
+  await js('document.getElementById("address").value=accountFixture.account_id');
+  await click('read');
+  await waitFor('document.querySelectorAll("#tallies strong").length===3');
+  assert.equal(await js('readCount'),1);
+  assert.deepEqual(await js('Array.from(document.querySelectorAll("#tallies strong"),s=>s.textContent)'),['0','2','3']);
+  assert.match(await text('paths'),/Device A \+ Device B/);
+  assert.match(await text('paths'),/Losing Device A alone stops the team being able to change keys/);
+  assert.equal(await js('document.querySelectorAll("#fixes button").length'),1);
+  assert.match(await text('fixes'),/Add a new signer, supply a key\. Weight 1, kept on its own device \(Device D\)/);
+  assert.equal(await js('document.querySelectorAll("#assetRows tr").length'),2);
+  assert.match(await text('assetRows'),/XLM125\.5000000Native asset/);
+  assert.match(await text('assetRows'),/USDC.*40\.0000000.*issuer can claw back/);
+  assert.match(await text('risks'),/The issuer can claw back USDC/);
+  await js('document.getElementById("nextChange").value=4');
+  await click('checkChange');
+  await waitFor('document.getElementById("gate").dataset.verdict==="block"');
+  assert.match(await text('gateReasons'),/No set of keys could change keys/);
+  assert.match(await text('gateDiff'),/Change signers threshold 3 → 4/);
+  await js('document.querySelector("#fixes button").click()');
+  await waitFor('document.getElementById("gate").dataset.verdict==="allow"&&!document.getElementById("remedy").hidden');
+  assert.match(await text('gateReasons'),/The new signer is assumed to be on its own device, Device D/);
+  assert.match(await text('remedy'),/Afterlight never signs or submits/);
+  await js('document.querySelector("#newKeys input").value="SECRET";document.querySelector("#newKeys input").dispatchEvent(new Event("input"))');
+  assert.equal(await js('document.querySelector("#newKeys input").value'),'');
+  const signer=Keypair.random().publicKey();
+  await js('document.querySelector("#newKeys input").value='+JSON.stringify(signer)+';document.querySelector("#newKeys button").click()');
+  await waitFor('!document.getElementById("buildTx").hidden');
+  assert.match(await text('planSteps'),new RegExp('Add signer '+signer+' with weight 1'));
+  assert.equal(await js('typeof StellarSdk'),'undefined','Signing SDK loaded before the build request');
+  await click('buildTx');
+  await waitFor('!document.getElementById("preview").hidden');
+  assert.equal(await js('readCount'),2);
+  assert.match(await text('previewNotice'),/mainnet.*Review in your wallet/);
+  assert.match(await text('previewFields'),/Sequence4294967297/);
+  assert.match(await text('previewOps'),new RegExp('Add signer '+signer));
+  assert.match(await js('document.getElementById("sep7").href'),/^web\+stellar:tx\?xdr=[^&]+&network_passphrase=Public%20Global/);
+  for(const width of [320,390,768,1440]){
+    await send('Emulation.setDeviceMetricsOverride',{width,height:850,mobile:false,deviceScaleFactor:1});
+    await js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))');
+    assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),'Fix preview overflows at '+width);
+  }
+  const xdr=await js('document.getElementById("xdr").value');
+  const built=TransactionBuilder.fromXDR(xdr,Networks.PUBLIC);
+  assert.equal(built.signatures.length,0);
+  assert.equal(built.source,fixture.account_id);
+  assert.deepEqual(built.operations.map(o=>[o.type,o.signer?.ed25519PublicKey,o.signer?.weight]),[['setOptions',signer,1]]);
+  // The same envelope pasted back decodes into the same allowed change.
+  await js('document.getElementById("pasteBox").open=true;document.getElementById("envelope").value='+JSON.stringify(xdr));
+  await click('decode');
+  await waitFor('document.getElementById("gate").dataset.verdict==="allow"');
+  assert.match(await text('decoded'),/Operation 1 · setOptions · judged/);
+  assert.equal(await js('localStorage.length+sessionStorage.length'),0);
   await open('/drill#start-drill');
   await waitFor('document.querySelector("#newDrill").open');
   await click('cancel');
@@ -257,6 +326,14 @@ async function exercise(client,origin){
   await js('location.hash="proof"');
   await waitFor('!document.getElementById("detail").open&&!document.getElementById("proof").hidden');
   assert.equal(await js('readCount'),0);
+  await js('document.querySelector("[data-panel=schedule]").click()');
+  assert.ok(await js('!document.getElementById("schedule").hidden&&document.getElementById("logRun").hidden'));
+  assert.match(await text('due'),/No passed drill/);
+  await js('document.getElementById("days").value=14;document.querySelector("#every button").click()');
+  assert.equal(await js('JSON.parse(localStorage.getItem("afterlight.drill-log.v1")).every'),14);
+  await click('clearLog');
+  await click('clearLog');
+  assert.equal(await js('localStorage.length'),0);
   // Check a fresh landing without clicks, including responsive source changes.
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
   await open('/');
@@ -292,7 +369,7 @@ async function exercise(client,origin){
   await waitFor(hero+'.currentTime>0.1');
   assert.ok(await js('!document.querySelector("[data-tour=access] button[data-blocked]")'));
   assert.deepEqual(errors,[],'Uncaught browser or network errors');
-  console.log('Passed six responsive pages, wallet signature verification, muted autoplay, manual playback, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
+  console.log('Passed six responsive pages, compiler worker, firewall block, unsigned fix preview, account assurance, drill schedule, wallet signature verification, muted autoplay, manual playback, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
 }
 
 await withPreview(exercise);

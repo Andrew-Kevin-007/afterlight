@@ -1,6 +1,7 @@
 import {milestones} from './timeline.mjs';
 import {loadSdk} from './sdk.mjs';
 import {drill,corroborate} from './network.mjs';
+import {storageKey,empty,evidence,schedule,log,due,load,save,exportLog} from './drills.mjs';
 const hosted=document.documentElement.dataset.mode==='static';
 const runs=new Map();
 let reportUrl,checking=false;
@@ -285,6 +286,7 @@ async function show(id){
     selected=id;
     choices();
     events();
+    loggable();
   }catch{
     $('#alert').textContent='Report unavailable or inconsistent. Check the network and select a valid run.';
     picker.value=selected;
@@ -388,7 +390,78 @@ async function route(){
     $('.tabs').scrollIntoView({block:'start'});
   }
 }
+// Drill schedule and public receipt log, kept in this browser only.
+let drills=empty(),clearing=false;
+const day=iso=>new Date(iso).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const storageNote='Storage is unavailable. The schedule lasts until you leave this page.';
+function keep(next){
+  drills=next;
+  let saved=true;
+  try{save(drills);}catch{saved=false;}
+  showLog();
+  if(!saved)$('#logNote').textContent=storageNote;
+  return saved;
+}
+// Only a finished run from this browser or the local runner can be logged.
+function loggable(){
+  let ok=false;
+  if(selected!=='example'&&selected!=='live'&&!drills.entries.some(e=>e.run===current?.run)){
+    try{evidence(current);ok=true;}catch{ /* Not a finished testnet drill. */ }
+  }
+  $('#logRun').hidden=!ok;
+}
+function showLog(){
+  clearing=false;
+  $('#clearLog').textContent='Clear log';
+  $('#days').value=String(drills.every);
+  const {last,next,overdue}=due(drills);
+  $('#due').textContent=!last?'No passed drill logged yet. Run one and log it here.':
+    (overdue?'Overdue since ':'Next drill due ')+day(next)+'. Last passed drill '+day(last)+'.';
+  const list=$('#drillLog');
+  list.replaceChildren(...drills.entries.toReversed().map(e=>node('li',day(e.at)+' · '+e.status[0].toUpperCase()+e.status.slice(1)+
+    ' · '+e.receipts.length+' confirmed, '+e.refused+' refused')));
+  if(!list.children.length)list.append(node('li','No drills logged on this device.'));
+  $('#exportLog').disabled=!drills.entries.length;
+  loggable();
+}
+$('#every').onsubmit=e=>{
+  e.preventDefault();
+  try{if(keep(schedule(drills,$('#days').valueAsNumber)))$('#logNote').textContent='Schedule saved on this device.';}
+  catch(error){$('#logNote').textContent=error.message;}
+};
+$('#logRun').onclick=()=>{
+  try{if(keep(log(drills,current)))$('#logNote').textContent='Drill logged. Only its public receipts were saved.';}
+  catch(error){$('#logNote').textContent=error.message;}
+};
+$('#exportLog').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([exportLog(drills)+'\n'],{type:'application/json'}));
+  a.download='afterlight-drill-log.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('#clearLog').onclick=()=>{
+  if(!clearing){
+    clearing=true;
+    $('#clearLog').textContent='Select again to clear';
+    return;
+  }
+  try{localStorage.removeItem(storageKey);}catch{ /* Nothing stored. */ }
+  drills=empty();
+  showLog();
+  $('#logNote').textContent='Drill log cleared from this device.';
+};
+function storedLog(){
+  try{drills=load();}
+  catch(error){
+    drills=empty();
+    $('#logNote').textContent=error.message.startsWith('The saved')?error.message:storageNote;
+  }
+  showLog();
+}
+
 async function init(){
+  storedLog();
   await refresh();
   await show(local.active?'live':local.runs[0]?.id??'example');
   addEventListener('hashchange',route);
