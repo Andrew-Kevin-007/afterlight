@@ -24,3 +24,7 @@ out/*
 Thumbs.db
 .vscode/
 .idea/
+
+# Local agent instructions, never published
+CLAUDE.md
+AGENTS.md

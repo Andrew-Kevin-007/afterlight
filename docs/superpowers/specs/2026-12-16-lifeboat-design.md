@@ -1,7 +1,7 @@
 # Afterlight design
 
 **Status:** direction approved by Kevin on 2026-12-16 ("finalise the idea ... we can start building right away"). This is the build specification.
-- Start from `CLAUDE.md` at the repository root. It gives the order of work: setup, then the day-1 gates (`docs/gates/day1-gates.md`), then `superpowers:writing-plans` on this document.
+- Start from the setup notes. They give the order of work: setup, then the day-1 gates (`docs/gates/day1-gates.md`), then `superpowers:writing-plans` on this document.
 
 **Event:** Stellar Hacks: Full Orbit, DoraHacks hackathon 2507. Rules, versions, limits and sources are in `docs/research/facts-and-sources.md`.
 
@@ -85,7 +85,7 @@ Afterlight proposes an answer to the open parts:
   - Present: Node 26.15 (`<TOOLS_DIR>\nodejs`), Python 3.13 (`<TOOLS_DIR>\Python`), Git (`<TOOLS_DIR>\Git`).
   - **Missing:** Rust, the Stellar CLI, the MSVC C++ build tools that Rust needs on Windows, Docker, and a working WSL. Only the WSL stub is present; it fails with `Wsl/CallMsi/Install/REGDB_E_CLASSNOTREG`.
   - Installing anything needs Kevin's yes. All toolchains, caches and images go on D:.
-- **Kevin's standing rules.** See `CLAUDE.md`. The ones that shape the build:
+- **Kevin's standing rules.** See the project rules. The ones that shape the build:
   - no GitHub repository creation, push or publication without his yes;
   - Kevin submits on DoraHacks himself;
   - small reviewed commits;
@@ -523,7 +523,6 @@ Every on-chain step prints its transaction hash. A step the network refuses befo
 ## 9. Repository layout (proposed; the builder may adjust)
 ```
 afterlight/
-  CLAUDE.md            session handoff and rules (entry point for agents)
   README.md            judges' entry point (written on 26 Dec)
   AGENTS.md            "How to run" for judges and agents
   NOTICE               attributions (PoKoS, Apache-2.0; others as used)
