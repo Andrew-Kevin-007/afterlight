@@ -19,8 +19,10 @@ import {build as buildEvidence} from './evidence.mjs';
 import {renderEvidence} from './evidence-ui.mjs';
 import {mountModels} from './tierc.mjs';
 import {mountTierD} from './tierd.mjs';
+import {mountGuide} from './guide-path.mjs';
 
 const $=id=>document.getElementById(id);
+let guide;
 const label=(tag,text,css)=>{
   const el=document.createElement(tag);
   el.textContent=text;
@@ -93,6 +95,7 @@ function showChanges(){
 }
 
 function clearReview(){
+  guide?.stop();
   resetWallet();
   reading?.abort();
   reading=null;
@@ -121,6 +124,7 @@ function clearReview(){
 }
 
 function load(data,removed=false){
+  guide?.stop();
   if(snapshot?.network===data.network&&snapshot.address===data.address&&!demo())
     compareBase=snapshot;
   else compareBase=undefined;
@@ -142,6 +146,7 @@ function load(data,removed=false){
   const unequal=demo()&&!data.custom&&entries[0]?.weight===2;
   $('weighted').textContent=unequal||data.custom?'Try equal weights':'Try unequal weights';
   if(unequal)states[0]='exposed';
+  $('tour').hidden=!demo()||data.custom||unequal;
   $('save').hidden=$('refresh').hidden=demo();
   $('source').textContent=data.custom?'Custom practice policy':demo()?'Three-key treasury':networkLabels[data.network]+' · '+short(data.address);
   $('timestamp').textContent=demo()?'Example only. No wallet or network request.':
@@ -1416,4 +1421,5 @@ addEventListener('storage',e=>{
     if(snapshot)showChanges();
   }
 });
+guide=mountGuide();
 route();

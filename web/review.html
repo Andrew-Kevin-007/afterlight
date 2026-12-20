@@ -41,6 +41,7 @@ Signer review
 <div class="review-id">
   <div><h2 id="source"></h2><p id="timestamp"></p></div>
   <div class="tools">
+    <button id="tour" class="secondary" hidden>Take the 60-second tour</button>
     <button id="build">Build a policy</button>
     <button id="weighted">Try unequal weights</button>
     <button id="refresh">Refresh</button>
@@ -246,6 +247,11 @@ Signer review
 <p>Authorization alone does not ensure success. Fees, source account authorization, asset restrictions, special signers, protocol settings and timing matter. Testnet uses a separate transaction source, so it isolates the operation check. Compare the result with your custody policy before considering a real change.</p>
 <a class="textlink" href="/docs#review">Read the model</a></details>
 </div>
+<aside id="tourPanel" role="region" aria-label="Guided tour" hidden>
+  <div class="tour-head"><span id="tourCount"></span><b id="tourTitle"></b></div>
+  <p id="tourCaption" aria-live="polite" aria-atomic="true"></p>
+  <div class="tour-actions"><button id="tourBack" class="secondary">Back</button><button id="tourNext" class="primary">Next</button><button id="tourSkip" class="quiet">Skip tour</button></div>
+</aside>
 <dialog id="confirm" aria-labelledby="testTitle"><h2 id="testTitle">Test these numbers?</h2><p id="numbers"></p>
 <p>Afterlight will request free test XLM, create fresh keys and submit public testnet transactions. Your account address and original signer keys are excluded. The weights and thresholds are public and a distinctive pattern may be recognizable.</p>
 <p>A separate payer covers fees. The test sends one stroop of test XLM and attempts to set the same master weight. Keep this tab open during the run.</p>

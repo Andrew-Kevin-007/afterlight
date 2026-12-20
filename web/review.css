@@ -308,3 +308,15 @@ textarea{width:100%;font:12px/1.5 var(--mono);padding:8px 10px;border:1px solid 
 #tierd :is(select,input[type=number]){max-width:100%}
 #tierd .tools button+button{margin-left:6px}
 @media print{#attest,#org,#models,#tierd,#evidence>.tools,.evidence button,.evidence label{display:none!important}}
+#tourPanel{position:fixed;z-index:30;right:20px;bottom:20px;width:min(380px,calc(100vw - 24px));background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:0 10px 36px #0002}
+#tourPanel[hidden]{display:none}
+.tour-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.tour-head span{font-size:12px;color:var(--muted)}
+#tourCaption{font-size:14px;line-height:1.5;margin:8px 0 14px}
+.tour-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tour-actions .quiet{margin-left:auto}
+.tour-focus{outline:3px solid #2484eb;outline-offset:4px;border-radius:6px}
+@media(max-width:560px){#tourPanel{left:12px;right:12px;bottom:10px;width:auto;padding:12px 14px}}
+@media print{#tourPanel,#tour{display:none!important}}
+body.tour-on{padding-bottom:240px}
+@media(max-width:560px){body.tour-on{padding-bottom:230px}}

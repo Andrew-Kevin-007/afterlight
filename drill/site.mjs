@@ -7,7 +7,7 @@ const licensed=process.env.AFTERLIGHT_DIE_GROTESK==='1';
 const media=resolve(web);
 export const files=[...new Set([
   'style.css','workspace.css','home.css','guide.css','console.css','review.css',
-  'wallet.mjs','sdk.mjs','timeline.mjs','review.js','policy.mjs','rehearsal.mjs','tour.js','desk.js',
+  'wallet.mjs','sdk.mjs','timeline.mjs','review.js','guide-path.mjs','policy.mjs','rehearsal.mjs','tour.js','desk.js',
   'site.js','network.mjs','horizon-read.mjs','scenarios.mjs','compiler.mjs','compiler-worker.mjs','firewall.mjs','remedy.mjs',
   'assurance.mjs','drills.mjs','showcase.mjs','shapes.mjs','drift.mjs','drift-ui.mjs','attest.mjs','org.mjs','attest-ui.mjs','org-ui.mjs',
   'readiness.mjs','evidence.mjs','evidence-ui.mjs',
