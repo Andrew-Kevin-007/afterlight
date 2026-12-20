@@ -5,6 +5,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import {files,page,policy,routes,vendor,web} from './site.mjs';
+import {frames} from './frames.mjs';
 
 test('hosted pages use only published assets, routes and anchors',()=>{
   for(const file of files)assert.ok(existsSync(new URL(file,web)),file);
@@ -41,19 +42,16 @@ test('public reads and sample pages avoid signing code and the lazy loader pins 
   }
 });
 
-test('landing page contains a responsive recording of the freeze workflow only',()=>{
+test('landing page fills every frame and publishes the films it plays',()=>{
   const home=page('/',true);
-  assert.doesNotMatch(home,/<iframe|<script[^>]+(?:desk|review)\.js/);
-  assert.deepEqual([...home.matchAll(/data-tour="([^"]+)"/g)].map(m=>m[1]),['freeze']);
-  for(const tour of ['freeze']){
-    for(const variant of ['','-phone']){
-      const name=tour+variant;
-      assert.ok(files.includes(name+'.webm'));
-      const video=readFileSync(new URL(name+'.webm',web));
-      assert.equal(video.readUInt32BE(0),0x1a45dfa3);
-      assert.ok(video.includes('V_VP9'));
-      assert.ok(home.includes('/'+name+'.webp'));
-    }
+  assert.doesNotMatch(home,/<iframe|<script[^>]+(?:desk|review)\.js|@@/);
+  for(const id of frames.keys())
+    assert.ok(home.includes('data-frame="'+id+'"')||home.includes('"/frames/'+id)||frames.get(id).fallback&&home.includes('"/'+frames.get(id).fallback.still+'"'),id+' is not on the page');
+  for(const [,src] of home.matchAll(/<img src="\/([^"]+)"/g))assert.ok(files.includes(src),src+' is not published');
+  for(const [,src] of home.matchAll(/data-(?:src|phone)="\/([^"]+)"/g)){
+    assert.ok(files.includes(src),src+' is not published');
+    const video=readFileSync(new URL(src,web));
+    if(src.endsWith('.webm'))assert.equal(video.readUInt32BE(0),0x1a45dfa3);
   }
 });
 

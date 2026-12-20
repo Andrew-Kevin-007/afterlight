@@ -1,11 +1,11 @@
-// A static poster is the default when scripting or VP9 playback is unavailable.
+// A frame's still is the default when scripting or its film format is unavailable.
 const phone=matchMedia('(max-width: 650px)');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const allowAutoplay=()=>!reduced.matches&&!navigator.connection?.saveData;
 
 for(const tour of document.querySelectorAll('[data-tour]')){
   const video=tour.querySelector('video');
-  if(!video.canPlayType('video/webm; codecs="vp9"'))continue;
+  if(!video?.canPlayType(video.dataset.type))continue;
   const control=tour.querySelector('.playback');
   const icon=control.querySelector('use');
   const title=control.getAttribute('aria-label').slice(5);
@@ -28,7 +28,7 @@ for(const tour of document.querySelectorAll('[data-tour]')){
       return;
     }
     if(!video.hasAttribute('src')){
-      video.src='/'+tour.dataset.tour+(phone.matches?'-phone':'')+'.webm';
+      video.src=phone.matches&&video.dataset.phone||video.dataset.src;
     }
     if(!video.paused)return;
     video.play().catch(error=>{
@@ -78,30 +78,27 @@ for(const tour of document.querySelectorAll('[data-tour]')){
   sync();
 }
 
-// The product film mounts itself; the hero button scrolls to it and plays it from the start.
-const film=document.getElementById('film');
-const player=import('./film.mjs')
-  .then(module=>typeof module.mount==='function'?module.mount(film):undefined)
-  .catch(()=>undefined);
-document.getElementById('watch').onclick=event=>{
-  event.preventDefault();
-  if(!film.hasAttribute('tabindex'))film.tabIndex=-1;
-  film.scrollIntoView({behavior:reduced.matches?'auto':'smooth',block:'start'});
-  film.focus({preventScroll:true});
-  player.then(controls=>controls?.play?.());
-};
+const scene=document.querySelector('.mapping');
+const toggle=scene.querySelector('.playback');
+let playing=allowAutoplay();
+let onscreen=false;
+function syncScene(){
+  scene.classList.toggle('paused',!playing||!onscreen||document.hidden);
+  if(playing)scene.classList.add('motion-enabled');
+  toggle.querySelector('use').setAttribute('href',playing?'/icons.svg#pause':'/icons.svg#play');
+  toggle.setAttribute('aria-label',(playing?'Pause':'Play')+' device example');
+  toggle.hidden=reduced.matches;
+}
+toggle.onclick=()=>{playing=!playing;syncScene();};
+new IntersectionObserver(entries=>{
+  onscreen=entries.at(-1).isIntersecting;
+  syncScene();
+},{threshold:0.2}).observe(scene);
+document.addEventListener('visibilitychange',syncScene);
+reduced.addEventListener('change',()=>{playing=allowAutoplay();syncScene();});
+syncScene();
 
-// The engine examples load as their section approaches.
-const bench=document.getElementById('experiment');
-new IntersectionObserver((entries,observer)=>{
-  if(!entries.some(entry=>entry.isIntersecting))return;
-  observer.disconnect();
-  import('./showcase.mjs').catch(()=>{
-    document.getElementById('verdict').textContent='The compiler could not load in this browser.';
-  });
-},{rootMargin:'100% 0px'}).observe(bench);
-
-// Recorded drill figures and receipts come from the published report.
+// Recorded drill figures come from the published report, so they never drift from it.
 const sum=accounts=>accounts.reduce((total,account)=>total+Number(account.LFUND),0);
 function showReport(report){
   const confirmed=report.transactions.filter(t=>t.result==='success'&&/^[a-f0-9]{64}$/.test(t.hash)&&Number.isSafeInteger(t.ledger));
@@ -113,24 +110,8 @@ function showReport(report){
   for(const node of document.querySelectorAll('[data-report]')){
     if(Object.hasOwn(text,node.dataset.report))node.textContent=text[node.dataset.report];
   }
-  const receipts=document.getElementById('receipts');
-  receipts.querySelector('ol').replaceChildren(...confirmed.map(t=>{
-    const item=document.createElement('li');
-    const step=document.createElement('span');
-    const link=document.createElement('a');
-    const ledger=document.createElement('small');
-    step.textContent=t.step;
-    link.href='https://stellar.expert/explorer/testnet/tx/'+t.hash;
-    link.rel='noopener noreferrer';
-    link.textContent=t.hash.slice(0,8)+'…'+t.hash.slice(-8);
-    ledger.textContent='Ledger '+t.ledger.toLocaleString('en-US');
-    item.append(step,ledger,link);
-    return item;
-  }));
-  receipts.querySelector('summary').textContent=confirmed.length+' confirmed transactions';
-  receipts.hidden=!confirmed.length;
 }
 addEventListener('load',()=>{
-  fetch(film.dataset.report).then(response=>response.ok?response.json():Promise.reject(Error(response.status)))
+  fetch(document.getElementById('report').href).then(response=>response.ok?response.json():Promise.reject(Error(response.status)))
     .then(showReport).catch(()=>{});
 },{once:true});

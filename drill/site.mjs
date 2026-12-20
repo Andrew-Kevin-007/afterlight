@@ -1,19 +1,19 @@
 import {readFileSync} from 'node:fs';
+import {resolve, published, render} from './frames.mjs';
 
 export const web=new URL('../web/',import.meta.url);
 export const routes=new Map([['/','index.html'],['/review','review.html'],['/dashboard','review.html'],['/drill','dashboard.html'],['/docs','docs.html'],['/support','support.html']]);
 const licensed=process.env.AFTERLIGHT_DIE_GROTESK==='1';
-export const files=[
+const media=resolve(web);
+export const files=[...new Set([
   'style.css','workspace.css','home.css','guide.css','console.css','review.css',
   'wallet.mjs','sdk.mjs','timeline.mjs','review.js','policy.mjs','rehearsal.mjs','tour.js','desk.js',
   'site.js','network.mjs','scenarios.mjs','compiler.mjs','compiler-worker.mjs','firewall.mjs','remedy.mjs',
-  'assurance.mjs','drills.mjs','film.mjs','film.css','showcase.mjs','mark.svg','icons.svg','help.svg','wallpaper.webp',
-  'dock.svg','access.webp','freeze.webp','access-phone.webp','freeze-phone.webp',
-  'access.webm','freeze.webm','access-phone.webm','freeze-phone.webm',
-  'laptop.webp','lookup.webp','rejected.webp','successor.webp',
+  'assurance.mjs','drills.mjs','mark.svg','icons.svg','help.svg','dock.svg','freeze.webp','freeze-phone.webp',
   'stellar.svg','rust.svg','node.svg','inter.woff2','inter-OFL.txt',
   ...(licensed?['die-grotesk.woff2','die-grotesk.css']:[]),
-];
+  ...published(media),
+])];
 export const sdk=new URL('node_modules/@stellar/stellar-sdk/',import.meta.url);
 export const vendor=new Map([['stellar-sdk.js','dist/stellar-sdk.min.js'],['stellar-license.txt','LICENSE']]);
 export const policy="default-src 'self'; connect-src 'self' https://horizon-testnet.stellar.org https://friendbot.stellar.org https://horizon.stellar.org; base-uri 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'none'";
@@ -34,6 +34,7 @@ export function page(path,hosted=false){
       (workspace?'<link rel="stylesheet" href="/workspace.css">\n':'')+
       '<link rel="stylesheet" href="/'+styles+'.css">')
     .replace('@@script@@',script?'<script type="module" src="/'+script+'.js"></script>':'')
+    .replace(/@@frame:([a-z-]+)@@/g,(_,id)=>render(id,media.get(id)))
     .replace(/@@icon:([a-z-]+)@@/g,(_,icon)=>
       '<svg class="icon" aria-hidden="true"><use href="/icons.svg#'+icon+'"/></svg>')
     .replaceAll('@@report@@',hosted?'/report.json':'/api/report/example');
@@ -42,14 +43,14 @@ export function page(path,hosted=false){
 const mime={
   html:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript',
   json:'application/json',svg:'image/svg+xml',txt:'text/plain',webp:'image/webp',
-  woff2:'font/woff2',webm:'video/webm',
+  woff2:'font/woff2',webm:'video/webm',mp4:'video/mp4',png:'image/png',jpg:'image/jpeg',
 };
 
 // Only called after the local runner or the preview has resolved its allowlist.
 export function serveAsset(req,res,name,body){
   const type=mime[name.split('.').pop()];
   res.setHeader('Content-Type',type);
-  if(type==='video/webm'){
+  if(type?.startsWith('video/')){
     res.setHeader('Accept-Ranges','bytes');
     const match=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range??'');
     if(req.method==='GET'&&match&&(match[1]||match[2])){

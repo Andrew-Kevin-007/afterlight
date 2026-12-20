@@ -19,7 +19,8 @@ function checkHeaders(response,path){
 }
 
 const types={html:'text/html',css:'text/css',mjs:'javascript',js:'javascript',
-  json:'application/json',webm:'video/webm',woff2:'font/woff2',svg:'image/svg+xml',webp:'image/webp'};
+  json:'application/json',webm:'video/webm',mp4:'video/mp4',woff2:'font/woff2',svg:'image/svg+xml',webp:'image/webp',
+  png:'image/png',jpg:'image/jpeg'};
 
 // Below this rate (16 kB/s) a body fails even if every chunk beats the idle limit.
 const minimumRate=16;
@@ -121,7 +122,7 @@ export async function checkDeployment(origin,request=fetch,{idle=30000}={}){
     const path='/'+file;
     await verify(path,file);
     count++;
-    if(file.endsWith('.webm')){
+    if(/\.(?:webm|mp4)$/.test(file)){
       const partial=await get(path,'bytes=0-63');
       try{
         const {response}=partial;
