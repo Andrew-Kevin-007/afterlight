@@ -35,12 +35,63 @@ node drill/build-site.mjs
 ```
 
 Publish only **web/dist** at the origin root over HTTPS. Use the two commands
-above as one build command joined with `&&`. The output includes the SDK,
+above as one build command joined with `&&`, as `vercel.json` does. The output includes the SDK,
 fonts and art, six HTML routes, public example JSON, licenses and a Pages
 headers file. Vercel settings are in `vercel.json`. No framework preset,
 SPA fallback, secrets or environment variables are needed. Keep deployment
 artifacts clean by building in a fresh working tree. Never publish the
 repository root, `out/`, `target/`, source checkout or the local Node service.
+
+## Deploy to Vercel
+
+The site is static. `vercel.json` already holds the build command
+(`npm ci --prefix drill --ignore-scripts --no-audit --no-fund && node drill/build-site.mjs`),
+the output directory (`web/dist`) and the seven security headers, which match the
+`_headers` file the build writes for hosts that read that format. Nothing is
+deployed by the repository itself. The maintainer runs these steps, because creating the
+project, linking it and exposing a URL each need his decision.
+
+1. **Build and test first, from a clean checkout of the commit to ship.**
+   ```sh
+   npm ci --prefix drill --ignore-scripts --no-audit --no-fund
+   node --test drill/*.test.mjs
+   node drill/acceptance.mjs
+   node drill/build-site.mjs
+   node drill/release-check.mjs
+   ```
+   The last command serves `web/dist` on loopback and prints
+   `Verified 6 routes and N assets ...` when it passes. The asset count changes
+   when files are added.
+2. **Create the project** in the Vercel dashboard (import the GitHub repository)
+   or with the CLI. Set the framework preset to Other, leave the build command
+   and output directory as `vercel.json` gives them, and add no environment
+   variable. Choose a Node.js version in the project settings that your account
+   offers; the repository is developed on Node 26. This has not been tried on
+   Vercel, so read the first build log.
+3. **Preview before production.** With the CLI, from the repository root:
+   ```sh
+   npx vercel        # preview deployment, prints https://<preview>.vercel.app
+   npx vercel --prod # production, only after the checks below pass
+   ```
+   `npx` downloads the CLI the first time. Do not commit the `.vercel/` folder
+   that the CLI creates; it is not in `.gitignore`.
+4. **Check the deployed origin.** Use the exact HTTPS origin, with no path,
+   query or credentials:
+   ```sh
+   node drill/release-check.mjs https://<origin>
+   ```
+   It compares every route and asset with a fresh in-memory build, the seven
+   response headers on HTML, media types, video seeking and 404 handling. A
+   preview that sits behind Vercel's sign-in wall fails this check. Turn
+   deployment protection off for the preview you test or use the production
+   origin.
+5. Work through [Acceptance checks](#acceptance-checks) and
+   [Wallet and operator sign-off](#wallet-and-operator-sign-off) on that origin.
+   Revert to the previous deployment if any check fails.
+
+The repository stays private until the maintainer decides otherwise. A Vercel deployment
+is public to anyone with the URL, so deploy only a build that has passed the
+steps above and contains no personal data.
 
 ## Verify the release
 
