@@ -380,8 +380,14 @@ async function exercise(client,origin){
   await waitFor('!!document.querySelector("#evidenceReport .evidence-score")');
   assert.match(await js('document.querySelector("#evidenceReport .evidence-score").textContent'),/^\d{1,3} \/ 100$/);
   assert.equal(await js('document.querySelectorAll("#evidenceReport .evidence-criterion").length'),9);
+  // Nobody grouped the devices and the key-holder map covers one key, so no structure is credited (B-2, B-3).
   assert.deepEqual(await js('Array.from(document.querySelectorAll("#evidenceReport .evidence-criterion"),c=>c.dataset.status)'),
-    ['missing','met','missing','met','not-provided','partial','missing','missing','missing']);
+    ['not-provided','not-provided','missing','met','not-provided','partial','missing','missing','missing']);
+  // Once the team groups the devices, the structure criteria read that map.
+  await js('(s=>{s.value="0";s.dispatchEvent(new Event("change"))})(document.querySelectorAll("#locations select")[1])');
+  await click('buildEvidence');
+  await waitFor('document.querySelector("#evidenceReport .evidence-criterion")?.dataset.status!=="not-provided"');
+  assert.match(await text('evidenceReport'),/Device map: which signer keys share a device/);
   await waitFor('document.querySelector("#evidenceReport [data-ok]")?.textContent==="The hash matches this content."');
   assert.doesNotMatch(await text('evidenceReport'),/G[A-D][A-Z2-7]{54}|Laptop|Office|example\.org|EURC/,'Keys, labels and free text stay out of the report');
   for(const width of [320,390,768,1440]){

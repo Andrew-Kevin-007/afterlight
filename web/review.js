@@ -32,6 +32,9 @@ const activities={low:'Transaction source',payments:'Send payment',changes:'Chan
 // v2 holds every setting drift.mjs compares; a v1 baseline is still read until it is replaced.
 const draft='afterlight.public-baseline.v2',legacy='afterlight.public-baseline.v1';
 let snapshot,entries,states,devices,trial,reading,active=false,nextTest=0;
+// True once the visitor groups keys on devices. Until then `devices` is the page's default of one
+// device per signer, an assumption that must never earn readiness points.
+let devicesEntered=false;
 let receipts=[],plan,compareBase,drift,driftLayout;
 const personal=location.pathname.replace(/\/$/,'')==='/dashboard';
 const own=()=>personal||location.hash==='#check';
@@ -98,6 +101,7 @@ function clearReview(){
   snapshot=entries=compareBase=plan=undefined;
   states=[];
   devices=[];
+  devicesEntered=false;
   $('devices').open=false;
   receipts=[];
   $('address').value='';
@@ -123,6 +127,7 @@ function load(data,removed=false){
   receipts=[];
   entries=assess(data).signers;
   devices=entries.map((_,i)=>i);
+  devicesEntered=false;
   $('devices').open=false;
   $('side').value='team';
   states=entries.map((s,i)=>removed&&i===0?'lost':'available');
@@ -175,6 +180,7 @@ function makeDevices(){
     select.value=String(devices[i]);
     select.onchange=()=>{
       devices[i]=Number(select.value);
+      devicesEntered=true;
       states.fill('available');
       trial=undefined;
       makeKeys();
@@ -995,7 +1001,7 @@ $('buildEvidence').onclick=async()=>{
     const attested=freshnessRows();
     const report=await buildEvidence({
       baseline:{...core(target),ledger:target.ledger,observed:target.observed},
-      devices:[...devices],
+      ...(devicesEntered&&{devices:[...devices]}),
       ...(org.holdings.length&&{org:orgs.summary(org,target,attested??[])}),
       fixes:fixList,firewall:decisions,
       ...(stored.drills&&{drills:drillLog.load(localStorage)}),
@@ -1113,6 +1119,7 @@ $('pair').onclick=()=>{
     return;
   }
   devices=entries.map((_,i)=>!shared&&i===1?0:i);
+  devicesEntered=true;
   states=entries.map((_,i)=>!shared&&i<2?'exposed':'available');
   trial=undefined;
   makeDevices();
