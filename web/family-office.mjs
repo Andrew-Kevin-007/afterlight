@@ -90,7 +90,7 @@ export function drill(input) {
     `Remove ${label(o, principal)}'s key: the firewall says ${word[second.verdict]}.${reasons(second)}`, 'firewall', second.verdict);
 
   // 4. The result.
-  const rest = devices.filter((_, i) => keys[i].key !== gone), used = [...new Set(rest)], end = compile(removed, rest.map(d => used.indexOf(d)));
+  const byKey = new Map(keys.map((s, i) => [s.key, devices[i]])), rest = assess(removed).signers.map(s => byKey.get(s.key)), used = [...new Set(rest)], end = compile(removed, rest.map(d => used.indexOf(d)));
   const bad = !end.tooLarge && ['payments', 'changes'].some(a => end[a].singlePoints.attack.length);
   const weak = end.tooLarge || ['payments', 'changes'].some(a => end[a].singlePoints.lockout.length);
   const points = a => end.tooLarge ? 'not checked' : `${end[a].singlePoints.attack.length} attack and ${end[a].singlePoints.lockout.length} lockout single points`;

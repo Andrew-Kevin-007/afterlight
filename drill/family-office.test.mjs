@@ -111,7 +111,7 @@ test('on 150 random organisations every verdict equals a direct firewall.check()
     const s=org.summary({...o,people:people.map(p=>p.id==='p'+pi?{...p,status:'departed'}:p)},snapshot).scenarios.find(x=>x.kind==='departed');
     const lost=!s.team.payments||!s.team.changes;
     assert.equal(d.steps[0].verdict,!s.team.payments&&!s.team.changes?'block':lost||s.alone.payments||s.alone.changes?'warn':'allow',`#${i}`);
-    const rest=dev.filter((_,j)=>assess(snapshot).signers[j].key!==principal),used=[...new Set(rest)],end=compile(removed,rest.map(x=>used.indexOf(x)));
+    const byKey=new Map(assess(snapshot).signers.map((s,j)=>[s.key,dev[j]])),rest=assess(removed).signers.map(s=>byKey.get(s.key)),used=[...new Set(rest)],end=compile(removed,rest.map(x=>used.indexOf(x)));
     const attack=!end.tooLarge&&['payments','changes'].some(a=>end[a].singlePoints.attack.length);
     const weak=end.tooLarge||['payments','changes'].some(a=>end[a].singlePoints.lockout.length);
     assert.equal(d.steps[3].verdict,attack?'block':weak?'warn':'allow',`#${i}`);
@@ -119,4 +119,11 @@ test('on 150 random organisations every verdict equals a direct firewall.check()
     d.steps.forEach((s,k)=>seen.add(`${k}:${s.verdict}`));
   }
   for(const k of [0,1,2,3])assert.ok([...seen].filter(x=>x.startsWith(k+':')).length>=2,`step ${k} saw one verdict only: ${[...seen]}`);
+});
+test('the verify step maps devices by key: a successor who shares a location with another holder blocks the handover',()=>{
+  const {snapshot,org:o}=template(preset),at=o.holdings.find(h=>h.person==='p1').location;
+  const shared={...o,holdings:o.holdings.map(h=>h.person==='p4'?{...h,location:at}:h)};
+  const d=drill({snapshot,org:shared,principal:'p0',successor:'p4'});
+  assert.equal(d.steps[3].verdict,'block');
+  assert.match(d.steps[3].text,/payments have 1 attack and 1 lockout single points/);
 });
