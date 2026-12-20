@@ -75,8 +75,9 @@ test('classic inheritance: after equals compile() of the hand-built layout and b
   const t=by('classic-preauth-inheritance'),r=t.reading,s=t.snapshot;
   assert.deepEqual(r.before,compile(s));
   assert.equal(r.before.unmodelled.count,1);
-  const manual=compile({...s,keys:[...s.keys,{key:customPolicy(Array(8).fill(1),1,1,1).keys[3].key,type:'ed25519_public_key',weight:2}]});
+  const manual=compile({...s,other:0,special:[],keys:[...s.keys,{key:customPolicy(Array(8).fill(1),1,1,1).keys[3].key,type:'ed25519_public_key',weight:2}]});
   assert.deepEqual(r.after,manual);
+  assert.equal(r.after.unmodelled.count,0,'H consumes its pre-authorised signer');
   assert.equal(r.preauthWeight,2);
   assert.equal(r.format,'afterlight-inheritance');
   assert.equal(r.label,labels.simulated);
@@ -105,7 +106,7 @@ test('inherit on 300 random layouts matches direct compile() and the pre-auth we
       pw=1+Math.floor(rand()*5),hw=1+Math.floor(rand()*4),extra=Math.floor(rand()*2);
     const s=classic(w,low,med,high,[{type:'preauth_tx',key:'H',weight:pw}],1+extra),r=inherit(s,hw);
     const heirKey=pool.find(k=>!s.keys.some(x=>x.key===k));
-    const after={...s,keys:[...s.keys,{key:heirKey,type:'ed25519_public_key',weight:hw}]};
+    const after={...s,other:s.other-1,special:[],keys:[...s.keys,{key:heirKey,type:'ed25519_public_key',weight:hw}]};
     assert.deepEqual(r.before,compile(s),i);
     assert.deepEqual(r.after,compile(after),i);
     assert.equal(r.preauthWeight,pw);
@@ -150,4 +151,16 @@ test('with several pre-auth signers the lightest decides, and a hash signer is n
 });
 test('no template text carries a price, a dollar sign or a certainty claim',()=>{
   assert.doesNotMatch(JSON.stringify(templates()),/\$|USD|EUR|price|worth|insured|certified|guarantee/i);
+});
+test('only the lightest pre-authorised signer is consumed, and other kinds stay counted',()=>{
+  const pre=[{type:'preauth_tx',key:'H1',weight:3},{type:'preauth_tx',key:'H2',weight:2},{type:'sha256_hash',key:'X',weight:1}];
+  const r=inherit(classic([1,1,1],1,2,2,pre,3),1);
+  assert.equal(r.before.unmodelled.count,3);
+  assert.equal(r.after.unmodelled.count,2);
+});
+test('the trigger account must stay unused, and the time-bound assumption cites the documentation without claiming a test',()=>{
+  const t=by('classic-preauth-inheritance');
+  assert.ok(t.findings.some(f=>f.code==='trigger-sequence-fixed'&&/any other transaction/.test(f.text)));
+  assert.match(t.steps.find(x=>x.id==='trigger').text,/never send any other transaction/);
+  assert.match(t.assumptions.find(x=>/lower time bound/.test(x)),/rejected, not applied[\s\S]*No gate in this repository tested that/);
 });

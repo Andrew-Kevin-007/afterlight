@@ -132,7 +132,10 @@ export function inherit(snapshot, heirWeight) {
   if (!Number.isInteger(heirWeight) || heirWeight < 1 || heirWeight > 255) throw Error('The heir weight is a whole number from 1 to 255.');
   const heirKey = customPolicy(Array(8).fill(1), 1, 1, 1).keys.map(k => k.key).find(k => !active.some(s => s.key === k));
   if (heirKey === undefined) throw Error('Too many keys to add a fictional heir.');
-  const after = {...snapshot, keys: [...snapshot.keys, {key: heirKey, type: 'ed25519_public_key', weight: heirWeight}]};
+  // The pre-auth signer is removed when H is applied (Stellar: signatures and multisig), so the account after H no longer has it.
+  const consumed = pre.reduce((a, b) => b.weight < a.weight ? b : a);
+  const after = {...snapshot, other: snapshot.other - 1, special: special.filter(s => s !== consumed),
+    keys: [...snapshot.keys, {key: heirKey, type: 'ed25519_public_key', weight: heirWeight}]};
   const [beforeReading, afterReading] = [compile(snapshot), compile(after)];
   // Which pre-auth signer is H is not known here, so the lightest one decides.
   const preauthWeight = Math.min(...pre.map(s => s.weight)), high = snapshot.limits.high_threshold;
@@ -146,6 +149,7 @@ export function inherit(snapshot, heirWeight) {
         : `The pre-authorised signer weighs ${preauthWeight}, below the high threshold ${high}, so H would fail and the signer would be burned (design 6.4, CAP-28).`, 'preauth'),
     finding('anyone-can-submit', 'high', 'Once H is valid, anyone holding its envelope can submit it. Nothing in the account checks who sends it (gate 2, rows 2.6 and 2+0).', 'preauth'),
     finding('failed-burns-signer', 'medium', 'If H fails, the pre-authorised signer is removed anyway (CAP-28, gate 2 row 2.9), so the inheritance stops working until it is armed again.', 'preauth'),
+    finding('trigger-sequence-fixed', 'medium', 'H is built for one sequence number on the trigger account. If that account sends any other transaction, H can never apply and the inheritance fails without any alert while this reading still says allow. Keep the trigger account for H alone.', 'preauth'),
     finding('thief-removes-signer', thief === null ? 'info' : 'medium', thief === null
       ? 'Whoever can change keys can remove the pre-authorised signer before it is used (not compiled: more than 12 devices).'
       : `Whoever meets the key-change threshold can remove the pre-authorised signer first. ${times(thief, 'stolen device')} would be enough, and nothing alerts the heir (compile()).`, 'preauth'),
@@ -156,7 +160,7 @@ export function inherit(snapshot, heirWeight) {
   ];
   return {format: 'afterlight-inheritance', version: 1, before: beforeReading, after: afterReading, preauthWeight,
     findings: byRank(findings), assumptions: [
-      'A lower time bound on H keeps it invalid until a chosen date. No gate in this repository tested that; confirm it against Stellar\'s documentation before relying on it.',
+      'A lower time bound on H keeps it invalid until a chosen date: Stellar\'s documentation says a transaction submitted before its lower bound is rejected, not applied, so submitting too early does not burn the signer. No gate in this repository tested that; confirm it against Stellar\'s documentation before relying on it.',
       'H is built, held and submitted outside Afterlight. Nothing here builds, signs or submits a transaction.',
       assume.people, assume.fictional, assume.notLegal], label: labels.simulated};
 }
@@ -169,7 +173,7 @@ function classicPreauth() {
     holders: [holder('Owner', 'Hardware key A', 'Owner home'), holder('Owner', 'Hardware key B', 'Owner safe'), holder('Trusted advisor', 'Hardware key C', 'Advisor office'),
       holder('Heir', 'H envelope', 'Held by the heir or a lawyer')], reading, snapshot,
     steps: [
-      step('trigger', 'prepare', ['Owner'], 'Create a trigger account and read its sequence number.', 'guidance'),
+      step('trigger', 'prepare', ['Owner'], 'Create a trigger account and read its sequence number. H is built for that number, so never send any other transaction from the trigger account.', 'guidance'),
       step('build', 'generate', ['Owner'], 'Build H from the trigger account: one set-options operation on the account adds the heir\'s key, and a lower time bound should keep it invalid until the chosen date (not confirmed here: check the Stellar documentation first).', 'guidance'),
       step('install', 'enrol', ['Owner'], `Add H's hash as a pre-authorised signer with weight at or above the high threshold (${snapshot.limits.high_threshold}). Judge the change with the firewall first.`, 'guidance'),
       step('compile', 'verify', ['Owner'], `Compare the account before and after the heir's key: the heir ${reading.findings.some(f => f.code === 'heir-acts-alone') ? 'acts alone' : 'needs others'} after H runs.`, 'compiler',
