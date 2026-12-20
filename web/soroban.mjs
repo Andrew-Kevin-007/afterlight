@@ -115,6 +115,10 @@ export function simulate(policy, devices) {
   const add = (code, severity, text, subject) => findings.push({code, severity, text, ...(subject && {subject})});
   for (const op of ['payment', 'admin']) if (!reading(op)) add('no-rule', 'medium', `No rule governs ${op}, so it is modelled as unreachable.`, op);
   for (const r of readings) {
+    // No set of devices, even all of them present, meets a matching rule: lockouts then contains the empty set.
+    if (r.op !== 'recovery' && r.lockouts.some(l => !l.length)) {
+      add('unreachable', r.op === 'admin' ? 'critical' : 'high', `No set of devices can authorise ${r.op}: every matching rule needs more weight than exists.`, r.op);
+    }
     for (const d of r.singlePoints.attack) {
       add('single-attack', r.op === 'payment' ? 'high' : 'critical', `One device (${d}) can authorise ${r.op} alone.`, `${r.op}:${d}`);
     }

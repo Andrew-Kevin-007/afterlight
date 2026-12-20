@@ -261,3 +261,16 @@ test('fromClassic accepts the largest classic account and groups keys beyond 12 
   assert.equal(fromClassic({...snapshot, keys: keys.slice(0, 12)}).signers.at(-1).device, 11);
   assert.ok(new Set(fromClassic({...snapshot, keys: keys.slice(0, 13)}).signers.map(s => s.device)).size <= 12);
 });
+
+test('a rule that needs more weight than exists is reported unreachable, not clean', () => {
+  const sim = simulate(policy(three, [R('pay', 'payment', all, 9), R('adm', 'admin', all, 2)]));
+  const found = sim.findings.filter(f => f.code === 'unreachable');
+  assert.deepEqual(found.map(f => [f.subject, f.severity]), [['payment', 'high']]);
+  const both = simulate(policy(three, [R('pay', 'payment', all, 9), R('adm', 'admin', all, 9)]));
+  assert.deepEqual(both.findings.filter(f => f.code === 'unreachable').map(f => [f.subject, f.severity]).sort(), [['admin', 'critical'], ['payment', 'high']]);
+  // A reachable policy, and a missing rule, raise no unreachable finding.
+  assert.equal(simulate(policy(three, [R('pay', 'payment', all, 2), R('adm', 'admin', all, 3)])).findings.some(f => f.code === 'unreachable'), false);
+  assert.equal(simulate(policy(three, [R('adm', 'admin', all, 2)])).findings.some(f => f.code === 'unreachable'), false);
+  // A default rule that can never be met makes both operations unreachable.
+  assert.deepEqual(simulate(policy(three, [R('d', 'default', all, 9)])).findings.filter(f => f.code === 'unreachable').map(f => f.subject).sort(), ['admin', 'payment']);
+});
