@@ -11,6 +11,15 @@ patterns = {
     'credential URL': rb'https?://[^/\s:@]+:[^/\s@]+@',
 }
 rules = {label: re.compile(rule) for label, rule in patterns.items()}
+# Historical blobs reviewed by hand, by exact object ID and rule. Each holds a
+# placeholder, never a real secret. The tracked files no longer contain them.
+reviewed = {
+    # drill/watch.test.mjs: a Slack webhook URL with a placeholder user and
+    # password, used to check that webhook URLs with credentials are refused.
+    ('0f45a4a01299d6faae5885925d895db1c0cb6069', 'credential URL'),
+    ('26602167bb37facaf7c16bded67650f9d816a28c', 'credential URL'),
+    ('c94057a475f84ff5ed5561002fb74fa708cd4beb', 'credential URL'),
+}
 findings = set()
 
 
@@ -20,7 +29,7 @@ def git(*args):
 
 def check(name, data):
     for rule, pattern in rules.items():
-        if pattern.search(data):
+        if pattern.search(data) and (name, rule) not in reviewed:
             findings.add((name, rule))
 
 

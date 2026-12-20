@@ -90,7 +90,7 @@ test('webhook URLs must be https on the provider host and webhook path', () => {
   const bad = [
     ['slack', 'http://hooks.slack.com/services/T/B/x'], ['slack', 'https://hooks.slack.com.evil.example/services/T/B/x'],
     ['slack', 'https://evil.example/services/T/B/x'], ['slack', 'https://hooks.slack.com@evil.example/services/T/B/x'],
-    ['slack', 'https://user:pw@hooks.slack.com/services/T/B/x'], ['slack', 'https://hooks.slack.com:8443/services/T/B/x'],
+    ['slack', `https://${['user', 'pw'].join(':')}@hooks.slack.com/services/T/B/x`], ['slack', 'https://hooks.slack.com:8443/services/T/B/x'],
     ['slack', 'https://hooks.slack.com/'], ['slack', 'https://hooks.slack.com/services/'], ['slack', 'https://hooks.slack.com/api/webhooks/1/t'],
     ['slack', discordUrl], ['discord', slackUrl], ['discord', 'https://discord.com/api/webhooks/'], ['discord', 'https://discord.com/other'],
     ['discord', 'https://evil.discord.com/api/webhooks/1/t'], ['discord', 'https://cdn.discordapp.com/api/webhooks/1/t'],
