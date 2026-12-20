@@ -71,7 +71,7 @@ export function mountTierD($, read) {
     try {
       lists = checklist.load(localStorage);
     } catch (error) {
-      saved = error.message;
+      saved = error.message.replace('Clear them to start again.', 'This list starts fresh, and your next tick replaces them.');
       lists = [];
     }
     const old = lists.find(l => l.kind === kind && l.account === account);
@@ -121,7 +121,7 @@ export function mountTierD($, read) {
   });
 
   // Training mode: fictional accounts only.
-  let progress = training.fresh(), queue = [], at = 0;
+  let progress = training.fresh(), queue = [], at = 0, loadNote = '';
   const tally = () => `Saved here: ${progress.attempts.filter(a => a.correct).length} right of ${progress.attempts.length} practice answers.`;
   const drillNow = () => {
     const box = $('trainingOut');
@@ -134,14 +134,22 @@ export function mountTierD($, read) {
       const next = Object.assign(make('button', '', at + 1 < queue.length ? 'Next drill' : 'Finish'), {type: 'button'});
       next.onclick = () => { at++; drillNow(); };
       box.replaceChildren(make('p', 'label', drill.label), make('p', result.correct ? '' : 'warn', (result.correct ? 'Right. ' : 'Not quite. The runbook says: ' + actionNames[drill.expected] + '. ') + result.why),
-        make('p', 'small', tally() + (note ? ' ' + note : '')), next);
+        make('p', 'small', [tally(), loadNote, note].filter(Boolean).join(' ')), next);
     });
+    if (loadNote) box.append(make('p', 'small', loadNote));
   };
   $('trainingRun').onclick = () => {
     const box = $('trainingOut');
     try {
       const seed = Number($('trainingSeed').value);
-      progress = training.load(localStorage);
+      progress = training.fresh();
+      loadNote = '';
+      try {
+        progress = training.load(localStorage);
+      } catch (error) {
+        loadNote = error.message.includes('invalid') ? error.message.replace('Clear it to start again.', 'This round starts fresh, and your next answer replaces it.')
+          : 'Storage is unavailable, so results are kept in this tab only.';
+      }
       queue = training.drills(seed);
       at = 0;
       drillNow();
@@ -201,6 +209,9 @@ export function mountTierD($, read) {
     }
     lists = [];
     progress = training.fresh();
+    queue = [];
+    at = 0;
+    for (const id of ['ceremonyOut', 'runbookOut', 'trainingOut']) $(id).replaceChildren();
     $('practiceNote').textContent = note;
   };
 
