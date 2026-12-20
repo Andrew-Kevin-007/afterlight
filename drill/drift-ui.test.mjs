@@ -57,6 +57,19 @@ test('a medium-only report is not shown as at risk', () => {
   assert.match(text(box), /1 change since the baseline\. Worst: Medium\./);
 });
 
+test('the headline counts account changes, not structure alerts or the v1 note', () => {
+  const headline = report => { const c = new Node('div'); renderDrift(c, report); return text(c.children[0].children[0]); };
+  const {format, version, special, flags, homeDomain, sponsoring, sponsored, assets, ...v1} = base;
+  const old = diff(v1, base);
+  assert.deepEqual(old.alerts.map(a => a.code), ['baseline-v1']);
+  assert.equal(headline(old), 'No changes since the baseline. Worst: Note.');
+  const heavier = diff(base, {...base, keys: base.keys.map((k, i) => i === 1 ? {...k, weight: 2} : k)}, [0, 1, 2]);
+  assert.ok(heavier.alerts.length > 2 && heavier.alerts.filter(a => a.code.startsWith('structure:')).length > 1);
+  assert.match(headline(heavier), /^1 change since the baseline\./);
+  const twice = diff(base, {...base, homeDomain: 'a.example', sponsoring: 1});
+  assert.match(headline(twice), /^2 changes since the baseline\./);
+});
+
 test('only a drift report is rendered and no markup API is used', () => {
   assert.throws(() => renderDrift(new Node('div'), {format: 'other', alerts: []}), /Not a drift report/);
   assert.throws(() => renderDrift(new Node('div'), null), /Not a drift report/);

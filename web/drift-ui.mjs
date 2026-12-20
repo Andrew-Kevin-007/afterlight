@@ -1,6 +1,9 @@
 import {rank} from './shapes.mjs';
 
 const labels = {critical: 'Critical', high: 'High', medium: 'Medium', info: 'Note'};
+// An alert is a change only when the account itself changed. Structure alerts
+// restate a change as its effect, and the v1 note says what was not compared.
+const isChange = a => a.code !== 'baseline-v1' && !a.code.startsWith('structure:');
 const when = iso => iso.slice(0, 16).replace('T', ' ') + ' UTC';
 
 // Text only, through textContent: a home domain or asset code from the network
@@ -16,11 +19,12 @@ export function renderDrift(container, report) {
     return node;
   };
   const {severity, alerts} = report;
+  const changes = alerts.filter(isChange).length;
   const box = el('div', 'decision' + (severity === null ? ' both' : rank(severity) >= rank('high') ? ' at-risk' : ''));
   box.dataset.severity = severity ?? 'none';
   box.append(
     el('strong', '', severity === null ? 'No drift from the saved baseline.'
-      : `${alerts.length} change${alerts.length === 1 ? '' : 's'} since the baseline. Worst: ${labels[severity]}.`),
+      : `${changes ? `${changes} change${changes === 1 ? '' : 's'}` : 'No changes'} since the baseline. Worst: ${labels[severity]}.`),
     el('p', 'small', `Baseline: ledger ${report.baseline.ledger}, ${when(report.baseline.observed)}. ` +
       `Now: ledger ${report.current.ledger}, ${when(report.current.observed)}. Nothing is signed or sent.`));
   const list = el('ul', 'risks');
