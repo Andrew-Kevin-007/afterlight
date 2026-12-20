@@ -76,3 +76,61 @@ export const severities=Object.freeze(['info','medium','high','critical']);
 export const rank=severity=>severities.indexOf(severity);
 /** Days after which an attestation counts as stale; the boundary itself is stale. */
 export const staleDays=90;
+
+// Tier C shared shapes (docs/superpowers/specs/2026-12-21-tier-c.md).
+/** Fixed label strings, so no module spells one differently. */
+export const labels = Object.freeze({simulated: '[SIMULATED CAPABILITY]', drill: '[DRILL KEY]',
+  committee: '[COMMITTEE]', reference: '[REFERENCE IMPLEMENTATION]'});
+/** Horizon amount form, 7 decimals, int64 range. @returns {bigint} stroops. Throws on any other form. */
+export function units(v) {
+  if (typeof v !== 'string' || !/^(?:0|[1-9]\d{0,11})\.\d{7}$/.test(v)) throw Error('Invalid amount.');
+  const n = BigInt(v.replace('.', ''));
+  if (n > 0x7fffffffffffffffn) throw Error('Invalid amount.');
+  return n;
+}
+/** @typedef {'native'|string} AssetId 'native' or CODE:G-issuer (issuer passes publicAddress). */
+/** @typedef {string} Units An amount in the asset's own units, Horizon form. Never a price. */
+/** @typedef {{code:string,severity:Severity,text:string,subject?:string}} Finding */
+
+/** Smart account (C1). Signers are ids, not keys; scheme is what the verifier checks.
+ * @typedef {{id:string,scheme:'ed25519'|'webauthn-p256'|'ml-dsa-65'|'ml-dsa-87'|'delegated',weight:number,device:number}} SmartSigner
+ * @typedef {{id:string,context:'default'|'payment'|'admin'|'recovery',signers:string[],threshold:number,
+ *   limit?:{asset:AssetId,amount:Units,periodHours:number},allowlist?:string[],delayHours?:number}} ContextRule
+ * @typedef {{format:'afterlight-smart-policy',version:1,signers:SmartSigner[],rules:ContextRule[]}} SmartPolicy
+ * @typedef {{op:'payment'|'admin'|'recovery',lockouts:number[][],attacks:number[][],
+ *   singlePoints:{lockout:number[],attack:number[]},bounded:boolean,cancellable:boolean|null}} OpReading
+ * @typedef {{format:'afterlight-smart-sim',version:1,ops:OpReading[],recoverable:boolean,capBypass:boolean,
+ *   findings:Finding[],assumptions:string[],label:'[SIMULATED CAPABILITY]'}} SmartSim */
+
+/** SEP-30 recovery servers (C1). Names and identity dates are self-reported and stay local.
+ * @typedef {{key:string,name:string,identities:Array<{method:'stellar_address'|'phone_number'|'email',verified:string}>}} RecoveryServer
+ * @typedef {{id:'device-lost'|'server-down'|'identity-stale'|'server-malicious'|'servers-collude'|'device-stolen',
+ *   rescued:boolean|null,attacker:{payments:boolean,changes:boolean},why:string}} RecoveryScenario
+ * @typedef {{format:'afterlight-sep30-sim',version:1,scenarios:RecoveryScenario[],can:string[],cannot:string[],
+ *   findings:Finding[],assumptions:string[],label:'[SIMULATED CAPABILITY]'}} RecoverySim */
+
+/** Key custody (C1). Every field is typed by the team; the browser observes none of it.
+ * @typedef {{signer:string,kind:'hardware'|'passkey'|'software'|'unknown',binding:'device-bound'|'synced'|'unknown',
+ *   device:string,platformAccount:string|null,backup:string|null,confirmed:string|null}} KeyCustody */
+
+/** Post-quantum readiness (C2).
+ * @typedef {{key:string,family:'elliptic'|'hash'|'preauth',firstSeen:string|null}} PqSigner
+ * @typedef {{id:string,status:'done'|'todo'|'waiting',text:string,source:string}} PqStep
+ * @typedef {{format:'afterlight-pq',version:1,signers:PqSigner[],steps:PqStep[],
+ *   evidence:Array<{title:string,hash:string,ledger:number,labels:string[]}>,findings:Finding[]}} PqReport */
+
+/** Vertical preset (C2). emphasis names readiness-v1 criterion ids; it orders them and never reweights them.
+ * @typedef {{id:'anchor-issuer'|'grant-program'|'protocol-treasury'|'family-office',label:string,
+ *   policy:{weights:number[],low:number,med:number,high:number},holders:Array<{role:string,device:string,location:string,backup?:string}>,
+ *   emphasis:string[],risks:Finding[],evidence:{account:boolean}}} Preset */
+
+/** Agent guardrails (C2). One asset per rule set; the window is a rolling 24 hours.
+ * @typedef {{agent:string,asset:AssetId,perTx:Units,daily:Units,cosignAbove:Units,allowlist:string[],revoked:boolean}} AgentRules
+ * @typedef {{at:number,to:string,asset:AssetId,amount:Units}} AgentPayment
+ * @typedef {{verdict:'allow'|'cosign'|'deny',reasons:string[],window:Units}} AgentDecision */
+
+/** SDK assurance summary (C3).
+ * @typedef {{format:'afterlight-assurance',version:1,account:string,network:'public'|'test'|'sample',ledger:number|null,
+ *   devices:'given'|'organisation'|'assumed-separate',survives:number|null,
+ *   attackers:{payments:number|null,changes:number|null},singlePoints:{payments:{lockout:number[],attack:number[]},
+ *   changes:{lockout:number[],attack:number[]}}|null,unmodelled:number,severity:Severity,findings:Finding[],labels:string[]}} AssuranceSummary */
