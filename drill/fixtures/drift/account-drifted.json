@@ -1,0 +1,76 @@
+{
+  "id": "GCFIRY65OQE7DFP5KLNS2PF2LVZMUZYJX4OZIEQ36N2IQANUB5XVYOJR",
+  "account_id": "GCFIRY65OQE7DFP5KLNS2PF2LVZMUZYJX4OZIEQ36N2IQANUB5XVYOJR",
+  "sequence": "123456789",
+  "last_modified_ledger": 5200,
+  "thresholds": {
+    "low_threshold": 1,
+    "med_threshold": 1,
+    "high_threshold": 1
+  },
+  "flags": {
+    "auth_required": false,
+    "auth_revocable": false,
+    "auth_immutable": false,
+    "auth_clawback_enabled": false
+  },
+  "balances": [
+    {
+      "asset_type": "native",
+      "balance": "1234567.0000000"
+    },
+    {
+      "asset_type": "credit_alphanum4",
+      "asset_code": "USDC",
+      "asset_issuer": "GD6ROJBYLKQMOW3E7N4M2YBPUHMZD7PL65VRHRMO24BOVSBV5H3BQRSL",
+      "balance": "250000.0000000",
+      "limit": "922337203685.4775807",
+      "is_authorized": true,
+      "is_authorized_to_maintain_liabilities": true,
+      "is_clawback_enabled": false
+    },
+    {
+      "asset_type": "credit_alphanum4",
+      "asset_code": "EURT",
+      "asset_issuer": "GAJZR5RMNUNEK7CRXJVEWXZ5XUXWT7FJGILCDDOITF7EC26RPWJ4UVOE",
+      "balance": "1.0000000",
+      "limit": "10.0000000",
+      "is_authorized": true,
+      "is_authorized_to_maintain_liabilities": true,
+      "is_clawback_enabled": false
+    }
+  ],
+  "signers": [
+    {
+      "weight": 1,
+      "key": "GCFIRY65OQE7DFP5KLNS2PF2LVZMUZYJX4OZIEQ36N2IQANUB5XVYOJR",
+      "type": "ed25519_public_key"
+    },
+    {
+      "weight": 1,
+      "key": "GCATS5YOVB6ROX2WUNKGNQ2MP3GMXDMKSG2O4N5CLX3A6W4PZGZZI55U",
+      "type": "ed25519_public_key"
+    },
+    {
+      "weight": 1,
+      "key": "GDWUSKGGFDI4FRXK5EBTRECZSVQSSWJHHJOGH6JWG3AUMFFMQ435DIAG",
+      "type": "ed25519_public_key"
+    },
+    {
+      "weight": 1,
+      "key": "GDFJHLAXAUMHA4OWPOB4P7YO72AQR2HMIUYFOXLXE2DZGM633K7HZDQP",
+      "type": "ed25519_public_key"
+    },
+    {
+      "weight": 2,
+      "key": "GBXHUHG5FGYLPD6RHL2MKWMP572O6KUXCZXDZJXS4T57ZTMAKBN7DWXN",
+      "type": "ed25519_public_key"
+    }
+  ],
+  "num_sponsoring": 0,
+  "num_sponsored": 0,
+  "home_domain": "evil.example",
+  "data": {
+    "note": "ignored"
+  }
+}
