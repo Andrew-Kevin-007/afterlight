@@ -120,16 +120,24 @@ function delta(a, b, id) {
   };
 }
 
-// Reason codes from firewall.check() mapped to severities. Held keys are every
-// baseline signer, so `authority` means the baseline signers have lost control.
+// Reason codes from firewall.check() mapped to severities and drift wording
+// (the firewall words them for a proposal). Held keys are every baseline
+// signer, so `authority` means the baseline signers have lost control.
+const verbs = {low: 'send any transaction from this account', payments: 'make payments', changes: 'change keys'};
+const count = n => `${n} device${n > 1 ? 's' : ''}`;
 const structure = {
-  unreachable: () => ['critical', 'unreachable'],
-  authority: () => ['critical', 'control-lost'],
-  'single-point': r => [r.kind === 'attack' ? 'critical' : 'high', 'single-point'],
-  attackers: () => ['high', 'attackers'],
-  order: () => ['high', 'order'],
-  unmodelled: () => ['high', 'unmodelled'],
-  'too-large': () => ['info', 'too-large'],
+  unreachable: r => ['critical', 'unreachable', `Now no set of signers can ${verbs[r.action]}.`],
+  authority: r => ['critical', 'control-lost', `The baseline signers together can no longer ${verbs[r.action]}.`],
+  'single-point': (r, who) => r.kind === 'attack'
+    ? ['critical', 'single-point', `Stealing ${who} alone would now let an attacker ${verbs[r.action]}.`]
+    : ['high', 'single-point', `Losing ${who} alone would now stop the team being able to ${verbs[r.action]}.`],
+  attackers: r => ['high', 'attackers', r.from === null
+    ? `An attacker with ${count(r.to)} could now ${verbs[r.action]}; before, no devices were enough.`
+    : `An attacker now needs only ${count(r.to)} to ${verbs[r.action]}, down from ${r.from}.`],
+  order: () => ['high', 'order', 'Payments now need more weight than key changes. Anyone who can change keys can add a signer and pay.'],
+  unmodelled: r => ['high', 'unmodelled', `${r.count} signer${r.count > 1 ? 's' : ''} of a kind the model cannot judge (hash, ` +
+    'pre-authorized transaction or signed payload) were added.'],
+  'too-large': () => ['info', 'too-large', 'More than 12 devices: single points and attacker counts were not checked.'],
 };
 
 /**
@@ -207,10 +215,16 @@ export function diff(baseline, current, devices) {
     }
   }
 
-  const held = effect.before.signers.map(s => s.key);
-  for (const r of check(was, now, devices, held).reasons) {
-    const [severity, name] = structure[r.code](r);
-    add('structure:' + name, severity, r.text, r.action);
+  const result = check(was, now, devices, effect.before.signers.map(s => s.key));
+  // The firewall names devices; resolve each to the current keys on it.
+  const device = new Map(effect.before.signers.map((s, i) => [s.key, devices?.[i] ?? i]));
+  for (const {key, device: d} of result.placed) device.set(key, d);
+  for (const r of result.reasons) {
+    const keys = r.device === undefined ? [] : effect.after.signers.filter(s => device.get(s.key) === r.device).map(s => s.key);
+    const who = keys.length === 1 ? 'signer ' + short(keys[0]) : 'the device holding ' + keys.map(short).join(' and ');
+    const [severity, name, text] = structure[r.code](r, who);
+    if (r.code === 'single-point') add('structure:' + name, severity, text, keys.join(', '), undefined, {action: r.action, kind: r.kind, device: r.device});
+    else add('structure:' + name, severity, text, r.action, r.from, r.to ?? r.count);
   }
   alerts.sort((a, b) => rank(b.severity) - rank(a.severity));
   return {

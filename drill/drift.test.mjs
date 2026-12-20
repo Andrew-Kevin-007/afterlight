@@ -293,10 +293,19 @@ test('random layouts: severity is the maximum, alerts are sorted and structure m
     const reasons = check(a, b, devices, assess(a).signers.map(s => s.key)).reasons;
     const got = r.alerts.filter(x => x.code.startsWith('structure:'));
     assert.equal(got.length, reasons.length);
+    const now = assess(b).signers.map(k => k.key);
     reasons.forEach(reason => {
       const [severity, name] = reason.code === 'single-point'
         ? [reason.kind === 'attack' ? 'critical' : 'high', 'single-point'] : expected[reason.code];
-      assert.ok(got.some(x => x.code === 'structure:' + name && x.severity === severity && x.text === reason.text));
+      const match = got.filter(x => x.code === 'structure:' + name && x.severity === severity &&
+        (reason.code === 'single-point' ? x.after.device === reason.device && x.after.kind === reason.kind && x.after.action === reason.action
+          : x.subject === reason.action && x.before === reason.from));
+      assert.equal(match.length, 1, reason.code);
+      if (reason.code === 'single-point') {
+        const keys = match[0].subject.split(', ');
+        assert.ok(keys.length > 0 && keys.every(k => now.includes(k) && match[0].text.includes(k.slice(0, 4) + '…' + k.slice(-4))));
+        assert.ok(!match[0].text.includes('Device'));
+      }
     });
     structural += got.length;
     signers += moved.signers.length;
@@ -309,6 +318,29 @@ test('random layouts: severity is the maximum, alerts are sorted and structure m
     assert.equal(diff(a, a).alerts.filter(x => !x.code.startsWith('baseline')).length, 0);
   }
   assert.ok(structural > 100 && signers > 100, `weak coverage ${structural} ${signers}`);
+});
+
+test('structure alerts name the keys, carry their evidence and read as drift', () => {
+  const b = base(), tail = k => k.slice(0, 4) + '…' + k.slice(-4);
+  // Without devices every key is its own device, as watch.mjs calls it.
+  const one = diff(b, withKeys(b, k => k.map(s => s.key === pool[1] ? {...s, weight: 2} : s)));
+  const solo = one.alerts.find(a => a.code === 'structure:single-point' && a.after.action === 'changes');
+  assert.equal(solo.subject, pool[1]);
+  assert.equal(solo.text, `Stealing signer ${tail(pool[1])} alone would now let an attacker change keys.`);
+  assert.deepEqual([solo.before, solo.after.action, solo.after.kind, typeof solo.after.device], [undefined, 'changes', 'attack', 'number']);
+  const fewer = one.alerts.find(a => a.code === 'structure:attackers' && a.subject === 'changes');
+  assert.deepEqual([fewer.subject, fewer.before, fewer.after], ['changes', 2, 1]);
+  assert.equal(fewer.text, 'An attacker now needs only 1 device to change keys, down from 2.');
+  // Two keys on one device are named together; a newly added key lands on a fresh device.
+  const shared = diff(make([1, 1, 1, 1], [1, 2, 2]), make([1, 1, 2, 1], [1, 2, 2]), [0, 0, 1, 2]);
+  const together = shared.alerts.filter(a => a.code === 'structure:single-point');
+  assert.ok(together.length > 0 && together.every(a => a.text.includes(tail(a.subject.split(', ')[0]))));
+  const added = diff(b, make([1, 1, 1, 2], [1, 2, 2]), [0, 1, 2]);
+  assert.ok(added.alerts.some(a => a.code === 'structure:single-point' && a.subject === pool[3]));
+  const lost = diff(b, withKeys(b, () => [pool[5], pool[6], pool[7]].map(key => ({key, type: 'ed25519_public_key', weight: 1}))));
+  const control = lost.alerts.find(a => a.code === 'structure:control-lost');
+  assert.match(control.text, /^The baseline signers together can no longer /);
+  for (const a of lost.alerts.filter(x => x.code.startsWith('structure:'))) assert.ok(!/after this change|The keys you hold/.test(a.text), a.text);
 });
 
 test('alert text never carries a balance or amount field', () => {
