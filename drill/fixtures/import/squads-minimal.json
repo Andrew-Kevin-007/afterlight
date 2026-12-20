@@ -1,0 +1,23 @@
+{
+  "members": [
+    {
+      "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "permissions": {
+        "mask": 7
+      }
+    },
+    {
+      "key": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+      "permissions": {
+        "mask": 7
+      }
+    },
+    {
+      "key": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+      "permissions": {
+        "mask": 7
+      }
+    }
+  ],
+  "threshold": 2
+}
