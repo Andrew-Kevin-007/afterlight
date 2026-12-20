@@ -170,7 +170,7 @@ function classicPreauth() {
       holder('Heir', 'H envelope', 'Held by the heir or a lawyer')], reading, snapshot,
     steps: [
       step('trigger', 'prepare', ['Owner'], 'Create a trigger account and read its sequence number.', 'guidance'),
-      step('build', 'generate', ['Owner'], 'Build H from the trigger account: one set-options operation on the account adds the heir\'s key, and a lower time bound keeps it invalid until the chosen date.', 'guidance'),
+      step('build', 'generate', ['Owner'], 'Build H from the trigger account: one set-options operation on the account adds the heir\'s key, and a lower time bound should keep it invalid until the chosen date (not confirmed here: check the Stellar documentation first).', 'guidance'),
       step('install', 'enrol', ['Owner'], `Add H's hash as a pre-authorised signer with weight at or above the high threshold (${snapshot.limits.high_threshold}). Judge the change with the firewall first.`, 'guidance'),
       step('compile', 'verify', ['Owner'], `Compare the account before and after the heir's key: the heir ${reading.findings.some(f => f.code === 'heir-acts-alone') ? 'acts alone' : 'needs others'} after H runs.`, 'compiler',
         'Both compile() readings match what the owner intends.', ok(reading.findings.every(f => f.code !== 'preauth-too-light'))),

@@ -163,3 +163,10 @@ test('check() refuses every malformed preset and a changed Tier C id',()=>{
   assert.throws(()=>evaluate('bank'),/Unknown preset/);
   for(const id of ids)assert.equal(check(get(id)).id,id);
 });
+
+test('check() bounds risks: count, text, control characters and subject',()=>{
+  const p=get('family-office'),risk={code:'x',severity:'info',text:'ok'},mk=r=>({...p,id:'custom-1',risks:r});
+  assert.doesNotThrow(()=>check(mk([risk])));
+  for(const r of [Array(21).fill(risk),[{...risk,text:'a'.repeat(601)}],[{...risk,text:'a\u0000b'}],[{...risk,subject:{}}],[{...risk,code:'c'.repeat(65)}]])
+    assert.throws(()=>check(mk(r)),/Invalid preset: risks/);
+});

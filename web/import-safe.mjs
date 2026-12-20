@@ -46,7 +46,7 @@ export function importSafe(text) {
   const classic = n <= maxClassic ? customPolicy(Array(n).fill(1), threshold, threshold, threshold) : null;
 
   const lost = [{feature: 'owner-scheme', severity: 'info', text: 'Owners may be keys or contracts and are opaque here. Each is read as one signer with weight 1.'}];
-  if (!has('modules')) lost.push({feature: 'modules', severity: 'info', text: 'No module list was given, so modules were not checked. A Safe can have modules that act without owner signatures.'});
+  if (!has('modules')) lost.push({feature: 'modules', severity: 'medium', text: 'No module list was given, so modules are unknown, not absent. A Safe can have modules that act without owner signatures.'});
   else if (modules.length) lost.push({feature: 'modules', severity: 'critical',
     text: `${modules.length} enabled module${modules.length === 1 ? '' : 's'}. A module can execute transactions from the Safe without owner signatures (execTransactionFromModule), so the threshold does not limit it. What a module can do is not read.`});
   if (set('guard')) lost.push({feature: 'guard', severity: 'medium', text: 'A transaction guard is set. It can block or inspect transactions, and its logic is not modelled.'});

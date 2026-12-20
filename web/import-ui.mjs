@@ -9,7 +9,9 @@ const sourceName = {safe: 'Safe', squads: 'Squads'};
 /** @param {Element} container @param {import('./shapes.mjs').ImportResult} result */
 export function renderImport(container, result) {
   if (result?.format !== 'afterlight-import' || !(result.source in sourceName) || !Array.isArray(result.lost) ||
-      !Array.isArray(result.ids) || !Array.isArray(result.assumptions)) throw Error('Not an imported account.');
+      !Array.isArray(result.ids) || !Array.isArray(result.assumptions) || result.sim === null || typeof result.sim !== 'object' ||
+      !result.lost.every(l => l !== null && typeof l === 'object' && l.severity in severity && typeof l.text === 'string' && typeof l.feature === 'string') ||
+      !result.ids.every(i => i !== null && typeof i === 'object' && typeof i.id === 'string' && typeof i.foreign === 'string')) throw Error('Not an imported account.');
   const doc = container.ownerDocument;
   const el = (tag, className, text) => {
     const node = doc.createElement(tag);

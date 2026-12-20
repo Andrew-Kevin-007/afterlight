@@ -37,7 +37,7 @@ test('a minimal Safe becomes delegated signers under one default rule', () => {
   assert.equal(r.classic.keys.length, 3);
   assert.ok(r.assumptions.some(a => /not equivalent/.test(a)));
   assert.ok(r.assumptions.some(a => /facts section 10/.test(a)));
-  assert.equal(lost(r, 'modules').severity, 'info', 'an absent module list is not proof of none');
+  assert.equal(lost(r, 'modules').severity, 'medium', 'an absent module list is not proof of none');
   assert.deepEqual(r.lost.map(l => l.severity), [...r.lost.map(l => l.severity)].sort((a, b) => ['info', 'medium', 'high', 'critical'].indexOf(b) - ['info', 'medium', 'high', 'critical'].indexOf(a)));
 });
 
@@ -185,5 +185,5 @@ test('a hostile foreign value stays text and a foreign result is refused', () =>
   const kinds = new Set(all(box, 'div').concat(all(box, 'li'), all(box, 'ul')).map(n => n.tag));
   assert.ok(!kinds.has('img') && !kinds.has('script'));
   assert.ok(text(box).includes('<script>x</script>') && text(box).includes('<img src=x onerror=alert(1)>'));
-  for (const bad of [null, {}, {...r, source: 'evm'}, {...r, lost: null}]) assert.throws(() => renderImport(box, bad), /Not an imported account/);
+  for (const bad of [null, {}, {...r, source: 'evm'}, {...r, lost: null}, {...r, sim: null}, {...r, lost: [{...r.lost[0], severity: 'urgent'}]}, {...r, ids: [{id: 1, foreign: 'x'}]}]) assert.throws(() => renderImport(box, bad), /Not an imported account/);
 });

@@ -52,6 +52,8 @@ const find = id => {
 const plain = o => o !== null && typeof o === 'object' && !Array.isArray(o);
 const exact = (o, required, optional = []) => plain(o) && required.every(k => Object.hasOwn(o, k)) &&
   Object.keys(o).every(k => required.includes(k) || optional.includes(k));
+// A bounded single-line string.
+const text = (v, max) => typeof v === 'string' && v !== '' && v.length <= max && !/\p{Cc}/u.test(v);
 // The criterion ids come from readiness.score() itself, so the rubric stays the only list.
 let criterionIds;
 const known = () => criterionIds ??= score({baseline: customPolicy([1], 1, 1, 1), devices: [0], now: 0}).criteria.map(c => c.id);
@@ -75,8 +77,8 @@ export function check(p) {
       label(h.location) && (!Object.hasOwn(h, 'backup') || label(h.backup)))) bad('holders');
   if (!Array.isArray(p.emphasis) || !p.emphasis.length || new Set(p.emphasis).size !== p.emphasis.length ||
     !p.emphasis.every(e => known().includes(e))) bad('emphasis');
-  if (!Array.isArray(p.risks) || !p.risks.every(r => exact(r, ['code', 'severity', 'text'], ['subject']) &&
-    typeof r.code === 'string' && r.code !== '' && severities.includes(r.severity) && typeof r.text === 'string' && r.text !== '')) bad('risks');
+  if (!Array.isArray(p.risks) || p.risks.length > 20 || !p.risks.every(r => exact(r, ['code', 'severity', 'text'], ['subject']) &&
+    text(r.code, 64) && severities.includes(r.severity) && text(r.text, 600) && (!Object.hasOwn(r, 'subject') || text(r.subject, 80)))) bad('risks');
   if (!exact(p.evidence, ['account']) || typeof p.evidence.account !== 'boolean') bad('evidence');
   return p;
 }

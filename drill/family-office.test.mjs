@@ -127,3 +127,11 @@ test('the verify step maps devices by key: a successor who shares a location wit
   assert.equal(d.steps[3].verdict,'block');
   assert.match(d.steps[3].text,/payments have 1 attack and 1 lockout single points/);
 });
+
+test('drill() refuses a device list of the wrong length and a holder whose key is not active',()=>{
+  const input={...template(preset),principal:'p0',successor:'p4'};
+  assert.throws(()=>drill({...input,devices:[0,1,2,3,4,5]}),/one device number for each active key/);
+  assert.throws(()=>drill({...input,devices:[0,1]}),/one device number for each active key/);
+  const zero={...input,snapshot:{...input.snapshot,keys:input.snapshot.keys.map((k,i)=>i===4?{...k,weight:0}:k)}};
+  assert.throws(()=>drill(zero),/exactly one active key/);
+});

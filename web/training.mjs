@@ -36,7 +36,7 @@ function reading(drill) {
       !Array.isArray(drill.devices) || drill.devices.length !== n || !drill.devices.every(d => Number.isInteger(d) && d >= 0 && d < n) ||
       !exact(inc, 'keys,kind') || !practised.includes(inc.kind) || !Array.isArray(inc.keys) || !inc.keys.length ||
       new Set(inc.keys).size !== inc.keys.length || !inc.keys.every(k => keys.includes(k)) ||
-      [...drill.choices].sort().join() !== [...actions].sort().join() || drill.label !== labels.simulated) {
+      !Array.isArray(drill.choices) || [...drill.choices].sort().join() !== [...actions].sort().join() || drill.label !== labels.simulated) {
     throw Error('This is not a practice drill. Training only uses fictional accounts.');
   }
   const run = generate({snapshot: rebuilt, devices: drill.devices,
@@ -91,7 +91,7 @@ export function parse(progress) {
   if (!exact(progress, 'attempts,format,version') || progress.format !== 'afterlight-training' || progress.version !== 1 ||
       !Array.isArray(progress.attempts) || progress.attempts.length > maxAttempts ||
       !progress.attempts.every(a => exact(a, 'at,chosen,correct,drill') && /^t-\d{1,10}$/.test(a.drill) && actions.includes(a.chosen) &&
-        typeof a.correct === 'boolean' && typeof a.at === 'string' && new Date(isoTime(a.at)).toISOString() === a.at)) {
+        typeof a.correct === 'boolean' && typeof a.at === 'string' && Number.isFinite(isoTime(a.at)) && new Date(isoTime(a.at)).toISOString() === a.at)) {
     throw Error('The training record is invalid.');
   }
   return structuredClone(progress);

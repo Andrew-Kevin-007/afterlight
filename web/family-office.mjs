@@ -37,7 +37,8 @@ const assumptions = Object.freeze([
 ]);
 
 const one = (org_, snapshot, person) => {
-  const keys = org_.holdings.filter(h => h.person === person && snapshot.keys.some(k => k.key === h.key)).map(h => h.key);
+  const active = assess(snapshot).signers.map(s => s.key);
+  const keys = org_.holdings.filter(h => h.person === person && active.includes(h.key)).map(h => h.key);
   if (keys.length !== 1) throw Error('The principal and the successor must each hold exactly one active key.');
   return keys[0];
 };
@@ -63,6 +64,9 @@ export function drill(input) {
     return one(o, snapshot, id);
   });
   const devices = base.devices ?? org.domains(o, snapshot).theft;
+  if (!Array.isArray(devices) || devices.length !== keys.length || !devices.every(d => Number.isInteger(d) && d >= 0 && d < keys.length)) {
+    throw Error('Give one device number for each active key.');
+  }
   const held = base.availableKeys ?? keys.map(s => s.key).filter(k => k !== gone);
   const [from, to] = [gone, heir].map(k => keys.find(s => s.key === k).weight);
 

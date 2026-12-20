@@ -114,3 +114,10 @@ test('every drill agrees with assess() on whether the team is locked out', () =>
     assert.equal(d.expected === 'locked-out', !team.payments.canAuthorize && !team.changes.canAuthorize);
   }
 });
+
+test('a bad time or a non-array choices list is refused with the plain sentence', () => {
+  const bad = (at) => ({...fresh(), attempts: [{drill: 't-1', chosen: 'remove-key', correct: true, at}]});
+  for (const at of ['x', '2026-13-45T00:00:00.000Z']) assert.throws(() => parse(bad(at)), /The training record is invalid\./);
+  const [d] = drills(1, 1);
+  assert.throws(() => score({...d, choices: 5}, 'remove-key'), /not a practice drill/);
+});
