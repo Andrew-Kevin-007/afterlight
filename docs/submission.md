@@ -44,7 +44,7 @@ The public app performs no mainnet transactions. A full native exercise adds evi
 
 ## What the evidence establishes
 
-The recorded run of 17 December 2026 (run `1c32abb0-dac8-4772-9f65-abbad7bd76a2`) has 11 confirmed testnet transactions, 2 submissions rejected by Stellar and 4 refusals in contract simulation. Registry contract: `CCSZHMS53O4F6XHIEU5SEUXCFHIRL23Z57NXFERXFMIEOB3KKKTBIKA5`. The [report](../out/example/report.json) and [archived envelopes](../out/example/transactions.json) verify offline with `node drill/verify.mjs`. Last checked 20 December: 636 Node tests, 12 local policy cases and the Rust workspace tests pass, and the release check verifies all 6 routes and every shipped asset.
+The recorded run of 17 December 2026 (run `1c32abb0-dac8-4772-9f65-abbad7bd76a2`) has 11 confirmed testnet transactions, 2 submissions rejected by Stellar and 4 refusals in contract simulation. Registry contract: `CCSZHMS53O4F6XHIEU5SEUXCFHIRL23Z57NXFERXFMIEOB3KKKTBIKA5`. The [report](../out/example/report.json) and [archived envelopes](../out/example/transactions.json) verify offline with `node drill/verify.mjs`. Last checked 20 December: 643 Node tests, 12 local policy cases and the Rust workspace tests pass, and the release check verifies all 6 routes and every shipped asset.
 
 [DRILL KEY] [SIMULATED CAPABILITY] Disposable keys signed the attacker transactions. No cryptographic break occurred.
 

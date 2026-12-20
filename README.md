@@ -146,7 +146,7 @@ node drill/release-check.mjs
 cargo test --locked --workspace
 ```
 
-On 20 December 2026 the 636 Node tests passed, the 12 local policy cases passed, the release check verified all 6 routes and every shipped asset (headers, video ranges, 404 handling), and the Rust workspace tests passed. `node scripts/browser-test.mjs` drives a real browser and needs a local Chromium, Brave or Edge. It was not part of that run. See [deployment checks](docs/deployment.md) for the live testnet batch (`node drill/acceptance.mjs --testnet`) and the HTTPS and wallet sign-off steps.
+On 20 December 2026 the 643 Node tests passed, the 12 local policy cases passed, the release check verified all 6 routes and every shipped asset (headers, video ranges, 404 handling), and the Rust workspace tests passed. `node scripts/browser-test.mjs` (a real browser, which needs a local Chromium, Brave or Edge) also passed. See [deployment checks](docs/deployment.md) for the live testnet batch (`node drill/acceptance.mjs --testnet`) and the HTTPS and wallet sign-off steps.
 
 ## Verify the evidence
 
