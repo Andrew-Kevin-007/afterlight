@@ -13,6 +13,10 @@ Documentation
     <a href="#transactions">Fix transactions</a>
     <a href="#drills">Drills and schedule</a>
     <a href="#proofs">Check receipts</a>
+    <a href="#drift">Monitor drift</a>
+    <a href="#attestation">Signer attestations</a>
+    <a href="#organisation">Who holds each key</a>
+    <a href="#evidence">Evidence report</a>
     <a href="#recovery">Recovery evidence</a>
     <b>Reference</b>
     <a href="#limits">Limits and trust</a>
@@ -33,10 +37,10 @@ Documentation
       <ol>
         <li><a href="#read"><span>01</span><b>Detect</b><small>Read the signers</small></a></li>
         <li><a href="#compiler"><span>02</span><b>Simulate</b><small>Every failure</small></a></li>
-        <li><a href="#fix-rules"><span>03</span><b>Fix</b><small>Verified repairs</small></a></li>
-        <li><a href="#firewall"><span>04</span><b>Block</b><small>Before signing</small></a></li>
-        <li><a href="#drills"><span>05</span><b>Rehearse</b><small>Testnet drills</small></a></li>
-        <li><a href="#recovery"><span>06</span><b>Prove</b><small>Testnet proof</small></a></li>
+        <li><a href="#fix-rules"><span>03</span><b>Fix</b><small>Checked before signing</small></a></li>
+        <li><a href="#drills"><span>04</span><b>Rehearse</b><small>Testnet drills</small></a></li>
+        <li><a href="#drift"><span>05</span><b>Monitor</b><small>Drift and attestations</small></a></li>
+        <li><a href="#evidence"><span>06</span><b>Prove</b><small>Hashed evidence</small></a></li>
       </ol>
     </nav>
 
@@ -195,6 +199,67 @@ Documentation
     </ul>
     <p>Use <b>Check receipts</b> to compare successful hashes and ledger numbers with Horizon. That checks inclusion only. <a href="https://developers.stellar.org/docs/learn/fundamentals/networks">Testnet resets</a> may remove historical records. Export JSON to keep the selected run.</p>
 
+    <h2 id="drift">Monitor drift</h2>
+    <p class="sub">Compare the account with the baseline you saved.</p>
+    <p>In a review of a real account, choose <b>Save baseline</b>. It stores the account’s settings in this browser: signers and weights, thresholds, hash, pre-authorized transaction and signed-payload signers, account flags, home domain, sponsorship counts and each trusted asset with its authorization flags. Balances and trustline limits are left out. One baseline is kept per browser, and <b>Forget baseline</b> removes it.</p>
+    <p>Read the same account again and Afterlight lists every change since the baseline, worst first, with its evidence collapsed below. Without a saved baseline, a second read in the same tab is compared with the first.</p>
+    <table class="verdicts">
+      <caption>Drift alerts and their severity</caption>
+      <thead><tr><th scope="col">Severity</th><th scope="col">When</th></tr></thead>
+      <tbody>
+        <tr><td><span class="chip block">Critical</span></td><td>A threshold falls so fewer signers can act, a hash or pre-authorized transaction signer is added, the account’s own key can now change keys alone, no set of signers can act any more, the baseline signers together lose control, or one stolen device could now act.</td></tr>
+        <tr><td><span class="chip block">High</span></td><td>A signer is added, removed or reweighted, another special signer changes, an account flag changes, one lost device could now lock the team out, an attacker needs fewer devices, or payments now need more weight than key changes.</td></tr>
+        <tr><td><span class="chip warn">Medium</span></td><td>A trustline is added or removed or its authorization changes, the home domain changes, or the sponsorship counts change.</td></tr>
+        <tr><td><span class="chip">Note</span></td><td>A threshold rises or changes with no effect, the layout has more than 12 devices, or the baseline predates asset, flag and special-signer tracking.</td></tr>
+      </tbody>
+    </table>
+    <p>Device alerts come from the firewall, with every baseline signer treated as held and the device groups from the review. The browser never polls and never sends an alert.</p>
+    <h3 id="watch">Scheduled checks</h3>
+    <p>For a check on a schedule, run the one-shot command from your own cron job. It reads the account once from Horizon, compares it with a baseline file and exits.</p>
+    <pre><code>node drill/watch.mjs --account G… --network public --baseline baseline.json \
+  [--save-baseline baseline.json] [--slack URL] [--discord URL] [--json]</code></pre>
+    <ul>
+      <li>Exit code 0 means no change or notes only, 2 medium, 3 high, 4 critical and 1 an error, including a failed webhook.</li>
+      <li>Alerts are posted only when a webhook flag is given and the worst alert is medium or higher. Only HTTPS webhook URLs on <code>hooks.slack.com</code>, <code>discord.com</code> and <code>discordapp.com</code> are accepted, anything else stops the run before any request, and Discord mentions are disabled.</li>
+      <li><code>--save-baseline</code> is the only write. After a high or critical alert the old baseline stays, so the alert repeats until someone reviews it. To accept the new state, run once without <code>--baseline</code>.</li>
+    </ul>
+
+    <h2 id="attestation">Signer attestations</h2>
+    <p class="sub">Show that each signer still holds its key.</p>
+    <p>Choose <b>Check signer attestations</b>, then <b>Request attestation</b> for a signer. Afterlight writes a seven-line message with the account, the signer, the network passphrase, the issue time and a random nonce. Sign it as a <a href="https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md">SEP-53</a> message with that key, in Varial (Freighter) or offline in any SEP-53 tool, and paste the base64 signature.</p>
+    <ul>
+      <li>A challenge works once and expires after 7 days. An attestation is fresh for 90 days; at 90 days it is stale.</li>
+      <li>Only Ed25519 signers can sign messages. Hash, pre-authorized transaction and signed-payload signers cannot attest.</li>
+      <li><b>Export attestations</b> shares this account’s records with a teammate. Imported records show as claimed, because the signer chose their date. They earn no readiness points; request a new attestation on your own device.</li>
+      <li>Records stay in this browser and every signature is verified again when they load. <b>Forget saved attestations</b> removes them.</li>
+    </ul>
+    <p class="boundary"><b>An attestation proves possession, nothing more.</b> It shows that someone holding the key signed this challenge. It does not show who signed, that no one else has a copy, or that the device is safe. It cannot move funds or change the account.</p>
+    <h3 id="organisation">Who holds each key</h3>
+    <p>Under <b>Who holds each key</b>, add people with a role and a status (active, on leave or departed), then choose the person, device and place for each signer key, with a backup place if a copy exists elsewhere. Afterlight lists keys held by departed people, and what the rest of the team can do without them or without keys whose attestation is stale.</p>
+    <p>Keys that share a person, device or place are lost together. For theft, a backup place joins them too, since a copy stolen there exposes the key. Keys with no recorded holder count as separate, which can hide shared risk. The labels are yours <code class="tag">[SIMULATED CAPABILITY]</code>: they stay in this browser, are never exported and are not checked against anything. One map is kept per browser, and <b>Forget key holders</b> removes it.</p>
+
+    <h2 id="evidence">Evidence report</h2>
+    <p class="sub">One hashed document of what was checked.</p>
+    <p>Choose <b>Build evidence report</b> in a review of a real account. It gathers the signer structure from the current read, the compiler’s single points for the key-holder map (or, without one, the review’s device groups), up to three fixes in plain words, the last 20 checked changes, the drill log, attestation freshness, the drift report against the saved baseline and the key-holder counts.</p>
+    <table>
+      <caption>Readiness rubric readiness-v1</caption>
+      <thead><tr><th scope="col">Criterion</th><th scope="col">Points</th><th scope="col">Source</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">No single stolen device can pay or change keys</th><td>25</td><td>Compiler</td></tr>
+        <tr><th scope="row">The team survives losing any one device</th><td>15</td><td>Compiler</td></tr>
+        <tr><th scope="row">The master key cannot change keys alone</th><td>5</td><td>Account</td></tr>
+        <tr><th scope="row">Every signer is a modelled key</th><td>5</td><td>Account</td></tr>
+        <tr><th scope="row">A recovery drill passed within its schedule</th><td>15, or 5 if overdue</td><td>Drill log</td></tr>
+        <tr><th scope="row">Signers recently proved they hold their keys</th><td>Up to 15, by fresh signing weight</td><td>Attestations</td></tr>
+        <tr><th scope="row">Every signer key has a named holder</th><td>5</td><td>Self-reported</td></tr>
+        <tr><th scope="row">No signer key sits with someone who left</th><td>5</td><td>Self-reported</td></tr>
+        <tr><th scope="row">No high or critical change since the saved baseline</th><td>10, or 5 if medium</td><td>Account</td></tr>
+      </tbody>
+    </table>
+    <p>Missing input is marked not provided and earns nothing. Full attestation points need every active signing weight to be fresh. Signer keys appear as ordinals and the account address only if you include it. Person and device labels, amounts, asset names and alert wording are left out; alerts keep only their codes and severities.</p>
+    <p>The report carries a SHA-256 hash of its canonical JSON. The hash shows the export is unchanged; it does not show who made it. The badge and index entry can be downloaded once the hash matches. There is no registry and no server.</p>
+    <p class="boundary"><b>Self-assessed rubric.</b> Not an audit, certification, insurance assessment or financial advice.</p>
+
     <h2 id="recovery">Recovery evidence</h2>
     <p class="sub">What the browser shows, and what was recorded on testnet.</p>
     <p>The browser demonstrates signer review and the freeze: it ends when the old key’s payment is refused. Successor-account recovery and the ML-DSA recovery proof are not performed in the browser. They are recorded testnet evidence from the native drill. In the <a href="/drill#proof">recorded recovery evidence</a>, a Soroban registry confirms control of a previously enrolled ML-DSA-65 key. A local verifier checks proof of seed knowledge. Two committee keys controlled by one operator attest to the result. The contract verifies their signatures.</p>
@@ -222,7 +287,7 @@ node drill/server.mjs</code></pre>
     <h3>What you trust</h3>
     <ul>
       <li><b>Horizon</b> for account state and receipts. Your browser reads it directly, and a fix is built only after a fresh read matches the review.</li>
-      <li><b>The Stellar JavaScript SDK</b>, served from this site and pinned by a SHA-384 integrity hash. It loads only to verify a wallet, decode or build a transaction, or run on testnet.</li>
+      <li><b>The Stellar JavaScript SDK</b>, served from this site and pinned by a SHA-384 integrity hash. It loads only to verify a wallet or attestations, decode or build a transaction, or run on testnet.</li>
       <li><b>Your wallet</b>, for what it displays and what it signs.</li>
       <li><b>The committee</b> <code class="tag">[COMMITTEE]</code> in the recorded recovery: both members were run by one operator. The seed proof is checked by a local verifier, not on chain.</li>
       <li><b>The trigger</b> <code class="tag">[DRILL KEY]</code> <code class="tag">[SIMULATED CAPABILITY]</code>: a controlled drill key releases the freeze. There is no public break detector.</li>
@@ -238,7 +303,7 @@ node drill/server.mjs</code></pre>
     <dl class="standards">
       <div><dt><a href="https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0007.md">SEP-7</a></dt><dd>Fix transactions open in a wallet through a <code>web+stellar:tx</code> link with the unsigned XDR and the network passphrase.</dd></div>
       <div><dt><a href="https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0023.md">SEP-23</a></dt><dd>Every G address is checked against its version byte and CRC16 checksum, even offline.</dd></div>
-      <div><dt><a href="https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md">SEP-53</a></dt><dd>Wallet verification signs a Stellar message bound to this site, address, network, a nonce and a 90-second expiry.</dd></div>
+      <div><dt><a href="https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md">SEP-53</a></dt><dd>Wallet verification signs a Stellar message bound to this site, address, network, a nonce and a 90-second expiry. Signer attestations sign a message bound to the account, signer, network, issue time and a nonce.</dd></div>
       <div><dt><a href="https://github.com/stellar/stellar-protocol/blob/master/core/cap-0087.md">CAP-87</a></dt><dd>In the recorded recovery, the Soroban registry verifies ML-DSA-65 signatures with the Protocol 30 host function.</dd></div>
     </dl>
 
@@ -248,6 +313,6 @@ node drill/server.mjs</code></pre>
       <a href="https://rust-lang.org/"><img src="/rust.svg" width="31" height="31" alt=""> Rust</a>
       <a href="https://nodejs.org/"><img class="node-wordmark" src="/node.svg" width="99" height="30" alt="Node.js"></a>
     </div>
-    <p>The browser loads the <a href="/stellar-license.txt">Stellar JavaScript SDK</a> only after you choose wallet verification, a pasted or built transaction, or a testnet run. The interface adapts free <a href="https://www.boardui.com/">BoardUI</a> patterns to native controls and serves <a href="/inter-OFL.txt">Inter</a> locally. Project marks belong to their respective owners.</p>
+    <p>The browser loads the <a href="/stellar-license.txt">Stellar JavaScript SDK</a> only after you choose wallet verification, signer attestations, a pasted or built transaction, or a testnet run. The interface adapts free <a href="https://www.boardui.com/">BoardUI</a> patterns to native controls and serves <a href="/inter-OFL.txt">Inter</a> locally. Project marks belong to their respective owners.</p>
   </article>
 </div>
