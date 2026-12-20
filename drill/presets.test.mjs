@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {list,get,evaluate,fit,order} from '../web/presets.mjs';
+import {list,get,evaluate,fit,order,check} from '../web/presets.mjs';
 import {compile} from '../web/compiler.mjs';
 import {customPolicy,windowFor} from '../web/policy.mjs';
 import {assess} from '../web/scenarios.mjs';
@@ -120,4 +120,46 @@ test('fit sees a team that survives one fewer loss than the template',()=>{
   assert.equal(gap.length,1);
   assert.equal(gap[0].severity,'medium');
   assert.match(gap[0].text,/make payments after losing 1 device; .* survives 2/);
+});
+
+// Tier D (D2): evaluate, fit and order also accept a preset object, checked by check().
+const fam=()=>get('family-office');
+test('a preset object gives the same readings as its Tier C id',()=>{
+  for(const id of ids){
+    const p=get(id),a=evaluate(id),b=evaluate(p);
+    assert.deepEqual(b,a);
+    assert.deepEqual(fit(p,account(id,{limits:{low_threshold:1,med_threshold:1,high_threshold:1}}),own(p.holders.length)),
+      fit(id,account(id,{limits:{low_threshold:1,med_threshold:1,high_threshold:1}}),own(p.holders.length)));
+    const rows=score({baseline:customPolicy([1,1,1],1,2,3),devices:[0,1,2],now:Date.UTC(2026,11,21)}).criteria;
+    assert.deepEqual(order(p,rows),order(id,rows));
+  }
+  assert.notEqual(evaluate(fam()).preset,fam());
+});
+test('a new preset id is read like any other and carries its own label and evidence rule',()=>{
+  const p={...fam(),id:'trust-fund',label:'Trust fund',evidence:{account:true}};
+  assert.ok(!fit(p,{...evaluate(p).snapshot,flags:flags()},own(4)).some(x=>x.code==='evidence-private'));
+  assert.ok(fit({...p,evidence:{account:false}},{...evaluate(p).snapshot,flags:flags()},own(4)).some(x=>x.code==='evidence-private'));
+  assert.equal(evaluate(p).preset.label,'Trust fund');
+});
+test('check() refuses every malformed preset and a changed Tier C id',()=>{
+  const p=()=>({...fam(),id:'new-one'});
+  assert.equal(check(p()).id,'new-one');
+  const bad=[null,undefined,'x',[],{},{...p(),extra:1},{...p(),id:'Bad Id'},{...p(),id:'x'.repeat(33)},{...p(),id:7},{...p(),label:''},{...p(),label:'a\u0007b'},
+    {...p(),policy:{weights:[1],low:1,med:1}},{...p(),policy:{...p().policy,weights:[0,1,1,1]}},{...p(),policy:{...p().policy,high:999}},
+    {...p(),policy:{...p().policy,extra:1}},
+    {...p(),holders:p().holders.slice(1)},{...p(),holders:p().holders.map((h,i)=>i?h:{...h,role:''})},
+    {...p(),holders:p().holders.map((h,i)=>i?h:{...h,extra:1})},{...p(),holders:p().holders.map((h,i)=>i?h:{...h,backup:7})},
+    {...p(),emphasis:[]},{...p(),emphasis:['nope']},{...p(),emphasis:['attested','attested']},{...p(),emphasis:'attested'},
+    {...p(),risks:[{code:'a',severity:'huge',text:'t'}]},{...p(),risks:[{code:'',severity:'info',text:'t'}]},{...p(),risks:[{code:'a',severity:'info'}]},{...p(),risks:'x'},
+    {...p(),evidence:{account:'yes'}},{...p(),evidence:{}},{...p(),evidence:{account:true,extra:1}},
+    {...get('grant-program'),policy:{weights:[1,1,1,1],low:1,med:2,high:3,x:0}},
+    {...get('grant-program'),label:'Grant programme'},{...get('grant-program'),emphasis:['attested']}];
+  for(const x of bad){
+    assert.throws(()=>check(x),/Invalid preset/,JSON.stringify(x)?.slice(0,80));
+    assert.throws(()=>evaluate(x),Error);
+    assert.throws(()=>fit(x,account('grant-program'),own(4)),Error);
+    assert.throws(()=>order(x,[]),Error);
+  }
+  assert.throws(()=>evaluate('bank'),/Unknown preset/);
+  for(const id of ids)assert.equal(check(get(id)).id,id);
 });

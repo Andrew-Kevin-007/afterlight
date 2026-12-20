@@ -2,7 +2,9 @@ import {customPolicy} from './policy.mjs';
 import {compile} from './compiler.mjs';
 import {domains} from './org.mjs';
 import {assess} from './scenarios.mjs';
-import {rank} from './shapes.mjs';
+import {rank, severities} from './shapes.mjs';
+import {score} from './readiness.mjs';
+import {label} from './assurance-keys.mjs';
 
 // Vertical starting points. Each template is a fictional-key policy that compile() has
 // to find free of single points (the tests assert it); the emphasis only decides which
@@ -47,13 +49,47 @@ const find = id => {
   return byId.get(id);
 };
 
+const plain = o => o !== null && typeof o === 'object' && !Array.isArray(o);
+const exact = (o, required, optional = []) => plain(o) && required.every(k => Object.hasOwn(o, k)) &&
+  Object.keys(o).every(k => required.includes(k) || optional.includes(k));
+// The criterion ids come from readiness.score() itself, so the rubric stays the only list.
+let criterionIds;
+const known = () => criterionIds ??= score({baseline: customPolicy([1], 1, 1, 1), devices: [0], now: 0}).criteria.map(c => c.id);
+
+/**
+ * Validates a preset object: exact keys, a policy customPolicy() accepts, holder labels that
+ * follow the org rules, readiness-v1 emphasis ids and Finding risks. A Tier C id is reserved:
+ * it is accepted only for a preset identical to the built-in one. Returns the preset.
+ * @param {import('./shapes.mjs').Preset} p
+ */
+export function check(p) {
+  const bad = why => { throw Error(`Invalid preset: ${why}.`); };
+  if (!exact(p, ['id', 'label', 'policy', 'holders', 'emphasis', 'risks', 'evidence'])) bad('keys');
+  if (typeof p.id !== 'string' || !/^[a-z0-9-]{1,32}$/.test(p.id)) bad('id');
+  if (byId.has(p.id)) return JSON.stringify(p) === JSON.stringify(byId.get(p.id)) ? p : bad('id is reserved');
+  if (!label(p.label)) bad('label');
+  if (!exact(p.policy, ['weights', 'low', 'med', 'high'])) bad('policy keys');
+  try { customPolicy(p.policy.weights, p.policy.low, p.policy.med, p.policy.high); } catch (e) { bad(e.message.replace(/\.$/, '')); }
+  if (!Array.isArray(p.holders) || p.holders.length !== p.policy.weights.length ||
+    !p.holders.every(h => exact(h, ['role', 'device', 'location'], ['backup']) && label(h.role) && label(h.device) &&
+      label(h.location) && (!Object.hasOwn(h, 'backup') || label(h.backup)))) bad('holders');
+  if (!Array.isArray(p.emphasis) || !p.emphasis.length || new Set(p.emphasis).size !== p.emphasis.length ||
+    !p.emphasis.every(e => known().includes(e))) bad('emphasis');
+  if (!Array.isArray(p.risks) || !p.risks.every(r => exact(r, ['code', 'severity', 'text'], ['subject']) &&
+    typeof r.code === 'string' && r.code !== '' && severities.includes(r.severity) && typeof r.text === 'string' && r.text !== '')) bad('risks');
+  if (!exact(p.evidence, ['account']) || typeof p.evidence.account !== 'boolean') bad('evidence');
+  return p;
+}
+// A Tier C id or a preset object.
+const resolve = p => typeof p === 'string' ? find(p) : check(p);
+
 /** @returns {import('./shapes.mjs').Preset[]} Copies. */
 export const list = () => structuredClone(presets);
 /** @returns {import('./shapes.mjs').Preset} A copy. */
 export const get = id => structuredClone(find(id));
 
 // Fictional keys on network 'test' so org.domains() accepts the holders. Nothing is read or sent.
-function template(p) {
+export function template(p) {
   const snapshot = {...customPolicy(p.policy.weights, p.policy.low, p.policy.med, p.policy.high), network: 'test'};
   const org = {format: 'afterlight-org', version: 1, account: snapshot.address, network: 'test',
     people: p.holders.map((h, i) => ({id: 'p' + i, label: h.role, role: '', status: 'active'})),
@@ -64,8 +100,8 @@ function template(p) {
 
 /** compile() of the template under the preset's own holders. */
 export function evaluate(id) {
-  const p = find(id), {snapshot, org} = template(p), d = domains(org, snapshot);
-  return {preset: get(id), snapshot, domains: d, loss: compile(snapshot, d.loss), theft: compile(snapshot, d.theft)};
+  const p = resolve(id), {snapshot, org} = template(p), d = domains(org, snapshot);
+  return {preset: structuredClone(p), snapshot, domains: d, loss: compile(snapshot, d.loss), theft: compile(snapshot, d.theft)};
 }
 
 const verbs = {payments: 'make payments', changes: 'change keys'};
@@ -80,7 +116,7 @@ const severity = (action, kind) => kind === 'attack' ? (action === 'changes' ? '
  * @returns {import('./shapes.mjs').Finding[]} Most severe first.
  */
 export function fit(id, baseline, devices) {
-  const want = evaluate(id).loss, have = (assess(baseline), compile(baseline, devices));
+  const p = resolve(id), want = evaluate(p).loss, have = (assess(baseline), compile(baseline, devices));
   const out = [];
   const add = (code, level, text) => out.push({code, severity: level, text});
   if (devices === undefined) add('devices-assumed', 'info', 'No device map was given, so each key counts as its own device.');
@@ -90,7 +126,7 @@ export function fit(id, baseline, devices) {
       const a = have[action], t = want[action];
       if (a.survives === null) add('gap-unreachable', 'high', `No set of keys can ${verbs[action]}.`);
       else if (a.survives < t.survives) add('gap-survives', a.survives === 0 ? 'high' : 'medium',
-        `The team can ${verbs[action]} after losing ${a.survives} device${a.survives === 1 ? '' : 's'}; the ${find(id).label} template survives ${t.survives}.`);
+        `The team can ${verbs[action]} after losing ${a.survives} device${a.survives === 1 ? '' : 's'}; the ${p.label} template survives ${t.survives}.`);
       for (const kind of ['attack', 'lockout']) {
         const now = a.singlePoints[kind];
         if (now.length && !t.singlePoints[kind].length) {
@@ -105,15 +141,15 @@ export function fit(id, baseline, devices) {
     }
     if (have.unmodelled.count) add('gap-unmodelled', 'info', have.unmodelled.note);
   }
-  if (id === 'anchor-issuer' && (baseline.flags?.auth_revocable || baseline.flags?.auth_clawback_enabled)) {
+  if (p.id === 'anchor-issuer' && (baseline.flags?.auth_revocable || baseline.flags?.auth_clawback_enabled)) {
     add('issuer-flags', 'high', 'Revocable or clawback flags are set, so stealing the key-change quorum also reaches holders\' trustlines.');
   }
-  if (id === 'family-office') add('evidence-private', 'info', 'Export evidence without the account address.');
+  if (!p.evidence.account) add('evidence-private', 'info', 'Export evidence without the account address.');
   return out.sort((a, b) => rank(b.severity) - rank(a.severity));
 }
 
 /** The criteria, emphasised ones first in the preset's order, the rest as they were. Points are untouched. */
-export function order(id, criteria) {
-  const {emphasis} = find(id), at = c => emphasis.indexOf(c.id);
-  return criteria.map((c, i) => [c, i]).sort(([a, i], [b, j]) => (at(a) < 0 ? 99 : at(a)) - (at(b) < 0 ? 99 : at(b)) || i - j).map(([c]) => c);
+export function order(id, rows) {
+  const {emphasis} = resolve(id), at = c => emphasis.indexOf(c.id);
+  return rows.map((c, i) => [c, i]).sort(([a, i], [b, j]) => (at(a) < 0 ? 99 : at(a)) - (at(b) < 0 ? 99 : at(b)) || i - j).map(([c]) => c);
 }
