@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parse,decide,simulate,classic,scenarios} from '../web/agent-guard.mjs';
+import {parse,decide,simulate,classic,scenarios,assumptions} from '../web/agent-guard.mjs';
 import {customPolicy} from '../web/policy.mjs';
 import {publicAddress} from '../web/scenarios.mjs';
 import {units,labels} from '../web/shapes.mjs';
@@ -182,4 +182,12 @@ test('classic: an agent that can only change keys alone is still critical',()=>{
   assert.equal(classic(s,s.keys[0].key)[0].severity,'critical');
   const pay=customPolicy([3,1,1],1,3,5);
   assert.equal(classic(pay,pay.keys[0].key)[0].severity,'critical');
+});
+test('the assumptions say payments must be decided in time order, and out-of-order replay is what they warn about',()=>{
+  assert.ok(assumptions.some(a=>/time order/.test(a)));
+  const r=rules({daily:'25.0000000',perTx:'25.0000000',cosignAbove:'25.0000000'});
+  const later=[pay('10.0000000',5000),pay('10.0000000',6000)];
+  // In order, the third payment is stopped; replayed first, it sees none of the later ones.
+  assert.equal(decide(r,[pay('10.0000000',0),...later.slice(0,1)],pay('10.0000000',6000)).verdict,'deny');
+  assert.equal(decide(r,later,pay('10.0000000',0)).window,'10.0000000');
 });

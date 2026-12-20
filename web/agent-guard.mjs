@@ -12,6 +12,7 @@ export const scenarios = Object.freeze(['prompt-injection', 'drip', 'split', 'wr
 export const assumptions = Object.freeze([
   'These rules are enforced only by a Soroban spending-limit policy (facts section 2) or by an off-chain co-signer. This module enforces nothing.',
   'The history you pass is every payment the agent really made. A payment missing from it is missing from the 24-hour total.',
+  'Payments are decided in time order. A later payment already in the history is not counted against an earlier one, so replaying out of order can pass a combined total the daily limit would have stopped.',
   'Amounts are in the asset\'s own units. Nothing here is a price or a value.',
 ]);
 
@@ -44,7 +45,7 @@ function checkPayment(p) {
 /**
  * Rules apply in order: deny, then cosign, then allow. The 24-hour total counts
  * every earlier payment of the same asset in (at - 24h, at], so splitting a
- * payment cannot avoid the co-signer.
+ * payment cannot avoid the co-signer. Payments after `payment.at` are ignored, so decide in time order.
  * @param {import('./shapes.mjs').AgentRules} rules
  * @param {import('./shapes.mjs').AgentPayment[]} history Payments that were executed (allowed or co-signed).
  * @param {import('./shapes.mjs').AgentPayment} payment
