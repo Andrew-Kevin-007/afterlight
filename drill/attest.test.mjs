@@ -377,9 +377,11 @@ test('freshness never lowers when a newer valid attestation is added (seeded pro
   const rand=rng(11),net=snap();
   for(let round=0;round<30;round++){
     let s=empty();
-    let now=T;
-    for(let step=0;step<6;step++){
-      const i=Math.floor(rand()*3),at=T-Math.floor(rand()*120)*day;
+    const now=T;
+    // The device clock only moves forward: a record dated after the clock is dropped (see ATT-1).
+    const times=Array.from({length:6},()=>T-Math.floor(rand()*120)*day).sort((x,y)=>x-y);
+    for(const at of times){
+      const i=Math.floor(rand()*3);
       const before=freshness(s,net,now);
       const c=fresh(net,i,at);
       s=accept(begin(s,c,at),answer(c,i),at,Keypair);
@@ -395,14 +397,14 @@ test('freshness never lowers when a newer valid attestation is added (seeded pro
 
 test('stored state is exact and every signature is verified again on load',()=>{
   const store=storage();
-  assert.deepEqual(load(Keypair,store),empty());
+  assert.deepEqual(load(Keypair,store,T),empty());
   const s=attested([0,1]);
   save(s,store);
-  assert.deepEqual(load(Keypair,store),s);
+  assert.deepEqual(load(Keypair,store,T),s);
   const raw=JSON.parse(store.getItem(storageKey));
   const reject=value=>{
     store.setItem(storageKey,typeof value==='string'?value:JSON.stringify(value));
-    assert.throws(()=>load(Keypair,store),/saved attestations are invalid/);
+    assert.throws(()=>load(Keypair,store,T),/saved attestations are invalid/);
   };
   reject('not json');
   reject({...raw,extra:1});
@@ -420,7 +422,7 @@ test('stored state is exact and every signature is verified again on load',()=>{
   for(const signature of ['AAAA',42,null,['x']])
     assert.throws(()=>save({...s,records:[{...s.records[0],signature}]},store),/store is invalid/);
   store.setItem(storageKey,JSON.stringify(s));
-  assert.throws(()=>load(undefined,store),/saved attestations are invalid/);
+  assert.throws(()=>load(undefined,store,T),/saved attestations are invalid/);
 });
 
 // A fake Freighter bridge: every request is answered from `respond`.
@@ -633,4 +635,51 @@ test('the panels never write markup',async()=>{
   for(const file of ['attest-ui.mjs','org-ui.mjs','attest.mjs','org.mjs'])
     assert.doesNotMatch(readFileSync(new URL('../web/'+file,import.meta.url),'utf8'),
       /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|fetch\(|XMLHttpRequest|sendBeacon|WebSocket/);
+});
+
+test('a local record from a fast clock never reads fresh and cannot shadow a later honest one (ATT-1)',()=>{
+  const net=snap(),ahead=T+365*day,c=fresh(net,1,ahead);
+  const fast=accept(begin(empty(),c,ahead),answer(c,1),ahead,Keypair);
+  // The clock is corrected: the record is dated after now, so it is never fresh.
+  const row=freshness(fast,net,T+200*day).find(f=>f.signer===keys[1]);
+  assert.notEqual(row.status,'fresh');
+  assert.equal(row.status,'missing');
+  // Attesting again at the correct time is recorded and evicts the future-dated record.
+  const honest=fresh(net,1,T+200*day);
+  const fixed=accept(begin(fast,honest,T+200*day),answer(honest,1),T+200*day,Keypair);
+  assert.deepEqual(fixed.records.map(r=>r.issued),[honest.issued]);
+  assert.equal(freshness(fixed,net,T+200*day).find(f=>f.signer===keys[1]).status,'fresh');
+  // Once the bad date passes, only the honest record counts, and it is 200 days old.
+  const later=freshness(fixed,net,T+400*day).find(f=>f.signer===keys[1]);
+  assert.deepEqual([later.status,later.issued,later.ageDays],['stale',honest.issued,200]);
+});
+
+test('accept refuses an answer that a newer record of the same signer would discard (ATT-1)',()=>{
+  const net=snap(),old=fresh(net,1,T-day),now=fresh(net,1,T);
+  const s=accept(begin(begin(empty(),old,T-day),now,T),answer(now,1),T,Keypair);
+  assert.throws(()=>accept(s,answer(old,1),T,Keypair),/newer attestation/);
+});
+
+test('local and imported records must carry dates this device could have written (ATT-2, ATT-3)',()=>{
+  const store=storage(),net=snap();
+  const record=(at,received,origin)=>({...wire(fresh(net,1,at),1),received:new Date(received).toISOString(),origin});
+  const reject=records=>{
+    store.setItem(storageKey,JSON.stringify({version:1,pending:[],records}));
+    assert.throws(()=>load(Keypair,store,T),/saved attestations are invalid/);
+  };
+  // A pre-signed message dated years ahead, relabelled as made on this device.
+  reject([record(T+3650*day,T,'local')]);
+  // Received more than seven days after its challenge was issued: no local challenge lives that long.
+  reject([record(T-8*day,T,'local')]);
+  // An import dated more than five minutes after it was received.
+  reject([record(T+day,T,'imported')]);
+  // Received after this device's current time: the clock was set back.
+  store.setItem(storageKey,JSON.stringify({version:1,pending:[],records:[record(T+day,T+day,'local')]}));
+  assert.throws(()=>load(Keypair,store,T),/after this device's current time/);
+  assert.equal(load(Keypair,store,T+day).records.length,1);
+  // Boundaries that accept() and importRecords() themselves produce still load.
+  for(const ok of [record(T-7*day,T,'local'),record(T,T,'local'),record(T+4*minute,T,'imported'),record(T-100*day,T,'imported')]){
+    store.setItem(storageKey,JSON.stringify({version:1,pending:[],records:[ok]}));
+    assert.equal(load(Keypair,store,T).records.length,1);
+  }
 });

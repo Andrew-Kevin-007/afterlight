@@ -28,8 +28,17 @@ const isChallenge=c=>shape(c,'account,issued,network,nonce,signer')&&publicAddre
   typeof c.network==='string'&&Object.hasOwn(passphrases,c.network)&&iso(c.issued)&&text(c.nonce,/^[0-9a-f]{64}$/);
 const wireOk=r=>shape(r,'account,format,issued,network,nonce,signature,signer,version')&&r.format===format&&r.version===1&&
   isChallenge(fieldsOf(r))&&decode(r.signature)!==null;
+// The origin label is not signed, so it must at least agree with the dates: a local record was received
+// within the 7-day life of a challenge this device issued, and an import at most 5 minutes before its date.
+const datesOk=r=>{
+  const gap=Date.parse(r.received)-Date.parse(r.issued);
+  return r.origin==='local'?gap>=0&&gap<=maxAge:r.origin==='imported'&&gap>=-skew;
+};
 const recordOk=r=>shape(r,'account,format,issued,network,nonce,origin,received,signature,signer,version')&&
-  wireOk((({received,origin,...wire})=>wire)(r))&&iso(r.received)&&(r.origin==='local'||r.origin==='imported');
+  wireOk((({received,origin,...wire})=>wire)(r))&&iso(r.received)&&datesOk(r);
+// This clock has reached both dates of the record. One from a clock that ran fast, or read by a clock set
+// back, never counts and never shadows a later record.
+const reached=(r,now)=>Date.parse(r.issued)<=now+skew&&Date.parse(r.received)<=now+skew;
 // A 64-byte signature has one canonical base64 spelling; anything else, including non-text, is refused.
 function decode(signature){
   try{
@@ -45,9 +54,10 @@ const byIssued=(a,b)=>Date.parse(a.issued)-Date.parse(b.issued);
 const newer=(a,r)=>!a||byIssued(r,a)>=0?r:a;
 // Only the newest record per account, network, signer and origin ever counts, so one is enough. A flood of
 // records for one key can then never push another key's out. Beyond 500 slots, imported records go first.
-function trim(records){
+// Records dated after `now` are dropped first, so a fast clock's record cannot outlive a later honest one.
+function trim(records,now){
   const newest=new Map();
-  for(const r of records){
+  for(const r of records.filter(r=>reached(r,now))){
     const slot=[r.account,r.network,r.signer,r.origin].join();
     newest.set(slot,newer(newest.get(slot),r));
   }
@@ -135,7 +145,9 @@ export function accept(state,submission,now,Keypair){
   if(!live(pending,now))throw Error('This challenge expired or is dated in the future. Start a new one.');
   if(!check(c,submission.signature,Keypair))throw Error('Invalid signature for this challenge.');
   const record={format,version:1,...c,signature:submission.signature,received:new Date(now).toISOString(),origin:'local'};
-  return checked({...s,pending:s.pending.filter(p=>p!==pending),records:trim([...s.records,record])});
+  const records=trim([...s.records,record],now);
+  if(!records.includes(record))throw Error('A newer attestation from this signer is already recorded.');
+  return checked({...s,pending:s.pending.filter(p=>p!==pending),records});
 }
 
 /** Records to share with teammates: what was signed, without this device's receipt time or origin. */
@@ -175,7 +187,7 @@ export function importRecords(state,records,now,Keypair,snapshot){
     added.push(record);
   });
   return checked({...s,pending:s.pending.filter(p=>!added.some(r=>r.nonce===p.nonce)),
-    records:trim([...s.records,...added])});
+    records:trim([...s.records,...added],now)});
 }
 
 /**
@@ -184,6 +196,7 @@ export function importRecords(state,records,now,Keypair,snapshot){
  * record is only `claimed`, because its signer chose the date and could have pre-signed it.
  * Age comes from `issued`, never from receipt, so replaying an old signature cannot make it fresh.
  * Exactly staleDays old counts as stale.
+ * A record dated after `now` (beyond the 5 minute skew) is ignored: the clock that made it, or this one, is wrong.
  * @returns {Array<{signer:string,weight:number,status:'fresh'|'stale'|'claimed'|'missing',issued:string|null,ageDays:number|null,origin:'local'|'imported'|null}>}
  */
 export function freshness(state,snapshot,now,staleDays=defaultStale){
@@ -191,7 +204,7 @@ export function freshness(state,snapshot,now,staleDays=defaultStale){
   time(now);
   if(!Number.isInteger(staleDays)||staleDays<1)throw Error('Invalid staleness limit.');
   return assess(snapshot).signers.map(({key,weight})=>{
-    const mine=s.records.filter(r=>r.signer===key&&r.account===snapshot.address&&r.network===snapshot.network);
+    const mine=s.records.filter(r=>r.signer===key&&r.account===snapshot.address&&r.network===snapshot.network&&reached(r,now));
     const newest=origin=>mine.filter(r=>r.origin===origin).reduce(newer,null);
     const latest=newest('local')??newest('imported');
     if(!latest)return {signer:key,weight,status:'missing',issued:null,ageDays:null,origin:null};
@@ -201,13 +214,20 @@ export function freshness(state,snapshot,now,staleDays=defaultStale){
   });
 }
 
-/** Re-verifies every stored signature, so a hand-edited store cannot claim freshness. */
-export function load(Keypair,storage=globalThis.localStorage){
+/**
+ * Re-verifies every stored signature, so a hand-edited store cannot claim freshness. A record received after
+ * `now` means the clock was set back since, so the store is refused rather than read at the wrong time.
+ */
+export function load(Keypair,storage=globalThis.localStorage,now=Date.now()){
+  time(now);
   const saved=storage.getItem(storageKey);
   if(saved===null)return empty();
   let s=null;
   try{s=checked(JSON.parse(saved));}catch{/* refused below */}
   if(!s||!s.records.every(r=>verify(r,Keypair)))throw Error('The saved attestations are invalid. Clear them to start again.');
+  if(s.records.some(r=>Date.parse(r.received)>now+skew)){
+    throw Error('The saved attestations were received after this device\'s current time. Check the clock, or clear them to start again.');
+  }
   return s;
 }
 
