@@ -217,3 +217,23 @@ test('property: the score is the sum of what each criterion earned, bounded, and
     assert.ok(before.score>=r.score,'a drill log never lowers the score');
   }
 });
+
+test('an account where only one action is reachable earns no structure credit',()=>{
+  const s=snap([1,1,1],1,2,5), c=byId(score({baseline:s,now:NOW}));
+  assert.equal(assess(s).payments.canAuthorize,true);
+  assert.equal(assess(s).changes.canAuthorize,false);
+  for(const id of ['no-single-theft','survives-one-loss'])assert.equal(c[id].status,'missing',id);
+});
+
+test('attestation points round to the nearest whole point',()=>{
+  const s=snap([1,1,1,1,1,1,1],1,4,4), list=fresh(s).map((f,i)=>i===0?f:{...f,status:'stale'});
+  assert.equal(byId(score({baseline:s,attestations:list,now:NOW})).attested.earned,2);
+  const most=fresh(s).map((f,i)=>i===0?{...f,status:'stale'}:f);
+  assert.equal(byId(score({baseline:s,attestations:most,now:NOW})).attested.earned,13);
+});
+
+test('a master key that can only pay still counts as limited',()=>{
+  const s=snap([2,1,1],1,2,3);
+  assert.equal(assess(s).signers.find(k=>k.master).alone.payments,true);
+  assert.equal(byId(score({baseline:s,now:NOW}))['master-limited'].status,'met');
+});
