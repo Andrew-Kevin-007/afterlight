@@ -11,12 +11,12 @@ import {labels, rank} from './shapes.mjs';
 const holder = (role, device, location, backup) => ({role, device, location, ...backup && {backup}});
 const risk = (code, text, severity = 'medium') => ({code, severity, text});
 
-/** @type {import('./shapes.mjs').Preset} Weights 2,1,1,1,1 with thresholds 1/3/4: no single device pays or changes keys. */
+/** @type {import('./shapes.mjs').Preset} Weights 2,1,1,1,1,1 with thresholds 1/3/4: no single device pays or changes keys, before or after the handover. */
 export const preset = check({id: 'family-office-succession', label: 'Family office with a successor',
-  policy: {weights: [2, 1, 1, 1, 1], low: 1, med: 3, high: 4},
+  policy: {weights: [2, 1, 1, 1, 1, 1], low: 1, med: 3, high: 4},
   holders: [holder('Principal', 'Hardware key A', 'Principal home', 'Family safe'), holder('Spouse or partner', 'Hardware key B', 'Partner home'),
     holder('Trusted advisor', 'Hardware key C', 'Advisor office'), holder('Family lawyer', 'Hardware key D', 'Law office'),
-    holder('Successor', 'Hardware key E', 'Successor home')],
+    holder('Successor', 'Hardware key E', 'Successor home'), holder('Family trustee', 'Hardware key F', 'Trustee office')],
   emphasis: ['survives-one-loss', 'org-mapped', 'no-departed', 'attested'],
   risks: [risk('succession', 'Succession and staff turnover decide whether the funds stay reachable.'),
     risk('successor-key', 'The successor holds a key from day one, so handing over is a weight change and a removal, not an emergency addition.', 'info'),
@@ -86,10 +86,11 @@ export function drill(input) {
   // 2. The successor takes the principal's weight. 3. The principal's key is removed.
   const raised = {...snapshot, keys: snapshot.keys.map(k => k.key === heir ? {...k, weight: Math.max(k.weight, from)} : k)};
   const removed = {...raised, keys: raised.keys.filter(k => k.key !== gone)};
-  const first = firewall.check(snapshot, raised, devices, held);
+  const first = to >= from ? {verdict: 'allow', reasons: []} : firewall.check(snapshot, raised, devices, held);
   const second = firewall.check(raised, removed, devices, held);
   step('raise-successor', 'succession', [label(o, successor)],
-    `Raise ${label(o, successor)}'s weight from ${to} to ${Math.max(to, from)}: the firewall says ${word[first.verdict]}.${reasons(first)}`, 'firewall', first.verdict);
+    to >= from ? `${label(o, successor)}'s weight is already ${to}, at or above ${label(o, principal)}'s ${from}, so no weight change is needed.`
+      : `Raise ${label(o, successor)}'s weight from ${to} to ${from}: the firewall says ${word[first.verdict]}.${reasons(first)}`, to >= from ? 'org' : 'firewall', first.verdict);
   step('remove-principal', 'succession', [label(o, principal)],
     `Remove ${label(o, principal)}'s key: the firewall says ${word[second.verdict]}.${reasons(second)}`, 'firewall', second.verdict);
 

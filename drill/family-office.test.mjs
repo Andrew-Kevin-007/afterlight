@@ -21,8 +21,8 @@ const own=n=>[...Array(n).keys()];
 
 test('the preset is the spec table and the Tier C family office is unchanged',()=>{
   assert.equal(preset.id,'family-office-succession');
-  assert.deepEqual(preset.policy,{weights:[2,1,1,1,1],low:1,med:3,high:4});
-  assert.equal(preset.holders.map(h=>h.role).join(),'Principal,Spouse or partner,Trusted advisor,Family lawyer,Successor');
+  assert.deepEqual(preset.policy,{weights:[2,1,1,1,1,1],low:1,med:3,high:4});
+  assert.equal(preset.holders.map(h=>h.role).join(),'Principal,Spouse or partner,Trusted advisor,Family lawyer,Successor,Family trustee');
   assert.equal(preset.evidence.account,false);
   assert.equal(check(preset),preset);
   assert.deepEqual(list().map(p=>p.id),['anchor-issuer','grant-program','protocol-treasury','family-office']);
@@ -39,7 +39,7 @@ test('it compiles with no single point, by loss and by theft',()=>{
   assert.equal(e.snapshot.network,'test');
 });
 test('fit on its own template finds no gap and keeps the evidence note',()=>{
-  const {snapshot}=evaluate(preset),f=fit(preset,{...snapshot,flags:{}},own(5));
+  const {snapshot}=evaluate(preset),f=fit(preset,{...snapshot,flags:{}},own(6));
   assert.deepEqual(f.filter(x=>x.code.startsWith('gap-')),[]);
   assert.ok(f.some(x=>x.code==='evidence-private'));
 });
@@ -60,15 +60,15 @@ test('the template drill: each verdict is a direct firewall.check() or org.summa
   assert.match(d.steps[0].text,dep.team.payments&&dep.team.changes?/can make payments and can change keys/:/cannot/);
   assert.equal(d.steps[0].verdict,'allow');
   assert.equal(d.steps[1].verdict,'warn');
-  assert.equal(d.steps[2].verdict,'warn');
-  assert.match(d.steps[2].text,/Losing Device [A-Z]+ alone would stop the team being able to change keys/);
-  assert.equal(d.steps[3].verdict,'warn');
-  assert.match(d.steps[3].text,/key changes have 0 attack and 1 lockout single points/);
+  assert.match(d.steps[1].text,/down from 3/);
+  assert.equal(d.steps[2].verdict,'allow');
+  assert.equal(d.steps[3].verdict,'allow','the default handover ends with no single point');
+  assert.match(d.steps[3].text,/payments have 0 attack and 0 lockout single points and key changes have 0 attack and 0 lockout single points/);
   assert.equal(d.steps[4].verdict,undefined);
   assert.equal(d.privacy,privacy);
   assert.match(d.privacy,/without the account address/);
   assert.ok(d.assumptions.length>=4);
-  assert.deepEqual(d.findings.map(f=>f.subject),['raise-successor','remove-principal','verify']);
+  assert.deepEqual(d.findings.map(f=>f.subject),['raise-successor']);
   assert.doesNotMatch(JSON.stringify(d),/\$|USD|EUR|price|worth|insured|certified/i);
 });
 test('the drill is a copy: it never edits the input',()=>{
@@ -84,7 +84,7 @@ test('the drill refuses what it cannot judge',()=>{
   assert.throws(()=>drill({...base(),principal:undefined}),/Unknown person/);
   const two=base();two.org.holdings[1].person='p0';
   assert.throws(()=>drill(two),/exactly one active key/);
-  const none=base();none.org.holdings.pop();
+  const none=base();none.org.holdings=none.org.holdings.filter(h=>h.person!=='p4');
   assert.throws(()=>drill(none),/exactly one active key/);
   assert.throws(()=>drill({...base(),org:{}}),/organisation details are invalid/);
   assert.throws(()=>drill({...base(),availableKeys:['GNOPE']}),/Unknown available signer/);
@@ -125,13 +125,23 @@ test('the verify step maps devices by key: a successor who shares a location wit
   const shared={...o,holdings:o.holdings.map(h=>h.person==='p4'?{...h,location:at}:h)};
   const d=drill({snapshot,org:shared,principal:'p0',successor:'p4'});
   assert.equal(d.steps[3].verdict,'block');
-  assert.match(d.steps[3].text,/payments have 1 attack and 1 lockout single points/);
+  assert.match(d.steps[3].text,/payments have 1 attack and 0 lockout single points/);
 });
 
 test('drill() refuses a device list of the wrong length and a holder whose key is not active',()=>{
   const input={...template(preset),principal:'p0',successor:'p4'};
-  assert.throws(()=>drill({...input,devices:[0,1,2,3,4,5]}),/one device number for each active key/);
+  assert.throws(()=>drill({...input,devices:[0,1,2,3,4,5,6]}),/one device number for each active key/);
   assert.throws(()=>drill({...input,devices:[0,1]}),/one device number for each active key/);
   const zero={...input,snapshot:{...input.snapshot,keys:input.snapshot.keys.map((k,i)=>i===4?{...k,weight:0}:k)}};
   assert.throws(()=>drill(zero),/exactly one active key/);
+});
+test('a successor who already weighs as much as the principal needs no weight change',()=>{
+  const {snapshot,org:o}=template(preset),input={snapshot,org:o,principal:'p1',successor:'p0'};
+  const d=drill(input);
+  assert.match(d.steps[1].text,/already 2, at or above .*'s 1, so no weight change is needed/);
+  assert.doesNotMatch(d.steps[1].text,/Raise/);
+  assert.equal(d.steps[1].verdict,'allow');
+  assert.equal(d.steps[1].source,'org');
+  assert.match(drill({snapshot,org:o,principal:'p1',successor:'p2'}).steps[1].text,/already 1, at or above .*'s 1, so no weight change/);
+  assert.equal(drill({snapshot,org:o,principal:'p0',successor:'p4'}).steps[1].source,'firewall');
 });
