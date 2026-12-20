@@ -78,7 +78,9 @@ test('the time lock is floored to whole hours, never rounded up', () => {
   }
   assert.equal(lost(importSquads(squads(crowd(3), 2, {timeLock: 1800})), 'time-lock-rounding').severity, 'medium');
   assert.equal(lost(importSquads(squads(crowd(3), 2, {timeLock: 5400})), 'time-lock-rounding').severity, 'info');
-  assert.ok(lost(importSquads(squads(crowd(3), 2, {timeLock: 7200})), 'time-lock-cancel'));
+  const cancel = lost(importSquads(squads(crowd(3), 2, {timeLock: 7200})), 'time-lock-cancel');
+  assert.match(cancel.text, /may let members reject.*not confirmed from source/);
+  assert.doesNotMatch(cancel.text, /members can reject/);
   assert.equal(importSquads(squads(crowd(3), 2, {timeLock: 7776000})).policy.rules[0].delayHours, 2160);
   assert.throws(() => importSquads(squads(crowd(3), 2, {timeLock: 7776001})), /timeLock/);
 });
@@ -90,6 +92,8 @@ test('a config authority is always a single admin attack point; null or the defa
     const r = importSquads(squads(crowd(n), k, {configAuthority: key(40 + i % 10)}));
     const device = r.policy.signers.find(s => s.id === 'authority').device;
     assert.ok(admin(r).singlePoints.attack.includes(device), `${k}-of-${n}`);
+    assert.deepEqual(admin(r).attacks, [[device]], `members never govern admin in a controlled multisig, ${k}-of-${n}`);
+    assert.equal(r.policy.rules[0].context, 'payment');
     assert.ok(r.sim.findings.some(f => f.code === 'single-attack' && f.severity === 'critical' && f.subject === `admin:${device}`));
     assert.equal(new Set(r.policy.signers.map(s => s.device)).size, Math.min(n, 11) + 1, 'the authority never shares a voter device');
   }
@@ -98,6 +102,7 @@ test('a config authority is always a single admin attack point; null or the defa
     assert.equal(lost(r, 'config-authority'), undefined);
     assert.equal(r.policy.signers.length, 3);
     assert.deepEqual(admin(r).singlePoints.attack, []);
+    assert.equal(r.policy.rules[0].context, 'default');
   }
 });
 

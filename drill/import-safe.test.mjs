@@ -8,8 +8,9 @@ import {maxImportChars} from '../web/shapes.mjs';
 import {renderImport} from '../web/import-ui.mjs';
 
 const fixture = name => readFileSync(new URL(`./fixtures/import/${name}.json`, import.meta.url), 'utf8');
+const sentinel = '0x' + '0'.repeat(39) + '1';
 const addr = c => '0x' + String(c).repeat(40);
-const owners = n => Array.from({length: n}, (_, i) => '0x' + (i + 1).toString(16).padStart(40, '0'));
+const owners = n => Array.from({length: n}, (_, i) => '0x' + (i + 16).toString(16).padStart(40, '0'));
 const safe = (n, threshold, extra = {}) => JSON.stringify({owners: owners(n), threshold, ...extra});
 const lost = (r, feature) => r.lost.find(l => l.feature === feature);
 
@@ -67,6 +68,9 @@ test('hostile inputs are refused with a plain Error and fixed sentence', () => {
     [JSON.stringify({threshold: 1}), /Missing field "owners"/], [JSON.stringify({owners: owners(1)}), /Missing field "threshold"/],
     [safe(2, 1, {nonce: -1}), /nonce/], [safe(2, 1, {nonce: 1.5}), /nonce/], [safe(2, 1, {version: '1.4'}), /version/],
     [safe(2, 1, {address: 'nope'}), /address/], [safe(2, 1, {guard: null}), /guard/],
+    [JSON.stringify({owners: [addr(0), addr('a')], threshold: 1}), /cannot be a Safe owner/],
+    [JSON.stringify({owners: [sentinel, addr('a')], threshold: 1}), /cannot be a Safe owner/],
+    [safe(2, 1, {modules: [sentinel]}), /Modules/],
     [safe(2, 1, {modules: [addr(0)]}), /Modules/], [safe(2, 1, {modules: 'x'}), /Modules/],
     [safe(2, 1, {modules: Array(101).fill(addr(1))}), /Modules/],
     ['[]', /one JSON object/], ['null', /one JSON object/], ['7', /one JSON object/], ['{', /Not valid JSON/], ['', /Not valid JSON/],

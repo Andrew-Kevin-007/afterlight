@@ -14,7 +14,7 @@ const isKey = v => typeof v === 'string' && base58.test(v);
 const notes = Object.freeze([
   'Field names, the permission bits (Initiate 1, Vote 2, Execute 4) and the 3-month time-lock limit are from Squads\' public program source (facts section 10).',
   'Only members with the Vote permission count toward the threshold, as in Squads. Initiate and Execute are not modelled.',
-  'A time lock is read as a delay on every rule. Afterlight has no model of Squads cancel votes during the lock.',
+  'A time lock is read as a delay on the member rule. Afterlight has no model of a cancel step during the lock.',
 ]);
 
 /**
@@ -45,7 +45,8 @@ export function importSquads(text) {
   const delay = delayHours > 0 ? {delayHours} : {};
   const signers = voters.map((_, i) => ({id: id(i), scheme: 'delegated', weight: 1, device: deviceFor(i, cap)}));
   const ids = voters.map((m, i) => ({id: id(i), foreign: m.key}));
-  const rules = [{id: 'default', context: 'default', signers: ids.map(x => x.id), threshold, ...delay}];
+  // Under an authority the members cannot change the configuration, so their rule must not match admin.
+  const rules = [{id: 'default', context: controlled ? 'payment' : 'default', signers: ids.map(x => x.id), threshold, ...delay}];
   if (controlled) {
     // The authority changes members, threshold and time lock without a vote or the delay.
     signers.push({id: 'authority', scheme: 'delegated', weight: 1, device: Math.min(voters.length, cap)});
@@ -66,13 +67,13 @@ export function importSquads(text) {
     {feature: 'indices', severity: 'info', text: 'Transaction and stale-transaction indices and the bump are not read. Pending proposals are not modelled.'},
   ];
   if (controlled) lost.push({feature: 'config-authority', severity: 'critical',
-    text: 'A config authority is set. It can change members, threshold and time lock without a vote or the delay, so it is read as a signer with its own admin rule.'});
+    text: 'A config authority is set. It can change members, threshold and time lock without a vote or the delay, so it is read as a signer with its own admin rule, and the members\' rule governs payments only.'});
   const remainder = (v.timeLock ?? 0) % 3600;
   if (remainder) lost.push({feature: 'time-lock-rounding', severity: delayHours ? 'info' : 'medium',
     text: delayHours ? `The time lock is rounded down by ${remainder} seconds to whole hours, which understates the protection.` :
       `The time lock is under one hour (${remainder} seconds), so it reads as no delay at all.`});
   if (delayHours) lost.push({feature: 'time-lock-cancel', severity: 'info',
-    text: 'Squads members can reject a proposal during the lock. Afterlight models no cancel step, so a finding that a delayed change cannot be cancelled may overstate the risk.'});
+    text: 'Squads may let members reject a proposal during the lock; this was not confirmed from source. Afterlight models no cancel step, so a finding that a delayed change cannot be cancelled may overstate the risk.'});
   if (voters.length > cap) lost.push({feature: 'devices', severity: 'medium',
     text: `Voting members beyond the first ${cap} share simulated devices (the simulator allows ${maxDevices}), so single-device findings are approximate.`});
   lost.push({feature: 'classic', severity: 'info', text: 'No classic Stellar layout is given: Stellar signers have no roles or delays.'});

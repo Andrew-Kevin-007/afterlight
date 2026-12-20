@@ -8,6 +8,7 @@ import {allowKeys, bundle, deviceFor, isInt, maxSigners, need, readObject} from 
 // (docs/research/facts-and-sources.md section 10).
 const address = /^0x[0-9a-fA-F]{40}$/;
 const zero = /^0x0{40}$/;
+const sentinel = /^0x0{39}1$/; // Safe's linked-list marker, never a real owner or module.
 const maxModules = 100, maxClassic = 8;
 const isAddress = v => typeof v === 'string' && address.test(v);
 
@@ -28,14 +29,15 @@ export function importSafe(text) {
   need(Array.isArray(owners) && owners.length >= 1, 'Give at least one owner.');
   need(owners.length <= maxSigners, `Refused: more than ${maxSigners} owners.`);
   need(owners.every(isAddress), 'An owner is not a 0x address of 40 hex digits.');
+  need(owners.every(o => !zero.test(o) && !sentinel.test(o)), 'The zero address and 0x...01 cannot be a Safe owner.');
   need(new Set(owners.map(o => o.toLowerCase())).size === owners.length, 'An owner appears twice.');
   need(isInt(threshold, 1, owners.length), 'The threshold must be a whole number from 1 to the number of owners.');
   for (const k of ['address', 'masterCopy', 'fallbackHandler', 'guard']) need(!has(k) || isAddress(v[k]), `The ${k} is not a 0x address of 40 hex digits.`);
   need(!has('nonce') || isInt(v.nonce, 0, Number.MAX_SAFE_INTEGER), 'The nonce must be a whole number.');
   need(!has('version') || (typeof v.version === 'string' && /^\d{1,3}\.\d{1,3}\.\d{1,3}(?:\+L2)?$/.test(v.version)), 'The version is not like 1.4.1.');
   const {modules} = v;
-  need(!has('modules') || (Array.isArray(modules) && modules.length <= maxModules && modules.every(m => isAddress(m) && !zero.test(m))),
-    `Modules must be a list of at most ${maxModules} non-zero 0x addresses.`);
+  need(!has('modules') || (Array.isArray(modules) && modules.length <= maxModules && modules.every(m => isAddress(m) && !zero.test(m) && !sentinel.test(m))),
+    `Modules must be a list of at most ${maxModules} 0x addresses other than zero and 0x...01.`);
 
   const n = owners.length, id = i => `o${i + 1}`, set = f => has(f) && !zero.test(v[f]);
   const policy = {format: 'afterlight-smart-policy', version: 1,
