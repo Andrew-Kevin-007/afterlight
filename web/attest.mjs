@@ -42,6 +42,17 @@ const live=(c,now)=>{
   return age>=0&&age<=maxAge;
 };
 const byIssued=(a,b)=>Date.parse(a.issued)-Date.parse(b.issued);
+const newer=(a,r)=>!a||byIssued(r,a)>=0?r:a;
+// Only the newest record per account, network, signer and origin ever counts, so one is enough. A flood of
+// records for one key can then never push another key's out. Beyond 500 slots, imported records go first.
+function trim(records){
+  const newest=new Map();
+  for(const r of records){
+    const slot=[r.account,r.network,r.signer,r.origin].join();
+    newest.set(slot,newer(newest.get(slot),r));
+  }
+  return [...newest.values()].sort((a,b)=>(a.origin==='local')-(b.origin==='local')||byIssued(a,b)).slice(-maxRecords).sort(byIssued);
+}
 
 export const empty=()=>({version:1,pending:[],records:[]});
 
@@ -124,7 +135,7 @@ export function accept(state,submission,now,Keypair){
   if(!live(pending,now))throw Error('This challenge expired or is dated in the future. Start a new one.');
   if(!check(c,submission.signature,Keypair))throw Error('Invalid signature for this challenge.');
   const record={format,version:1,...c,signature:submission.signature,received:new Date(now).toISOString(),origin:'local'};
-  return checked({...s,pending:s.pending.filter(p=>p!==pending),records:[...s.records,record].sort(byIssued).slice(-maxRecords)});
+  return checked({...s,pending:s.pending.filter(p=>p!==pending),records:trim([...s.records,record])});
 }
 
 /** Records to share with teammates: what was signed, without this device's receipt time or origin. */
@@ -133,17 +144,22 @@ export function exportRecords(state){
 }
 
 /**
- * A teammate's export. All or nothing. Dates are only what the challenge creator claimed,
- * so `issued` may be at most 5 minutes ahead of this clock. Known nonces are skipped.
+ * A teammate's export, for the loaded account. All or nothing for malformed, forged or future-dated records.
+ * Records for another account or network, or for a signer that is not active, are ignored. The signer chose
+ * `issued`, so it may be at most 5 minutes ahead of this clock and freshness() never counts it as fresh.
+ * Known nonces are skipped.
  */
-export function importRecords(state,records,now,Keypair){
+export function importRecords(state,records,now,Keypair,snapshot){
   const s=checked(state);
   time(now);
+  const active=new Set(assess(snapshot).signers.map(x=>x.key));
   if(!Array.isArray(records)||records.length>maxRecords)throw Error('Import a list of up to 500 attestations.');
   const known=new Map(s.records.map(r=>[r.nonce,r])),added=[];
   records.forEach((r,i)=>{
-    if(!wireOk(r)||Date.parse(r.issued)>now+skew||!check(fieldsOf(r),r.signature,Keypair))
-      throw Error('Attestation '+(i+1)+' is invalid or dated in the future.');
+    const invalid=()=>Error('Attestation '+(i+1)+' is invalid or dated in the future.');
+    if(!wireOk(r)||Date.parse(r.issued)>now+skew)throw invalid();
+    if(r.account!==snapshot.address||r.network!==snapshot.network||!active.has(r.signer))return;
+    if(!check(fieldsOf(r),r.signature,Keypair))throw invalid();
     const prior=known.get(r.nonce);
     if(prior){
       if(['account','signer','network','issued','signature'].some(k=>prior[k]!==r[k]))
@@ -155,24 +171,28 @@ export function importRecords(state,records,now,Keypair){
     added.push(record);
   });
   return checked({...s,pending:s.pending.filter(p=>!added.some(r=>r.nonce===p.nonce)),
-    records:[...s.records,...added].sort(byIssued).slice(-maxRecords)});
+    records:trim([...s.records,...added])});
 }
 
 /**
- * Newest record per active signer. Age comes from the signed `issued`, never from receipt,
- * so replaying an old signature cannot make it fresh. Exactly staleDays old counts as stale.
- * @returns {Array<{signer:string,weight:number,status:'fresh'|'stale'|'missing',issued:string|null,ageDays:number|null,origin:'local'|'imported'|null}>}
+ * Per active signer, the newest record made on this device is fresh or stale. Only its date is trusted:
+ * this device chose `issued` before the signer saw the challenge. Without one, the newest imported
+ * record is only `claimed`, because its signer chose the date and could have pre-signed it.
+ * Age comes from `issued`, never from receipt, so replaying an old signature cannot make it fresh.
+ * Exactly staleDays old counts as stale.
+ * @returns {Array<{signer:string,weight:number,status:'fresh'|'stale'|'claimed'|'missing',issued:string|null,ageDays:number|null,origin:'local'|'imported'|null}>}
  */
 export function freshness(state,snapshot,now,staleDays=defaultStale){
   const s=checked(state);
   time(now);
   if(!Number.isInteger(staleDays)||staleDays<1)throw Error('Invalid staleness limit.');
   return assess(snapshot).signers.map(({key,weight})=>{
-    const latest=s.records.filter(r=>r.signer===key&&r.account===snapshot.address&&r.network===snapshot.network)
-      .reduce((a,r)=>!a||byIssued(r,a)>=0?r:a,null);
+    const mine=s.records.filter(r=>r.signer===key&&r.account===snapshot.address&&r.network===snapshot.network);
+    const newest=origin=>mine.filter(r=>r.origin===origin).reduce(newer,null);
+    const latest=newest('local')??newest('imported');
     if(!latest)return {signer:key,weight,status:'missing',issued:null,ageDays:null,origin:null};
     const age=now-Date.parse(latest.issued);
-    return {signer:key,weight,status:age<staleDays*day?'fresh':'stale',issued:latest.issued,
+    return {signer:key,weight,status:latest.origin==='imported'?'claimed':age<staleDays*day?'fresh':'stale',issued:latest.issued,
       ageDays:Math.max(0,Math.floor(age/day)),origin:latest.origin};
   });
 }

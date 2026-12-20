@@ -15,7 +15,7 @@ const random=()=>{counter+=1;return n=>Uint8Array.from({length:n},(_,i)=>(counte
 const fresh=(s,i,now=T)=>challenge(s,keys[i],s.network,now,random());
 const sign=(c,i=keys.indexOf(c.signer))=>Buffer.from(pairs[i].signMessage(message(c))).toString('base64');
 const answer=(c,i)=>({...c,signature:sign(c,i)});
-const wire=(c,i)=>({format:'afterlight-attestation',version:1,...answer(c,i)});
+const wire=(c,i,kp)=>({format:'afterlight-attestation',version:1,...c,signature:Buffer.from((kp??pairs[i]).signMessage(message(c))).toString('base64')});
 const storage=()=>({data:new Map(),getItem(k){return this.data.get(k)??null;},setItem(k,v){this.data.set(k,v);}});
 function rng(seed){
   return()=>{
@@ -153,7 +153,7 @@ test('only the canonical base64 spelling of a signature is accepted',()=>{
   assert.notEqual(loose,record.signature);
   assert.equal(verify({...record,signature:loose},Keypair),false);
   assert.equal(verify({...record,signature:record.signature.replaceAll('+','-')},Keypair),false);
-  assert.throws(()=>importRecords(empty(),[{...record,signature:loose}],T,Keypair),/Attestation 1 is invalid/);
+  assert.throws(()=>importRecords(empty(),[{...record,signature:loose}],T,Keypair,snap()),/Attestation 1 is invalid/);
 });
 
 test('a local attestation consumes its challenge and is recorded with this device\'s receipt time',()=>{
@@ -221,32 +221,32 @@ test('beginning a challenge drops expired ones, refuses a reused nonce and keeps
 
 test('imported attestations are marked claimed, checked and bounded by a five minute skew',()=>{
   const net=snap(),c=fresh(net,1,T+5*minute),r=wire(c,1);
-  const s=importRecords(empty(),[r],T,Keypair);
+  const s=importRecords(empty(),[r],T,Keypair,snap());
   assert.deepEqual(s.records,[{...r,received:new Date(T).toISOString(),origin:'imported'}]);
   const late=wire({...fresh(net,1,T+5*minute+1)},1);
-  assert.throws(()=>importRecords(empty(),[late],T,Keypair),/Attestation 1 is invalid or dated in the future/);
-  assert.equal(importRecords(empty(),[wire(fresh(net,2,T+5*minute),2)],T,Keypair).records.length,1);
+  assert.throws(()=>importRecords(empty(),[late],T,Keypair,snap()),/Attestation 1 is invalid or dated in the future/);
+  assert.equal(importRecords(empty(),[wire(fresh(net,2,T+5*minute),2)],T,Keypair,snap()).records.length,1);
   for(const bad of [{...r,signature:wire(fresh(net,1),1).signature},{...r,signer:keys[2]},{...r,received:new Date(T).toISOString()},
     {...r,origin:'local'},{...r,format:'x'},{...r,version:2},null,'x'])
-    assert.throws(()=>importRecords(empty(),[bad],T,Keypair),/Attestation 1 is invalid/);
-  assert.throws(()=>importRecords(empty(),{},T,Keypair),/Import a list/);
-  assert.throws(()=>importRecords(empty(),Array(501).fill(r),T,Keypair),/Import a list/);
+    assert.throws(()=>importRecords(empty(),[bad],T,Keypair,snap()),/Attestation 1 is invalid/);
+  assert.throws(()=>importRecords(empty(),{},T,Keypair,snap()),/Import a list/);
+  assert.throws(()=>importRecords(empty(),Array(501).fill(r),T,Keypair,snap()),/Import a list/);
 });
 
 test('importing is idempotent and all or nothing, and a nonce cannot change meaning',()=>{
   const net=snap(),a=wire(fresh(net,1,T-day),1),b=wire(fresh(net,2,T-day),2);
-  const once=importRecords(empty(),[a,b,a],T,Keypair);
+  const once=importRecords(empty(),[a,b,a],T,Keypair,snap());
   assert.equal(once.records.length,2);
-  assert.deepEqual(importRecords(once,[a,b],T+day,Keypair).records,once.records);
+  assert.deepEqual(importRecords(once,[a,b],T+day,Keypair,snap()).records,once.records);
   const input=structuredClone(once);
-  assert.throws(()=>importRecords(once,[wire(fresh(net,0,T-day),0),{...b,signature:'x'}],T,Keypair),/Attestation 2 is invalid/);
+  assert.throws(()=>importRecords(once,[wire(fresh(net,0,T-day),0),{...b,signature:'x'}],T,Keypair,snap()),/Attestation 2 is invalid/);
   assert.deepEqual(once,input);
   // The same nonce signed for a different signer is a conflict, not a duplicate.
   const clash=wire({...fresh(net,0,T-day),nonce:a.nonce},0);
-  assert.throws(()=>importRecords(once,[clash],T,Keypair),/reuses a nonce/);
+  assert.throws(()=>importRecords(once,[clash],T,Keypair,snap()),/reuses a nonce/);
   // An import that answers a pending challenge consumes it.
   const c=fresh(net,0,T),pend=begin(empty(),c,T);
-  const merged=importRecords(pend,[wire(c,0)],T+minute,Keypair);
+  const merged=importRecords(pend,[wire(c,0)],T+minute,Keypair,snap());
   assert.equal(merged.pending.length,0);
   assert.equal(merged.records[0].origin,'imported');
 });
@@ -256,9 +256,9 @@ test('records and the export round trip between devices',()=>{
   const out=exportRecords(s);
   assert.equal(out.length,2);
   assert.ok(out.every(r=>!('received' in r)&&!('origin' in r)));
-  const there=importRecords(empty(),JSON.parse(JSON.stringify(out)),T+day,Keypair);
+  const there=importRecords(empty(),JSON.parse(JSON.stringify(out)),T+day,Keypair,snap());
   assert.deepEqual(exportRecords(there),out);
-  assert.deepEqual(status(there,T+day),{0:'fresh',1:'fresh',2:'missing'});
+  assert.deepEqual(status(there,T+day),{0:'claimed',1:'claimed',2:'missing'});
   assert.deepEqual(freshness(there,snap(),T+day).map(f=>f.origin).sort(),['imported','imported',null]);
 });
 
@@ -275,15 +275,15 @@ test('freshness: exactly ninety days is stale and the signed date decides, not t
   assert.throws(()=>freshness(s,net,NaN),/Invalid time/);
   // Replaying an old, valid signature received today does not make it fresh again.
   const stale=wire(fresh(net,1,T-100*day),1);
-  const replayed=importRecords(empty(),[stale],T,Keypair);
+  const replayed=importRecords(empty(),[stale],T,Keypair,snap());
   assert.equal(replayed.records[0].received,new Date(T).toISOString());
-  assert.deepEqual(status(replayed,T),{0:'missing',1:'stale',2:'missing'});
-  // A record dated a few minutes ahead by its creator reads as brand new, never negative.
-  const early=importRecords(empty(),[wire(fresh(net,2,T+4*minute),2)],T,Keypair);
+  assert.deepEqual(status(replayed,T),{0:'missing',1:'claimed',2:'missing'});
+  // A record dated a few minutes ahead by its signer reads as age zero, never negative, and is still only claimed.
+  const early=importRecords(empty(),[wire(fresh(net,2,T+4*minute),2)],T,Keypair,snap());
   const ahead=freshness(early,net,T).find(f=>f.signer===keys[2]);
-  assert.deepEqual([ahead.status,ahead.ageDays],['fresh',0]);
-  // A newer record wins, an older one never replaces it.
-  const mixed=importRecords(attested([1],T-10*day,T-10*day),[stale],T,Keypair);
+  assert.deepEqual([ahead.status,ahead.ageDays],['claimed',0]);
+  // A local record decides over an imported one, and an older local record never replaces a newer one.
+  const mixed=importRecords(attested([1],T-10*day,T-10*day),[stale],T,Keypair,snap());
   const one=freshness(mixed,net,T).find(f=>f.signer===keys[1]);
   assert.equal(one.issued,new Date(T-10*day).toISOString());
   assert.equal(one.status,'fresh');
@@ -297,6 +297,70 @@ test('freshness ignores other accounts, networks and keys that left the account'
   assert.deepEqual(status(s,T,snap([2,1])),{0:'fresh',1:'fresh'});
   assert.deepEqual(status(s,T,snap([2,0,1])),{0:'fresh',2:'fresh'});
   assert.deepEqual(status(empty(),T),none);
+});
+
+test('a pre-signed future-dated import stays claimed and never counts as fresh',()=>{
+  const net=snap(),ahead=wire(fresh(net,1,T+200*day),1);
+  const none=importRecords(empty(),[ahead],T+200*day,Keypair,net);
+  const row=freshness(none,net,T+200*day).find(f=>f.signer===keys[1]);
+  assert.deepEqual([row.status,row.origin,row.ageDays],['claimed','imported',0]);
+  assert.equal(freshness(none,net,T+200*day).filter(f=>f.status==='fresh').length,0);
+  // A claimed date never hides what this device saw: the local record still decides, here stale.
+  const old=attested([1],T-100*day,T-100*day);
+  const both=importRecords(old,[wire(fresh(net,1,T),1)],T,Keypair,net);
+  const one=freshness(both,net,T).find(f=>f.signer===keys[1]);
+  assert.deepEqual([one.status,one.origin,one.issued],['stale','local',new Date(T-100*day).toISOString()]);
+});
+
+const nonce=n=>n.toString(16).padStart(64,'0');
+// A valid wire record from any keypair, for accounts and signers the test does not own a snapshot for.
+const signed=(account,signer,kp,at,n,network='test')=>wire({account,signer,network,issued:new Date(at).toISOString(),nonce:nonce(n)},0,kp);
+
+test('an import keeps only records for the loaded account, network and active signers',()=>{
+  const net=snap(),mine=wire(fresh(net,1),1);
+  const foreign=[signed(keys[0],keys[1],pairs[1],T,1,'public'),signed(keys[3],keys[3],pairs[3],T,2),signed(keys[0],keys[4],pairs[4],T,3)];
+  const base=attested([0]),s=importRecords(base,[...foreign,mine],T,Keypair,net);
+  assert.deepEqual(s.records.map(r=>r.nonce).sort(),[...base.records.map(r=>r.nonce),mine.nonce].sort());
+  // A forged record for another account is skipped unread, but a malformed one still refuses the file.
+  const bogus={...foreign[0],signature:mine.signature};
+  assert.deepEqual(importRecords(empty(),[bogus],T,Keypair,net).records,[]);
+  assert.throws(()=>importRecords(empty(),[{...foreign[0],nonce:'x'}],T,Keypair,net),/Attestation 1 is invalid/);
+  assert.throws(()=>importRecords(empty(),[mine],T,Keypair,null),Error);
+});
+
+test('an import cannot evict local attestations, however many records it carries',()=>{
+  const net=snap(),local=attested([0,1,2]);
+  const strangers=Array.from({length:500},(_,i)=>{
+    const kp=Keypair.random();
+    return signed(kp.publicKey(),kp.publicKey(),kp,T+i,i+1);
+  });
+  const flooded=importRecords(local,strangers,T+day,Keypair,net);
+  assert.deepEqual(flooded,local);
+  assert.deepEqual(status(flooded,T+day),{0:'fresh',1:'fresh',2:'fresh'});
+  // A signer who signs many records leaves one imported slot, the newest.
+  const spam=Array.from({length:50},(_,i)=>signed(keys[0],keys[1],pairs[1],T-i*minute,1000+i));
+  const s=importRecords(local,spam,T,Keypair,net);
+  assert.equal(s.records.length,local.records.length+1);
+  assert.equal(s.records.find(r=>r.origin==='imported').issued,new Date(T).toISOString());
+  assert.deepEqual(status(s,T),{0:'fresh',1:'fresh',2:'fresh'});
+});
+
+test('beyond 500 slots imported records are dropped before local ones',()=>{
+  const net=snap([2,1,1,1]),at=new Date(T).toISOString();
+  const records=Array.from({length:499},(_,i)=>{
+    const kp=Keypair.random(),{received,origin,...r}={...signed(keys[0],kp.publicKey(),kp,T,i+1),received:at,origin:'local'};
+    return {...r,received,origin};
+  });
+  const s=importRecords({version:1,pending:[],records},[1,2,3].map(i=>signed(keys[0],keys[i],pairs[i],T+i,2000+i)),T+minute,Keypair,net);
+  assert.equal(s.records.length,500);
+  assert.equal(s.records.filter(r=>r.origin==='local').length,499);
+  assert.equal(s.records.find(r=>r.origin==='imported').signer,keys[3]);
+});
+
+test('accepting again for the same signer keeps only the newest local record',()=>{
+  const net=snap(),s=attested([1],T-day,T-day),c=fresh(net,1,T);
+  const next=accept(begin(s,c,T),answer(c,1),T,Keypair);
+  assert.deepEqual(next.records.map(r=>r.issued),[new Date(T).toISOString()]);
 });
 
 test('freshness never lowers when a newer valid attestation is added (seeded property)',()=>{
@@ -463,7 +527,8 @@ async function withDom(run,clipboard={writeText:async()=>{}}){
 
 test('the attestation panel shows every signer, its freshness and a request button, as text only',async()=>{
   const {renderAttest}=await import('../web/attest-ui.mjs');
-  const net=snap(),s=importRecords(attested([0]),[wire(fresh(net,1,T-100*day),1)],T,Keypair);
+  const net=snap([2,1,1,1]),old=attested([1],T-100*day,T-100*day,net),c=fresh(net,0,T);
+  const s=importRecords(accept(begin(old,c,T),answer(c,0),T,Keypair),[wire(fresh(net,2,T-100*day),2)],T,Keypair,net);
   const rows=freshness(s,net,T);
   const started=[];
   await withDom(()=>{
@@ -472,22 +537,23 @@ test('the attestation panel shows every signer, its freshness and a request butt
     const text=box.textContent;
     assert.match(text,/Fresh · signed today/);
     assert.match(text,/Stale · signed 100 days ago/);
+    assert.match(text,/Claimed, not verified · signed 100 days ago/);
     assert.match(text,/Not attested/);
     assert.match(text,/2 signers of other kinds .* cannot attest/);
-    assert.match(text,/Date claimed by the challenge creator, not observed on this device/);
+    assert.match(text,/The signer chose this date, so it is not treated as fresh/);
     assert.match(text,/<img src=x onerror=alert\(1\)>/);
     assert.equal(named(box,'img').length,0);
     const states=box.all().filter(e=>['met','short','danger'].includes(e.className)).map(e=>e.className).sort();
-    assert.deepEqual(states,['danger','met','short']);
+    assert.deepEqual(states,['danger','met','short','short']);
     const asks=named(box,'button').filter(b=>/^Request/.test(b.textContent));
-    assert.equal(asks.length,3);
-    assert.deepEqual(asks.map(b=>b.textContent).sort(),['Request attestation','Request new attestation','Request new attestation']);
+    assert.equal(asks.length,4);
+    assert.deepEqual(asks.map(b=>b.textContent).sort(),['Request attestation','Request new attestation','Request new attestation','Request new attestation']);
     asks.forEach(b=>b.click());
     assert.deepEqual(started.sort(),rows.map(r=>r.signer).sort());
     assert.equal(named(box,'textarea').length,0);
-    assert.equal(named(box,'small').filter(e=>/Date claimed/.test(e.textContent)).length,1);
+    assert.equal(named(box,'small').filter(e=>/signer chose this date/.test(e.textContent)).length,1);
     renderAttest(box,{rows:rows.map(r=>({...r,origin:'local'})),other:0,challenge:null},{});
-    assert.doesNotMatch(box.textContent,/Date claimed|other kinds/);
+    assert.doesNotMatch(box.textContent,/signer chose this date|other kinds/);
   });
 });
 

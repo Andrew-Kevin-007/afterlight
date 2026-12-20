@@ -78,12 +78,12 @@ function scenario(snapshot,kind,gone){
 }
 
 /**
- * @param {Array<{signer:string,status:'fresh'|'stale'|'missing'}>} [freshness] From attest.freshness().
- * A stale key counts as possibly lost. A key never attested is reported by the readiness rubric instead.
+ * @param {Array<{signer:string,status:'fresh'|'stale'|'claimed'|'missing'}>} [freshness] From attest.freshness().
+ * A stale key counts as possibly lost. A key never attested, or only claimed by an import, is reported by the readiness rubric instead.
  */
 export function summary(org,snapshot,freshness=[]){
   const {o,keys,holder}=modelled(org,snapshot);
-  if(!Array.isArray(freshness)||!freshness.every(f=>keys.includes(f?.signer)&&['fresh','stale','missing'].includes(f.status)))
+  if(!Array.isArray(freshness)||!freshness.every(f=>keys.includes(f?.signer)&&['fresh','stale','claimed','missing'].includes(f.status)))
     throw Error('Freshness does not match this account.');
   const status=new Map(o.people.map(p=>[p.id,p.status]));
   const departedActive=keys.filter(k=>holder.has(k)&&status.get(holder.get(k).person)==='departed');

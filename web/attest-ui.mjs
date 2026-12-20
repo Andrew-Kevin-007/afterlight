@@ -3,7 +3,7 @@
 const short=key=>key.slice(0,7)+'…'+key.slice(-6);
 const count=(n,noun)=>n+' '+noun+(n===1?'':'s');
 const maxFile=1e6;
-const tone={fresh:'met',stale:'short',missing:'danger'};
+const tone={fresh:'met',stale:'short',claimed:'short',missing:'danger'};
 
 function make(tag,text,className,attrs={}){
   const el=document.createElement(tag);
@@ -25,12 +25,13 @@ function download(name,text,type){
   link.click();
   setTimeout(()=>URL.revokeObjectURL(url),0);
 }
-const when=f=>f.status==='missing'?'Not attested':(f.status==='fresh'?'Fresh':'Stale')+' · signed '+
+const label={fresh:'Fresh',stale:'Stale',claimed:'Claimed, not verified'};
+const when=f=>f.status==='missing'?'Not attested':label[f.status]+' · signed '+
   (f.ageDays===0?'today':count(f.ageDays,'day')+' ago');
 
 /**
  * @param {HTMLElement} container
- * @param {{rows:Array<{signer:string,weight:number,status:'fresh'|'stale'|'missing',ageDays:number|null,origin:'local'|'imported'|null}>,
+ * @param {{rows:Array<{signer:string,weight:number,status:'fresh'|'stale'|'claimed'|'missing',ageDays:number|null,origin:'local'|'imported'|null}>,
  *   other:number, challenge:{signer:string,text:string}|null, notice?:string}} view
  *   rows come from attest.freshness(), other from assess(snapshot).other, challenge.text from attest.message().
  * @param {{start(signer:string):void, submit(signature:string):void, import(text:string):void, export():string, wallet?():void}} on
@@ -45,14 +46,14 @@ export function renderAttest(container,view,on){
   for(const f of rows){
     const row=make('div',undefined,'matrix-row',{role:'row'});
     const state=make('span',when(f),tone[f.status]);
-    if(f.origin==='imported')state.append(make('small','Date claimed by the challenge creator, not observed on this device.'));
+    if(f.origin==='imported')state.append(make('small','Imported. The signer chose this date, so it is not treated as fresh. Request an attestation on this device.'));
     row.append(make('span',short(f.signer)+' · weight '+f.weight),state,
       button(f.status==='missing'?'Request attestation':'Request new attestation','secondary',()=>on.start(f.signer)));
     table.append(row);
   }
   const parts=[
     make('h3','Signer attestations'),
-    make('p','Each signer proves it still holds its key by signing a fixed message. It cannot move funds or change this account, '+
+    make('p','Each signer proves it still holds its key by signing a fixed message made on this device. It cannot move funds or change this account, '+
       'and it does not show who signed, that no one else has a copy, or that the device is safe. A signature 90 days old or older counts as stale.','small'),
     table,
   ];
