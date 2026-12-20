@@ -134,3 +134,37 @@ export function units(v) {
  *   devices:'given'|'organisation'|'assumed-separate',survives:number|null,
  *   attackers:{payments:number|null,changes:number|null},singlePoints:{payments:{lockout:number[],attack:number[]},
  *   changes:{lockout:number[],attack:number[]}}|null,unmodelled:number,severity:Severity,findings:Finding[],labels:string[]}} AssuranceSummary */
+
+/** Tier D (docs/superpowers/specs/2026-12-22-tier-d.md). `who` holds org labels or role names; they stay local.
+ * @typedef {'assess'|'contain'|'repair'|'verify'|'record'|'prepare'|'generate'|'backup'|'enrol'|'succession'} Phase
+ * @typedef {{id:string,phase:Phase,who:string[],text:string,check:string|null,
+ *   source:'compiler'|'firewall'|'fixes'|'org'|'custody'|'soroban'|'recovery30'|'practice'|'guidance',
+ *   verdict?:'allow'|'warn'|'block'}} Step
+ * @typedef {'coordinator'|'holder'|'witness'|'backup-custodian'} CeremonyRole
+ * @typedef {{format:'afterlight-ceremony',version:1,account:string,network:'public'|'test'|'sample',
+ *   roles:Array<{role:CeremonyRole,person:string|null,keys:string[]}>,steps:Step[],findings:Finding[],
+ *   assumptions:string[],label:'[SIMULATED CAPABILITY]'}} CeremonyPlan
+ * @typedef {'lost-key'|'stolen-device'|'departed-signer'|'compromised-signer'} IncidentKind
+ * @typedef {'remove-key'|'race-remove'|'move-funds'|'locked-out'} IncidentAction
+ * @typedef {{format:'afterlight-runbook',version:1,account:string,network:'public'|'test'|'sample',
+ *   incident:{kind:IncidentKind,keys:string[]},action:IncidentAction,steps:Step[],doNot:string[],
+ *   findings:Finding[],assumptions:string[],label:'[SIMULATED CAPABILITY]'}} Runbook
+ * @typedef {{format:'afterlight-checklist',version:1,kind:'ceremony'|'runbook'|'succession',account:string,
+ *   steps:string[],done:string[]}} Checklist  steps are Step ids at creation; done is a subset.
+ * @typedef {{id:string,seed:number,prompt:string,snapshot:object,devices:number[],incident:{kind:IncidentKind,keys:string[]},
+ *   choices:IncidentAction[],expected:IncidentAction,why:string,label:'[SIMULATED CAPABILITY]'}} TrainingDrill
+ * @typedef {{format:'afterlight-training',version:1,attempts:Array<{drill:string,chosen:IncidentAction,correct:boolean,at:string}>}} TrainingProgress
+ * @typedef {{format:'afterlight-inheritance',version:1,before:object,after:object,preauthWeight:number,
+ *   findings:Finding[],assumptions:string[],label:'[SIMULATED CAPABILITY]'}} InheritanceReading  before/after are compile() results.
+ * @typedef {{id:'social-recovery'|'inheritance-delay'|'sep30-recovery'|'classic-preauth-inheritance',label:string,
+ *   model:'smart'|'sep30'|'classic-preauth',title:string,holders:Array<{role:string,device:string,location:string}>,
+ *   reading:SmartSim|RecoverySim|InheritanceReading,snapshot?:object,steps:Step[],findings:Finding[],assumptions:string[],
+ *   label:'[SIMULATED CAPABILITY]'}} GuardianTemplate
+ * @typedef {{format:'afterlight-succession',version:1,steps:Step[],privacy:string,findings:Finding[],
+ *   assumptions:string[],label:'[SIMULATED CAPABILITY]'}} SuccessionDrill
+ * @typedef {{id:string,label:string,kind:'vertical'|'guardian'}} PresetEntry  One picker row.
+ * @typedef {{feature:string,severity:Severity,text:string}} Loss
+ * @typedef {{format:'afterlight-import',version:1,source:'safe'|'squads',policy:SmartPolicy,classic:object|null,
+ *   ids:Array<{id:string,foreign:string}>,sim:SmartSim,lost:Loss[],assumptions:string[],label:'[SIMULATED CAPABILITY]'}} ImportResult */
+/** Largest pasted import, in UTF-16 code units, checked before JSON.parse. */
+export const maxImportChars = 65536;
