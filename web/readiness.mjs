@@ -32,17 +32,19 @@ const date = iso => iso.slice(0, 10);
 
 /**
  * Compiled verdicts for the device partitions the criteria read: the
- * organisation's loss and theft domains, else the review's device map.
+ * organisation's loss and theft domains, else the review's device map. With
+ * neither, nothing is compiled: one device per signer would be an assumption.
  */
 export function compiled({baseline, devices, org}) {
   assess(baseline);
-  return org
-    ? {source: 'organisation', loss: compile(baseline, org.loss), theft: compile(baseline, org.theft)}
-    : {source: 'review', loss: compile(baseline, devices), theft: compile(baseline, devices)};
+  if (org) return {source: 'organisation', loss: compile(baseline, org.loss), theft: compile(baseline, org.theft)};
+  if (devices == null) return {source: 'none'};
+  return {source: 'review', loss: compile(baseline, devices), theft: compile(baseline, devices)};
 }
 
 // An action nobody can reach has no single points, which would look like a pass.
 function structure(id, result, source, usable) {
+  if (source === 'none') return absent('No device map or organisation map was provided.');
   const attack = id === 'no-single-theft', kind = attack ? 'attack' : 'lockout';
   const map = source === 'organisation' ? 'the organisation map' : 'the device map from this review';
   if (!usable) return lacking('Payments or key changes cannot be authorized by any set of keys, so nothing was credited.');

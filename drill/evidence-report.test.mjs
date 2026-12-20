@@ -72,25 +72,52 @@ test('build returns a hashed report that restates the readiness score and keeps 
 test('a report without optional input says so rather than inventing it',async()=>{
   const report=await build({baseline:snap([1,1,1]),now:NOW});
   for(const k of ['fixes','firewall','drills','attestations','drift','org'])assert.equal(report.sections[k],null,k);
-  assert.equal(report.sections.structure.basis,'review device map');
+  assert.deepEqual(report.sections.structure,{basis:'not provided',loss:null,theft:null});
   assert.equal(report.labels.length,1);
-  assert.match(report.labels[0],/^\[SIMULATED CAPABILITY\] Device map/);
-  assert.equal(report.readiness.score,50);
+  assert.match(report.labels[0],/^No device map or organisation map was provided/);
+  assert.doesNotMatch(report.labels[0],/SIMULATED/);
+  assert.equal(report.readiness.score,10);
+  const mapped=await build({baseline:snap([1,1,1]),devices:[0,1,2],now:NOW});
+  assert.equal(mapped.sections.structure.basis,'review device map');
+  assert.match(mapped.labels[0],/^\[SIMULATED CAPABILITY\] Device map/);
+  assert.equal(mapped.readiness.score,50);
 });
 
 test('the report holds no balance, amount or price and no full address unless asked',async()=>{
   const s=snap([1,1,1]);
   const input=full(s,{drift:drift(s,'high',`The signer ${keysOf(s)[1]} was added.`),
     firewall:[{...decision,reasons:[{level:'block',code:'x',text:`Keys ${keysOf(s)[2]} held`}]}]});
+  assert.match(JSON.stringify(input),new RegExp(keysOf(s)[1]),'the input does carry the address');
   const report=await build(input);
   assert.equal(keysDeep(report).filter(k=>/balance|amount|price|usd|fiat|dollar|xlm/i.test(k)).length,0);
   assert.equal(report.account,null);
   assert.doesNotMatch(JSON.stringify(report),address);
-  assert.match(report.sections.drift.alerts[0].text,/^The signer \[address\] was added\.$/);
   const named=await build({...input,options:{account:true}});
   assert.equal(named.account,s.address);
   assert.notEqual(named.hash,report.hash);
   assert.equal(JSON.stringify(named).match(new RegExp(address,'g')).length,1);
+});
+
+test('free text from other modules never reaches the report, only codes, levels and checked facts',async()=>{
+  const s=snap([1,1,1]), leak='Home domain changed from acme.com to evil.example; signer GABC…WXYZ; USDC:GBBD…47LA';
+  const input=full(s,{drift:drift(s,'high',leak),firewall:[{...decision,reasons:[{level:'warn',code:'single-point',text:leak}]}]});
+  const report=await build(input), json=JSON.stringify(report);
+  for(const secret of ['acme.com','evil.example','GABC','WXYZ','USDC','47LA'])assert.ok(!json.includes(secret),secret);
+  assert.deepEqual(report.sections.drift.alerts,[{code:'home-domain',severity:'high'}]);
+  assert.deepEqual(report.sections.firewall[0].reasons,[{level:'warn',code:'single-point'}]);
+  const alert=extra=>({...drift(s),alerts:[{code:'home-domain',severity:'medium',...extra}]});
+  for(const code of ['Home domain acme.com','',`signer-${'x'.repeat(40)}`,'A-b',7,undefined]){
+    await assert.rejects(build({baseline:s,drift:alert({code}),now:NOW}),/Invalid drift report/,String(code));
+    await assert.rejects(build({baseline:s,firewall:[{verdict:'warn',reasons:[{level:'warn',code}]}],now:NOW}),/Invalid firewall record/,String(code));
+  }
+  const view=extra=>({...drift(s),baseline:{ledger:90,observed:'2026-12-18T00:00:00.000Z',version:2},...extra});
+  for(const bad of [{baseline:{ledger:90,observed:'acme.com',version:2}},{baseline:{ledger:90,observed:'2026-12-18T00:00:00.000Z',version:'2'}},
+    {baseline:{ledger:1.5,observed:'2026-12-18T00:00:00.000Z',version:2}},{baseline:{ledger:0,observed:'2026-12-18T00:00:00.000Z',version:2}},
+    {current:{ledger:'100',observed:'2026-12-19T00:00:00.000Z'}},{current:{ledger:100,observed:{text:'x'}}}]){
+    await assert.rejects(build({baseline:s,drift:view(bad),now:NOW}),/Invalid drift report/,JSON.stringify(bad));
+  }
+  for(const issued of ['acme.com',7,{},'2026-12-01'])await assert.rejects(
+    build({baseline:s,attestations:fresh(s).map(f=>({...f,issued})),now:NOW}),/Invalid attestation record/,String(issued));
 });
 
 test('fixes are listed in plain words, at most three',async()=>{
@@ -133,7 +160,6 @@ test('input boundaries are explicit',async()=>{
   await assert.rejects(build({baseline:s,options:{names:true}}),/person labels are not exported/);
   await assert.rejects(build({baseline:s,options:{account:'yes'}}),/true or false/);
   await assert.rejects(build({baseline:s,firewall:[{verdict:'maybe',reasons:[]}],now:NOW}),/Invalid firewall record/);
-  await assert.rejects(build({baseline:s,firewall:[{verdict:'warn',reasons:[{level:'warn',code:'x',text:7}]}],now:NOW}),/Invalid firewall record/);
   await assert.rejects(build({baseline:s,drift:{...drift(s),alerts:[{code:'x',severity:'loud',text:'x'}]},now:NOW}),/Invalid drift report/);
   await assert.rejects(build({baseline:s,org:{...summary(s),scenarios:[{kind:'other',keys:[]}]},now:NOW}),/Invalid organisation summary/);
   await assert.rejects(build({baseline:s,attestations:fresh(s).map(f=>({...f,origin:'web'})),now:NOW}),/Invalid attestation record/);

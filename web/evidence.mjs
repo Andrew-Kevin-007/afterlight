@@ -15,7 +15,7 @@ const origins = new Set([null, 'local', 'imported']);
 const thresholds = {med_threshold: 'payment threshold', high_threshold: 'key-change threshold'};
 const verbs = {payments: 'make payments', changes: 'change keys'};
 const maxFixes = 3, maxFirewall = 20, maxReasons = 20, maxAlerts = 50, maxScenarios = 20;
-const addresses = /G[A-D][A-Z2-7]{54}/g;
+const slug = /^[a-z][a-z0-9-]{0,39}$/;
 const hex = /^[0-9a-f]{64}$/;
 const isoTime = v => typeof v === 'string' && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString() === v;
 const bad = what => Error(`Invalid ${what}.`);
@@ -24,10 +24,19 @@ const bool = (o, names, what) => {
   if (!record(o) || !names.every(n => typeof o[n] === 'boolean')) throw bad(what);
   return Object.fromEntries(names.map(n => [n, o[n]]));
 };
-// Free text from other modules never leaves this file with a full address in it.
-const plain = (v, what) => {
-  if (typeof v !== 'string') throw bad(what);
-  return v.replace(addresses, '[address]');
+// Free text from other modules (alert and reason sentences) can carry keys, domains and
+// asset labels, so only their codes, levels and counts are exported, never their text.
+const code = (v, what) => {
+  if (typeof v !== 'string' || !slug.test(v)) throw bad(what);
+  return v;
+};
+const count = (v, what) => {
+  if (!Number.isSafeInteger(v) || v < 1) throw bad(what);
+  return v;
+};
+const stamp = (v, what) => {
+  if (!isoTime(v)) throw bad(what);
+  return v;
 };
 
 /** Canonical JSON: keys sorted at every depth, no whitespace, finite numbers, no undefined. */
@@ -95,29 +104,30 @@ function firewallView(decisions) {
   return decisions.slice(-maxFirewall).map(d => {
     if (!verdicts.has(d?.verdict) || !Array.isArray(d.reasons) || d.reasons.length > maxReasons) throw bad('firewall record');
     return {verdict: d.verdict, reasons: d.reasons.map(r => {
-      if (!levels.has(r?.level) || typeof r.code !== 'string') throw bad('firewall record');
-      return {level: r.level, code: r.code, text: plain(r.text, 'firewall record')};
+      if (!levels.has(r?.level)) throw bad('firewall record');
+      return {level: r.level, code: code(r.code, 'firewall record')};
     })};
   });
 }
 
 function attestationView(list, signers) {
   return list.map(f => {
-    const ok = f.issued === null || typeof f.issued === 'string';
-    if (!ok || !(f.ageDays === null || Number.isFinite(f.ageDays)) || !origins.has(f.origin)) throw bad('attestation record');
+    if (!(f.ageDays === null || Number.isFinite(f.ageDays)) || !origins.has(f.origin)) throw bad('attestation record');
     return {signer: signers.findIndex(s => s.key === f.signer) + 1, weight: f.weight, status: f.status,
-      issued: f.issued, ageDays: f.ageDays, origin: f.origin};
+      issued: f.issued === null ? null : stamp(f.issued, 'attestation record'), ageDays: f.ageDays, origin: f.origin};
   });
 }
 
 function driftView(report) {
   const {baseline: from, current: to, alerts} = report;
   if (!record(from) || !record(to) || !Array.isArray(alerts)) throw bad('drift report');
-  return {severity: report.severity, baseline: {ledger: from.ledger, observed: from.observed, version: from.version},
-    current: {ledger: to.ledger, observed: to.observed}, alertCount: alerts.length,
+  const what = 'drift report';
+  return {severity: report.severity,
+    baseline: {ledger: count(from.ledger, what), observed: stamp(from.observed, what), version: count(from.version, what)},
+    current: {ledger: count(to.ledger, what), observed: stamp(to.observed, what)}, alertCount: alerts.length,
     alerts: alerts.slice(0, maxAlerts).map(a => {
-      if (!severities.has(a?.severity) || typeof a.code !== 'string') throw bad('drift report');
-      return {code: a.code, severity: a.severity, text: plain(a.text, 'drift report')};
+      if (!severities.has(a?.severity)) throw bad(what);
+      return {code: code(a.code, what), severity: a.severity};
     })};
 }
 
@@ -162,8 +172,9 @@ export async function build(input) {
     signers: {count: verdict.signers.length, totalWeight: verdict.totalWeight, unmodelled: verdict.other,
       thresholds: {low: verdict.low.threshold, payments: verdict.payments.threshold, changes: verdict.changes.threshold},
       masterAloneChangesKeys: master ? master.alone.changes : null},
-    structure: {basis: found.source === 'organisation' ? 'organisation map' : 'review device map',
-      loss: structureView(found.loss), theft: structureView(found.theft)},
+    structure: found.source === 'none' ? {basis: 'not provided', loss: null, theft: null}
+      : {basis: found.source === 'organisation' ? 'organisation map' : 'review device map',
+        loss: structureView(found.loss), theft: structureView(found.theft)},
     fixes: fixes?.slice(0, maxFixes).map(f => fixWords(f, verdict.signers)) ?? null,
     firewall: firewall ? firewallView(firewall) : null,
     drills: drills ? drillView(drills, now) : null,
@@ -172,7 +183,8 @@ export async function build(input) {
     org: org ? orgView(org) : null,
   };
   const labels = [
-    org ? '[SIMULATED CAPABILITY] Organisation map: people, devices and locations are labels the team entered, not observed.'
+    found.source === 'none' ? 'No device map or organisation map was provided: the structure criteria earned nothing.'
+      : org ? '[SIMULATED CAPABILITY] Organisation map: people, devices and locations are labels the team entered, not observed.'
       : '[SIMULATED CAPABILITY] Device map: which signer keys share a device is as the team entered it, not observed.',
     ...(sections.drills?.entries.length ? ['[DRILL KEY] Drill receipts are testnet rehearsal evidence with disposable keys, not mainnet recovery.'] : []),
     ...(sections.fixes?.length ? ['[SIMULATED CAPABILITY] Fix plans are proposals checked by the compiler; none was signed or submitted.'] : []),

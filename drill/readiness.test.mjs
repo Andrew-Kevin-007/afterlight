@@ -51,11 +51,21 @@ test('the rubric has nine criteria worth exactly 100 and a fixed disclaimer',()=
 
 test('missing input is not provided and earns nothing',()=>{
   const r=score({baseline:healthy(),now:NOW}), c=byId(r);
-  for(const id of ['drill-current','attested','org-mapped','no-departed','drift-clear']){
+  for(const id of ['no-single-theft','survives-one-loss','drill-current','attested','org-mapped','no-departed','drift-clear']){
     assert.equal(c[id].status,'not-provided',id);
     assert.equal(c[id].earned,0,id);
   }
-  assert.equal(r.score,50);
+  assert.match(c['no-single-theft'].why,/No device map or organisation map/);
+  assert.equal(r.score,10,'only the master and modelled-signer criteria read the chain alone');
+});
+
+test('without a device map or organisation map no device layout is assumed',()=>{
+  const s=healthy();
+  assert.deepEqual(compiled({baseline:s}),{source:'none'});
+  assert.deepEqual(compiled({baseline:s,devices:null}),{source:'none'});
+  const onOneLaptop=byId(score({baseline:s,devices:[0,0,0],now:NOW}));
+  assert.equal(onOneLaptop['no-single-theft'].status,'missing');
+  assert.equal(byId(score({baseline:s,now:NOW}))['no-single-theft'].earned,0);
 });
 
 test('a complete healthy account scores 100',()=>{
@@ -66,7 +76,7 @@ test('a complete healthy account scores 100',()=>{
 });
 
 test('single stolen or lost devices fail the structure criteria, with their reasons',()=>{
-  const c=byId(score({baseline:weak(),now:NOW}));
+  const c=byId(score({baseline:weak(),devices:[0,1],now:NOW}));
   assert.equal(c['no-single-theft'].status,'missing');
   assert.equal(c['survives-one-loss'].status,'missing');
   assert.match(c['no-single-theft'].why,/payments/);
@@ -74,7 +84,7 @@ test('single stolen or lost devices fail the structure criteria, with their reas
 });
 
 test('an action no key set can reach earns no structure credit',()=>{
-  const s=snap([1,1],1,5,5), c=byId(score({baseline:s,now:NOW}));
+  const s=snap([1,1],1,5,5), c=byId(score({baseline:s,devices:[0,1],now:NOW}));
   for(const id of ['no-single-theft','survives-one-loss']){
     assert.equal(c[id].status,'missing',id);
     assert.match(c[id].why,/cannot be authorized/,id);
@@ -100,7 +110,7 @@ test('more than twelve devices is not provided, never assumed fine',()=>{
   const keys=Array.from({length:13},(_,i)=>({key:StrKey.encodeEd25519PublicKey(Buffer.alloc(32,i+1)),type:'ed25519_public_key',weight:1}));
   const s={address:keys[0].key,network:'test',ledger:1,observed:'2026-12-19T00:00:00.000Z',other:0,
     limits:{low_threshold:1,med_threshold:7,high_threshold:7},keys};
-  const c=byId(score({baseline:s,now:NOW}));
+  const c=byId(score({baseline:s,devices:keys.map((_,i)=>i),now:NOW}));
   assert.equal(c['no-single-theft'].status,'not-provided');
   assert.equal(c['survives-one-loss'].status,'not-provided');
   assert.equal(c['no-single-theft'].earned,0);
@@ -189,7 +199,7 @@ test('compiled reuses compile() for the chosen partition',()=>{
   assert.equal(found.source,'organisation');
   assert.deepEqual(found.theft.payments.singlePoints.attack,[0]);
   assert.deepEqual(found.loss.payments.singlePoints.lockout,[]);
-  assert.equal(compiled({baseline:s}).source,'review');
+  assert.equal(compiled({baseline:s,devices:[0,1,2]}).source,'review');
 });
 
 test('property: the score is the sum of what each criterion earned, bounded, and never lowered by more evidence',()=>{
@@ -219,7 +229,7 @@ test('property: the score is the sum of what each criterion earned, bounded, and
 });
 
 test('an account where only one action is reachable earns no structure credit',()=>{
-  const s=snap([1,1,1],1,2,5), c=byId(score({baseline:s,now:NOW}));
+  const s=snap([1,1,1],1,2,5), c=byId(score({baseline:s,devices:[0,1,2],now:NOW}));
   assert.equal(assess(s).payments.canAuthorize,true);
   assert.equal(assess(s).changes.canAuthorize,false);
   for(const id of ['no-single-theft','survives-one-loss'])assert.equal(c[id].status,'missing',id);
