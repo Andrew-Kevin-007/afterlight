@@ -245,3 +245,98 @@ test('saved organisation details are validated on both sides',()=>{
     assert.throws(()=>load(store),/saved organisation details are invalid/);
   }
 });
+
+// A just-enough DOM: no markup parsing, so anything that is not text or a property cannot appear.
+class El{
+  constructor(tag){Object.assign(this,{tag,children:[],attrs:{},handlers:{},className:'',own:'',value:'',disabled:false});}
+  set textContent(v){this.children=[];this.own=String(v);}
+  get textContent(){return this.own+this.children.map(c=>c.textContent).join('');}
+  append(...nodes){for(const n of nodes)this.children.push(typeof n==='string'?Object.assign(new El('#text'),{own:n}):n);}
+  replaceChildren(...nodes){this.children=[];this.own='';this.append(...nodes);}
+  setAttribute(k,v){this.attrs[k]=String(v);}
+  addEventListener(t,f){(this.handlers[t]??=[]).push(f);}
+  fire(t){for(const f of this.handlers[t]??[])f();}
+  all(){return [this,...this.children.flatMap(c=>c.all())];}
+}
+const find=(root,tag,text)=>root.all().filter(e=>e.tag===tag&&(text===undefined||e.textContent===text));
+// The control inside the <label> whose text starts with `name`, in the nth matching label.
+const control=(root,name,n=0)=>root.all().filter(e=>e.tag==='label'&&e.own.startsWith(name+' '))[n].children[0];
+async function render(view,on){
+  const {renderOrg}=await import('../web/org-ui.mjs');
+  const had=Object.getOwnPropertyDescriptor(globalThis,'document');
+  Object.defineProperty(globalThis,'document',{configurable:true,writable:true,value:{createElement:t=>new El(t)}});
+  try{const box=new El('div');renderOrg(box,view,on);return box;}
+  finally{if(had)Object.defineProperty(globalThis,'document',had);else delete globalThis.document;}
+}
+
+test('the organisation panel shows hostile labels as plain text and lists the risks it knows',async()=>{
+  const net=snap(),hostile='<img src=x onerror=alert(1)>';
+  const o=org([person('a','active',hostile,'<b>CTO</b>'),person('b','departed','Bo')],
+    [hold(0,'a',hostile,'<script>x</script>'),hold(1,'b','Phone','Office')]);
+  const summ=summary(o,net,[{signer:keys[2],status:'stale'}]);
+  const box=await render({org:o,signers:assess(net).signers,summary:summ},{change(){}});
+  assert.equal(find(box,'img').length+find(box,'script').length+find(box,'b').length,0);
+  assert.ok(find(box,'option').some(e=>e.textContent===hostile));
+  assert.ok(box.all().some(e=>e.tag==='input'&&e.value===hostile));
+  const text=box.textContent;
+  assert.match(text,/3 active keys? with no recorded holder|2 active keys with no recorded holder/);
+  assert.match(text,/Held by departed people: /);
+  assert.match(text,/If the keys of departed people .* are gone, the remaining team can pay and can change signers/);
+  assert.match(text,/If keys with no recent attestation .* are gone/);
+  assert.equal(find(box,'li').filter(e=>e.className==='warn').length,1);
+  const bare=await render({org:o,signers:assess(net).signers,summary:null,notice:'saved'},{change(){}});
+  assert.equal(find(bare,'ul').length,0);
+  const calm=await render({org:org([person('a')],[hold(0,'a','D','L')]),signers:assess(net).signers,
+    summary:summary(org([person('a')],assess(net).signers.map((s,i)=>hold(keys.indexOf(s.key),'a','D'+i,'L'+i))),net)},{change(){}});
+  assert.doesNotMatch(calm.textContent,/Held by departed|no recorded holder|If /);
+  assert.match(bare.textContent,/saved/);
+});
+
+test('each valid edit emits a complete new organisation and incomplete rows emit nothing',async()=>{
+  const net=snap(),signers=assess(net).signers,sent=[];
+  const o=org([person('a'),person('b')],[hold(1,'a','Laptop','Home')]);
+  const box=await render({org:o,signers,summary:null},{change:next=>sent.push(next)});
+  // People.
+  const name=control(box,'Name');
+  name.value='Renamed';name.fire('change');
+  assert.equal(sent.at(-1).people[0].label,'Renamed');
+  assert.equal(sent.at(-1).people[1].label,'Person b');
+  control(box,'Status',1).value='departed';control(box,'Status',1).fire('change');
+  assert.equal(sent.at(-1).people[1].status,'departed');
+  control(box,'Role').value='Lead';control(box,'Role').fire('change');
+  assert.equal(sent.at(-1).people[0].role,'Lead');
+  assert.deepEqual(parse(sent.at(-1)).people.map(p=>p.id),['a','b']);
+  // Removing a person removes the keys they held.
+  find(box,'button','Remove')[0].fire('click');
+  assert.deepEqual(sent.at(-1).people.map(p=>p.id),['b']);
+  assert.deepEqual(sent.at(-1).holdings,[]);
+  // Adding picks the first free id.
+  find(box,'button','Add person')[0].fire('click');
+  assert.deepEqual(sent.at(-1).people.map(p=>p.id),['a','b','p1']);
+  const withP1=org([person('p1'),person('p3')],[]);
+  const again=await render({org:withP1,signers,summary:null},{change:next=>sent.push(next)});
+  find(again,'button','Add person')[0].fire('click');
+  assert.deepEqual(sent.at(-1).people.map(p=>p.id),['p1','p3','p2']);
+  const full=org(Array.from({length:50},(_,i)=>person('q'+i)),[]);
+  assert.equal(find(await render({org:full,signers,summary:null},{change(){}}),'button','Add person')[0].disabled,true);
+  // Holdings: the first row of the layout is the first signer in assess() order.
+  const before=sent.length,row=signers.findIndex(s=>s.key===keys[2]);
+  const person_=control(box,'Person',row),device=control(box,'Device',row),place=control(box,'Place',row),backup=control(box,'Backup place',row);
+  person_.value='b';person_.fire('change');
+  assert.equal(sent.length,before,'a person alone is not a holding');
+  assert.match(box.textContent,/Choose a person and fill in the device and place/);
+  device.value=' Phone ';device.fire('change');
+  assert.equal(sent.length,before);
+  place.value='Cabin';place.fire('change');
+  assert.deepEqual(sent.at(-1).holdings.find(h=>h.key===keys[2]),{key:keys[2],person:'b',device:'Phone',location:'Cabin'});
+  assert.equal(sent.at(-1).holdings.find(h=>h.key===keys[1]).device,'Laptop');
+  backup.value='Bank';backup.fire('change');
+  assert.equal(sent.at(-1).holdings.find(h=>h.key===keys[2]).backup,'Bank');
+  assert.doesNotThrow(()=>parse(sent.at(-1)));
+  // Clearing a mapped row removes its holding.
+  const held=signers.findIndex(s=>s.key===keys[1]);
+  for(const [name,value] of [['Person',''],['Device',''],['Place',''],['Backup place','']]){
+    const c=control(box,name,held);c.value=value;c.fire('change');
+  }
+  assert.equal(sent.at(-1).holdings.some(h=>h.key===keys[1]),false);
+});

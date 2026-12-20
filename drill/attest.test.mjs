@@ -433,3 +433,128 @@ test('the wallet refuses a bad challenge, the wrong account, the wrong network a
     await assert.rejects(attestWallet(c,ctrl.signal,Keypair),/stop/);
   });
 });
+
+// A just-enough DOM: no markup parsing, so anything that is not text or a property cannot appear.
+class El{
+  constructor(tag){Object.assign(this,{tag,children:[],attrs:{},handlers:{},className:'',own:'',value:'',clicked:0});}
+  set textContent(v){this.children=[];this.own=String(v);}
+  get textContent(){return this.own+this.children.map(c=>c.textContent).join('');}
+  append(...nodes){for(const n of nodes)this.children.push(typeof n==='string'?Object.assign(new El('#text'),{own:n}):n);}
+  replaceChildren(...nodes){this.children=[];this.own='';this.append(...nodes);}
+  setAttribute(k,v){this.attrs[k]=String(v);}
+  addEventListener(t,f){(this.handlers[t]??=[]).push(f);}
+  fire(t){for(const f of this.handlers[t]??[])f();}
+  click(){this.clicked++;this.fire('click');}
+  all(){return [this,...this.children.flatMap(c=>c.all())];}
+}
+const named=(root,tag,text)=>root.all().filter(e=>e.tag===tag&&(text===undefined||e.textContent===text));
+const settle=()=>new Promise(r=>setTimeout(r,5));
+async function withDom(run,clipboard={writeText:async()=>{}}){
+  const links=[],made=document=>document;
+  const saved=Object.getOwnPropertyDescriptor(globalThis,'document'),nav=Object.getOwnPropertyDescriptor(globalThis,'navigator');
+  Object.defineProperty(globalThis,'document',{configurable:true,writable:true,value:{createElement:tag=>{const e=new El(tag);if(tag==='a')links.push(e);return e;}}});
+  Object.defineProperty(globalThis,'navigator',{configurable:true,writable:true,value:{clipboard}});
+  try{return await run(links,made);}
+  finally{
+    if(saved)Object.defineProperty(globalThis,'document',saved);else delete globalThis.document;
+    Object.defineProperty(globalThis,'navigator',nav);
+  }
+}
+
+test('the attestation panel shows every signer, its freshness and a request button, as text only',async()=>{
+  const {renderAttest}=await import('../web/attest-ui.mjs');
+  const net=snap(),s=importRecords(attested([0]),[wire(fresh(net,1,T-100*day),1)],T,Keypair);
+  const rows=freshness(s,net,T);
+  const started=[];
+  await withDom(()=>{
+    const box=new El('div');
+    renderAttest(box,{rows,other:2,challenge:null,notice:'<img src=x onerror=alert(1)>'},{start:k=>started.push(k)});
+    const text=box.textContent;
+    assert.match(text,/Fresh · signed today/);
+    assert.match(text,/Stale · signed 100 days ago/);
+    assert.match(text,/Not attested/);
+    assert.match(text,/2 signers of other kinds .* cannot attest/);
+    assert.match(text,/Date claimed by the challenge creator, not observed on this device/);
+    assert.match(text,/<img src=x onerror=alert\(1\)>/);
+    assert.equal(named(box,'img').length,0);
+    const states=box.all().filter(e=>['met','short','danger'].includes(e.className)).map(e=>e.className).sort();
+    assert.deepEqual(states,['danger','met','short']);
+    const asks=named(box,'button').filter(b=>/^Request/.test(b.textContent));
+    assert.equal(asks.length,3);
+    assert.deepEqual(asks.map(b=>b.textContent).sort(),['Request attestation','Request new attestation','Request new attestation']);
+    asks.forEach(b=>b.click());
+    assert.deepEqual(started.sort(),rows.map(r=>r.signer).sort());
+    assert.equal(named(box,'textarea').length,0);
+    assert.equal(named(box,'small').filter(e=>/Date claimed/.test(e.textContent)).length,1);
+    renderAttest(box,{rows:rows.map(r=>({...r,origin:'local'})),other:0,challenge:null},{});
+    assert.doesNotMatch(box.textContent,/Date claimed|other kinds/);
+  });
+});
+
+test('the challenge can be copied, downloaded, signed by wallet and answered with a pasted signature',async()=>{
+  const {renderAttest}=await import('../web/attest-ui.mjs');
+  const c=fresh(snap(),1),text=message(c),calls=[],copied=[];
+  const on={start(){},submit:s=>calls.push(s),import:()=>{},export:()=>'[]',wallet:()=>calls.push('wallet')};
+  await withDom(async links=>{
+    const box=new El('div');
+    renderAttest(box,{rows:freshness(empty(),snap(),T),other:0,challenge:{signer:c.signer,text},notice:''},on);
+    const [message_,pasted]=named(box,'textarea');
+    assert.equal(message_.value,text);
+    assert.equal(message_.attrs.readonly,'');
+    named(box,'button','Copy message')[0].click();
+    await settle();
+    assert.deepEqual(copied,[text]);
+    assert.match(box.textContent,/Copied\./);
+    named(box,'button','Download message')[0].click();
+    assert.match(links.at(-1).download,/^afterlight-attestation-G[A-Z2-7]{7}\.txt$/);
+    assert.equal(links.at(-1).clicked,1);
+    named(box,'button','Sign with wallet')[0].click();
+    pasted.value='  c2lnbmF0dXJl\n';
+    named(box,'button','Record attestation')[0].click();
+    assert.deepEqual(calls,['wallet','c2lnbmF0dXJl']);
+    named(box,'button','Export attestations')[0].click();
+    assert.equal(links.at(-1).download,'afterlight-attestations.json');
+    // Without a wallet bridge the wallet button is absent.
+    renderAttest(box,{rows:[],other:0,challenge:{signer:c.signer,text},notice:''},{...on,wallet:undefined});
+    assert.equal(named(box,'button','Sign with wallet').length,0);
+  },{writeText:async t=>{copied.push(t);}});
+  await withDom(async()=>{
+    const box=new El('div');
+    renderAttest(box,{rows:[],other:0,challenge:{signer:c.signer,text},notice:''},on);
+    named(box,'button','Copy message')[0].click();
+    await settle();
+    assert.match(box.textContent,/Copy failed/);
+  },{writeText:async()=>{throw Error('denied');}});
+});
+
+test('imported files are read once, size-limited and never parsed in the panel',async()=>{
+  const {renderAttest}=await import('../web/attest-ui.mjs');
+  const got=[];
+  const on={start(){},submit(){},import:t=>got.push(t),export:()=>'[]'};
+  await withDom(async()=>{
+    const box=new El('div');
+    renderAttest(box,{rows:[],other:0,challenge:null,notice:''},on);
+    const input=named(box,'input')[0];
+    assert.equal(input.attrs.type,'file');
+    input.fire('change');
+    input.files=[{size:12,text:async()=>'{"records":[]}'}];
+    input.fire('change');
+    await settle();
+    assert.deepEqual(got,['{"records":[]}']);
+    input.files=[{size:1e6+1,text:async()=>assert.fail('read a huge file')}];
+    input.fire('change');
+    assert.match(box.textContent,/too large/);
+    input.files=[{size:1,text:async()=>{throw Error('io');}}];
+    input.fire('change');
+    await settle();
+    assert.match(box.textContent,/Could not read that file/);
+    assert.equal(got.length,1);
+  });
+});
+
+test('the panels never write markup',async()=>{
+  const {readFileSync}=await import('node:fs');
+  for(const file of ['attest-ui.mjs','org-ui.mjs','attest.mjs','org.mjs'])
+    assert.doesNotMatch(readFileSync(new URL('../web/'+file,import.meta.url),'utf8'),
+      /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|fetch\(|XMLHttpRequest|sendBeacon|WebSocket/);
+});
