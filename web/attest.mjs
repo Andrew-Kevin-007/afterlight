@@ -160,6 +160,10 @@ export function importRecords(state,records,now,Keypair,snapshot){
     if(!wireOk(r)||Date.parse(r.issued)>now+skew)throw invalid();
     if(r.account!==snapshot.address||r.network!==snapshot.network||!active.has(r.signer))return;
     if(!check(fieldsOf(r),r.signature,Keypair))throw invalid();
+    // Only the exact answer may consume a pending challenge, so a lookalike cannot cancel it.
+    const waiting=s.pending.find(p=>p.nonce===r.nonce);
+    if(waiting&&Object.keys(waiting).some(k=>waiting[k]!==r[k]))
+      throw Error('Attestation '+(i+1)+' reuses the nonce of a pending challenge with different content.');
     const prior=known.get(r.nonce);
     if(prior){
       if(['account','signer','network','issued','signature'].some(k=>prior[k]!==r[k]))

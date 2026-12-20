@@ -251,6 +251,16 @@ test('importing is idempotent and all or nothing, and a nonce cannot change mean
   assert.equal(merged.records[0].origin,'imported');
 });
 
+test('an import cannot cancel a pending challenge with a lookalike that reuses its nonce',()=>{
+  const net=snap(), c=fresh(net,1);
+  const s=begin(empty(),c,T);
+  const lookalike={...c,signer:keys[2]};
+  assert.throws(()=>importRecords(s,[wire(lookalike,2)],T,Keypair,net),/pending challenge with different content/);
+  const done=importRecords(s,[wire(c,1)],T,Keypair,net);
+  assert.equal(done.pending.length,0,'the exact answer consumes the challenge');
+  assert.equal(accept(s,answer(c,1),T,Keypair).records.length,1,'the genuine local answer still records');
+});
+
 test('records and the export round trip between devices',()=>{
   const s=attested([0,1]);
   const out=exportRecords(s);
