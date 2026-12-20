@@ -17,17 +17,17 @@ Ask Kevin in one line before installing anything, for example: "Install the MSVC
 
 1. **MSVC C++ build tools.** Rust on Windows needs the MSVC linker and the Windows SDK, and none is installed (`vswhere` is absent).
    - Use the Visual Studio Build Tools installer with the C++ workload (`Microsoft.VisualStudio.Workload.VCTools --includeRecommended`).
-   - Install path: `--installPath D:\Apps\VSBuildTools`.
-   - Shared components and download cache: `--path shared=D:\Apps\VSShared --path cache=D:\Apps\VSCache`. These can only be chosen on the machine's first Visual Studio install, and this is the first.
+   - Install path: `--installPath <TOOLS_DIR>\VSBuildTools`.
+   - Shared components and download cache: `--path shared=<TOOLS_DIR>\VSShared --path cache=<TOOLS_DIR>\VSCache`. These can only be chosen on the machine's first Visual Studio install, and this is the first.
    - Admin rights are needed. Check: the current installer or winget ID (Visual Studio 2026 may be the current major), and how much of the Windows SDK still lands on C:.
    - If Kevin refuses: the GNU toolchain (`stable-x86_64-pc-windows-gnu`) works only for pure-Rust crates. Crates that compile C, such as `ring` (used by HTTPS clients), would fail, so it is not recommended.
 2. **Rust, with its homes on D:.**
-   - Set user environment variables `RUSTUP_HOME=D:\tools\rust\rustup` and `CARGO_HOME=D:\tools\rust\cargo`, and add `D:\tools\rust\cargo\bin` to the user PATH.
+   - Set user environment variables `RUSTUP_HOME=<TOOLS_DIR>\rust\rustup` and `CARGO_HOME=<TOOLS_DIR>\rust\cargo`, and add `<TOOLS_DIR>\rust\cargo\bin` to the user PATH.
    - Run `rustup-init.exe` from https://rustup.rs: stable, MSVC host.
    - Then `rustup target add wasm32v1-none`. The Soroban SDK targets it; check against SDK 30's docs.
    - Verify: `rustc -V`, `cargo -V`.
 3. **Stellar CLI 30.0.1.**
-   - Use the prebuilt Windows binary from the official release (`github.com/stellar/stellar-cli/releases`, tag v30.0.1), placed in `D:\tools\stellar\` and added to the user PATH.
+   - Use the prebuilt Windows binary from the official release (`github.com/stellar/stellar-cli/releases`, tag v30.0.1), placed in `<TOOLS_DIR>\stellar\` and added to the user PATH.
    - Or `cargo install --locked stellar-cli --version 30.0.1` (a long compile).
    - Verify: `stellar --version`.
 4. **Testnet identity for the spikes:** `stellar keys generate spike --network testnet --fund` (check the flags in 30.0.1).
@@ -104,7 +104,7 @@ Close heavy applications before gate 3. On 16 Dec the machine had about 5 GB of 
 
 ## Gate 3: PoKoS locally (2-3 hours)
 
-1. **Clone** `https://github.com/solana-program/ed25519-pokos-program` to `D:\tools\src\ed25519-pokos-program`, outside the repository. Record the commit hash. Read its LICENSE (Apache-2.0 expected) and `prover/README.md`.
+1. **Clone** `https://github.com/solana-program/ed25519-pokos-program` to `<TOOLS_DIR>\src\ed25519-pokos-program`, outside the repository. Record the commit hash. Read its LICENSE (Apache-2.0 expected) and `prover/README.md`.
 2. **Build** the prover crate in release mode (package `ed25519-pokos`; check the name). Their Makefile pins a nightly toolchain only for format, lint and doc checks, so the prover should build on stable. Record anything it needed.
 3. **Run** `gen_pokos` with a fixed seed and a non-zero context, then `verify_pokos`. Round-trip through `serialize_proof` / `deserialize_proof`. Check that a wrong context is rejected (`ContextMismatch`), and so is a wrong public key.
 4. **Measure:**

@@ -82,7 +82,7 @@ Afterlight proposes an answer to the open parts:
     - give a Stellar address they control;
     - file a tax form (W-8BEN for non-US persons).
 - **Machine (checked 2026-12-16).** Windows 11, 16 GB RAM, i7-12650H (16 threads), 236 GB free on D: and 147 GB on C:.
-  - Present: Node 26.15 (`D:\Apps\nodejs`), Python 3.13 (`D:\Apps\Python`), Git (`D:\Apps\Git`).
+  - Present: Node 26.15 (`<TOOLS_DIR>\nodejs`), Python 3.13 (`<TOOLS_DIR>\Python`), Git (`<TOOLS_DIR>\Git`).
   - **Missing:** Rust, the Stellar CLI, the MSVC C++ build tools that Rust needs on Windows, Docker, and a working WSL. Only the WSL stub is present; it fails with `Wsl/CallMsi/Install/REGDB_E_CLASSNOTREG`.
   - Installing anything needs Kevin's yes. All toolchains, caches and images go on D:.
 - **Kevin's standing rules.** See `CLAUDE.md`. The ones that shape the build:
@@ -399,7 +399,7 @@ The checkpoint decides **who** may recover. The recovery applies to the **curren
   - Otherwise a labelled sample through Horizon.
 
 ### 6.11 CLI, keeper, SDK, web, and the judges' path
-- **`lifeboat` CLI.** Rust, clap derive. Follow the conventions of Kevin's `D:\Core\etch`: edition 2024, clap, ed25519-dalek. Commands (the builder may rename them):
+- **`lifeboat` CLI.** Rust, clap derive. Follow the conventions of an earlier Rust CLI by the author: edition 2024, clap, ed25519-dalek. Commands (the builder may rename them):
   - `drill`
   - `account create|add-signer|pay|rotate|evacuate`
   - `afterlight arm|refresh|status|trigger`
