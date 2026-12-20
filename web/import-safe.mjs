@@ -49,6 +49,9 @@ export function importSafe(text) {
   if (!has('modules')) lost.push({feature: 'modules', severity: 'medium', text: 'No module list was given, so modules are unknown, not absent. A Safe can have modules that act without owner signatures.'});
   else if (modules.length) lost.push({feature: 'modules', severity: 'critical',
     text: `${modules.length} enabled module${modules.length === 1 ? '' : 's'}. A module can execute transactions from the Safe without owner signatures (execTransactionFromModule), so the threshold does not limit it. What a module can do is not read.`});
+  const unknown = ['guard', 'fallbackHandler'].filter(f => !has(f)).map(f => f === 'guard' ? 'guard' : 'fallback handler');
+  if (unknown.length) lost.push({feature: 'guard-fallback-unknown', severity: 'info',
+    text: `No ${unknown.join(' or ')} was given, so ${unknown.length === 1 ? 'it is' : 'they are'} unknown, not absent. A guard can block transactions and a fallback handler can answer calls for the Safe.`});
   if (set('guard')) lost.push({feature: 'guard', severity: 'medium', text: 'A transaction guard is set. It can block or inspect transactions, and its logic is not modelled.'});
   if (set('fallbackHandler')) lost.push({feature: 'fallback-handler', severity: 'medium', text: 'A fallback handler is set. It answers calls the Safe does not define, and its logic is not modelled.'});
   lost.push({feature: 'chain', severity: 'info', text: 'The account address and its network are not read, and no balance or ownership is verified.'},

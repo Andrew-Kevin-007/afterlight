@@ -68,6 +68,8 @@ export function importSquads(text) {
   ];
   if (controlled) lost.push({feature: 'config-authority', severity: 'critical',
     text: 'A config authority is set. It can change members, threshold and time lock without a vote or the delay, so it is read as a signer with its own admin rule, and the members\' rule governs payments only.'});
+  else if (!has('configAuthority')) lost.push({feature: 'config-authority-unknown', severity: 'medium',
+    text: 'No config authority was given, so it is unknown, not absent. The multisig is read as autonomous, with its members controlling every change. A real config authority could change members, threshold and time lock without a vote.'});
   const remainder = (v.timeLock ?? 0) % 3600;
   if (remainder) lost.push({feature: 'time-lock-rounding', severity: delayHours ? 'info' : 'medium',
     text: delayHours ? `The time lock is rounded down by ${remainder} seconds to whole hours, which understates the protection.` :

@@ -187,3 +187,12 @@ test('a hostile foreign value stays text and a foreign result is refused', () =>
   assert.ok(text(box).includes('<script>x</script>') && text(box).includes('<img src=x onerror=alert(1)>'));
   for (const bad of [null, {}, {...r, source: 'evm'}, {...r, lost: null}, {...r, sim: null}, {...r, lost: [{...r.lost[0], severity: 'urgent'}]}, {...r, ids: [{id: 1, foreign: 'x'}]}]) assert.throws(() => renderImport(box, bad), /Not an imported account/);
 });
+
+test('an omitted guard or fallback handler is unknown, not absent', () => {
+  const none = importSafe(safe(2, 1, {modules: []}));
+  assert.match(lost(none, 'guard-fallback-unknown').text, /No guard or fallback handler was given/);
+  const guardOnly = importSafe(safe(2, 1, {modules: [], guard: addr(0)}));
+  assert.match(lost(guardOnly, 'guard-fallback-unknown').text, /No fallback handler was given, so it is unknown/);
+  assert.doesNotMatch(lost(guardOnly, 'guard-fallback-unknown').text, /No guard/);
+  assert.equal(lost(importSafe(safe(2, 1, {modules: [], guard: addr(0), fallbackHandler: addr(0)})), 'guard-fallback-unknown'), undefined);
+});

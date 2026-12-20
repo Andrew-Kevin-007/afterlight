@@ -219,3 +219,12 @@ test('the Squads panel shows label, assumptions and losses, most severe first', 
   for (let i = 1; i < order.length; i++) assert.ok(['info', 'medium', 'high', 'critical'].indexOf(order[i - 1]) >= ['info', 'medium', 'high', 'critical'].indexOf(order[i]));
   assert.match(text(box), /No classic Stellar layout/);
 });
+
+test('an omitted config authority is unknown, not absent; an explicit none is not flagged', () => {
+  const omitted = importSquads(squads(crowd(3), 2));
+  assert.equal(lost(omitted, 'config-authority-unknown').severity, 'medium');
+  assert.match(lost(omitted, 'config-authority-unknown').text, /unknown, not absent/);
+  for (const configAuthority of [null, autonomous, key(50)]) {
+    assert.equal(lost(importSquads(squads(crowd(3), 2, {configAuthority})), 'config-authority-unknown'), undefined);
+  }
+});
