@@ -42,17 +42,6 @@ main{overflow-x:clip}
 .desktop>.slot b{color:#fff;font-size:18px}
 .desktop>.slot small{color:#ffffffaa}
 
-/* The loop: the product as one track, each step opening the live tool. */
-.loop{margin-top:clamp(40px,5vw,64px)}
-.loop ol{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));list-style:none;margin:0;padding:0}
-.loop a{display:grid;gap:2px;position:relative;padding:18px 16px 4px 0;border-top:1px solid var(--line)}
-.loop a::before{content:"";position:absolute;left:0;right:0;top:-1px;height:2px;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease)}
-.loop a:hover::before,.loop a:focus-visible::before{transform:none}
-.loop small{font-size:12px;font-weight:600;color:#767671;font-variant-numeric:tabular-nums}
-.loop b{font-size:17px;font-weight:620;letter-spacing:-.02em}
-.loop span{font-size:14px;color:var(--muted)}
-.loop a:hover span{color:var(--ink)}
-
 /* Chapters */
 .chapter{margin-top:clamp(112px,13vw,184px)}
 .head h2{margin-top:10px;font-size:clamp(34px,4.6vw,62px);line-height:1.02;font-weight:620;letter-spacing:-.042em;max-width:18ch;font-variation-settings:"opsz" 32}
@@ -188,14 +177,24 @@ main{overflow-x:clip}
 .receipts small{font:12.5px var(--mono);color:var(--muted)}
 .receipts a{font:12.5px var(--mono);color:var(--blue);text-decoration:underline;text-underline-offset:3px;text-decoration-color:#1863b555}
 
-/* 5. Comparison */
-.compare{width:100%;margin-top:40px;border-collapse:collapse;font-size:17px;line-height:1.45}
-.compare tr{border-top:1px solid var(--line)}
-.compare th{width:30%;padding:20px 24px 20px 0;text-align:left;vertical-align:baseline;font-weight:600}
-.compare td{padding:20px 0;color:var(--muted)}
-.compare .us{border-top:2px solid var(--ink)}
-.compare .us th{display:flex;align-items:center;gap:10px}
-.compare .us td{color:var(--ink);font-weight:560}
+/* 5. Comparison: Afterlight against the tools teams already run. */
+.matrix{margin-top:44px;overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:#fff;box-shadow:var(--lift)}
+.matrix:focus-visible{outline:3px solid #2484eb;outline-offset:2px}
+.matrix table{width:100%;min-width:880px;border-collapse:collapse;font-size:14.5px;line-height:1.35}
+.matrix th,.matrix td{padding:16px 18px;text-align:left;vertical-align:middle;border-top:1px solid var(--line)}
+.matrix thead th{border-top:0;font-size:12.5px;font-weight:620;color:#6b6b66;vertical-align:bottom;background:var(--paper)}
+.matrix tbody th{font-weight:620;white-space:nowrap}
+.matrix tbody th small{display:block;margin-top:2px;font-size:12.5px;font-weight:500;color:var(--muted)}
+.matrix td{color:var(--muted)}
+.matrix td::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;vertical-align:1px}
+.matrix [data-v=yes]{color:var(--ink);font-weight:560}
+.matrix [data-v=yes]::before{background:var(--hold);box-shadow:0 0 0 3px var(--hold-tint)}
+.matrix [data-v=part]::before{background:linear-gradient(90deg,var(--risk) 50%,#e6d3b4 50%)}
+.matrix [data-v=no]::before{content:none}
+.matrix .us{background:linear-gradient(90deg,var(--hold-tint),#fff 70%)}
+.matrix .us th{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.matrix .us th small{flex-basis:100%;margin-left:30px}
+.footnote{margin-top:16px;font-size:13px;line-height:1.5;color:var(--muted);max-width:90ch}
 
 /* 6. Audience and pricing */
 .audience{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(40px,6vw,96px);align-items:end}
@@ -207,11 +206,20 @@ main{overflow-x:clip}
 .tiers h3{font-size:22px;font-weight:620;letter-spacing:-.025em}
 .tiers p{margin-top:6px;font-size:15px;line-height:1.45;color:var(--muted)}
 
-/* 7. Standards */
-.standards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;list-style:none;margin:40px 0 0;padding:0}
-.standards li{padding-top:18px;border-top:1px solid var(--ink)}
-.standards code{font-size:15px;font-weight:600}
-.standards p{margin-top:8px;font-size:15px;line-height:1.45;color:var(--muted);text-wrap:pretty}
+/* 7. Standards: a dark spec sheet. */
+.specs{
+  display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,5vw,80px);align-items:start;
+  padding:clamp(28px,5vw,64px);border-radius:28px;background:#0e1714;color:#f1f1ee
+}
+.specs .eyebrow{color:#86e0ad}
+.specs .lede{color:#b9bfba}
+.specs dl{display:grid;margin:0}
+.specs dl div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:20px;padding:22px 0;border-top:1px solid #ffffff1f}
+.specs dl div:first-child{border-top:0;padding-top:0}
+.specs code{font:600 clamp(18px,1.6vw,22px)/1.2 var(--mono);color:#86e0ad}
+.specs dd{display:grid;gap:4px;margin:0}
+.specs b{font-size:17px;font-weight:620;letter-spacing:-.015em}
+.specs span{font-size:15px;line-height:1.45;color:#b9bfba;text-wrap:pretty}
 
 /* 8. Situations: a real screen for each, rising on hover. */
 .scenarios h2{font-size:clamp(34px,4.6vw,62px);line-height:1.02;font-weight:620;letter-spacing:-.042em;font-variation-settings:"opsz" 32}
@@ -252,8 +260,7 @@ main{overflow-x:clip}
   .hint,.map{grid-column:1/-1}
   .map ul{grid-template-columns:repeat(3,minmax(0,1fr))}
   .layout{grid-template-rows:none}
-  .loop ol{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:16px}
-  .standards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .specs{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:800px){
   .hero{padding-top:55px}
@@ -269,7 +276,6 @@ main{overflow-x:clip}
   .hero+.desktop .mac{top:50%;transform:translateY(-50%)}
   .dock{display:none}
   .actions{flex-direction:column;align-items:stretch}
-  .loop ol{grid-template-columns:repeat(2,minmax(0,1fr))}
   .layout{grid-template-columns:minmax(0,1fr);padding:20px 16px}
   .map ul{grid-template-columns:minmax(0,1fr)}
   .result{padding:22px 16px}
@@ -291,10 +297,8 @@ main{overflow-x:clip}
   .playback{top:8px;right:8px;width:34px;height:34px}
   .stats{grid-template-columns:minmax(0,1fr);gap:20px}
   .stats dd{font-size:48px}
-  .compare,.compare tbody,.compare tr,.compare th,.compare td{display:block;width:auto}
-  .compare th{padding:16px 0 2px}
-  .compare td{padding:0 0 16px;font-size:16px}
-  .tiers,.standards,.bounds{grid-template-columns:minmax(0,1fr)}
+  .tiers,.bounds{grid-template-columns:minmax(0,1fr)}
+  .specs dl div{grid-template-columns:minmax(0,1fr);gap:6px}
   .cases{
     display:flex;gap:12px;margin:28px calc(-1 * var(--gutter)) 0;overflow-x:auto;scroll-snap-type:x mandatory;
     padding:4px var(--gutter) 14px;scroll-padding-inline:var(--gutter);scrollbar-width:thin

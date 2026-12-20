@@ -21,17 +21,6 @@ Signer assurance for Stellar
     <div class="dock" aria-hidden="true"><img src="/dock.svg" width="344" height="70" alt=""></div>
   </figure>
 
-  <nav class="loop" aria-label="The assurance loop">
-    <ol>
-      <li><a href="/review"><small>01</small><b>Detect</b><span>Signer review</span></a></li>
-      <li><a href="/review#laptop"><small>02</small><b>Simulate</b><span>Lost laptop</span></a></li>
-      <li><a href="/review#practice-000"><small>03</small><b>Fix</b><span>Ranked repairs</span></a></li>
-      <li><a href="/review#firewall"><small>04</small><b>Block</b><span>Change firewall</span></a></li>
-      <li><a href="/drill#start-drill"><small>05</small><b>Rehearse</b><span>Testnet drill</span></a></li>
-      <li><a href="/drill#proof"><small>06</small><b>Prove</b><span>Testnet evidence</span></a></li>
-    </ol>
-  </nav>
-
   <section id="experiment" class="chapter" aria-labelledby="computedTitle">
     <header class="head">
       <p class="eyebrow">Detect · Simulate</p>
@@ -102,21 +91,31 @@ Signer assurance for Stellar
     </details>
   </section>
 
-  <section class="chapter" aria-labelledby="fitTitle">
+  <section class="chapter" id="compare" aria-labelledby="fitTitle">
     <header class="head">
-      <h2 id="fitTitle">Where Afterlight fits.</h2>
+      <p class="eyebrow">Compare</p>
+      <h2 id="fitTitle">Vaults hold the money. Afterlight proves you keep it.</h2>
+      <p class="lede">The tools Stellar teams already run, measured against the failures that actually empty a treasury.</p>
     </header>
-    <table class="compare">
-      <caption class="sr-only">What each tool does for a multisig treasury</caption>
-      <tbody>
-        <tr><th scope="row">Explorer</th><td>Shows configuration.</td></tr>
-        <tr><th scope="row">Wallet</th><td>Signs what it is given.</td></tr>
-        <tr><th scope="row">Vault</th><td>Holds funds, assumes the signer set is sound.</td></tr>
-        <tr><th scope="row">Monitoring</th><td>Reports changes after they happen.</td></tr>
-        <tr><th scope="row">Audit firm</th><td>Expert, slow, point in time.</td></tr>
-        <tr class="us"><th scope="row"><img src="/mark.svg" width="22" height="22" alt=""> Afterlight</th><td>Simulates failure, writes the fix, blocks unsafe changes, proves recovery on chain.</td></tr>
-      </tbody>
-    </table>
+    <div class="matrix" role="region" aria-labelledby="fitTitle" tabindex="0">
+      <table>
+        <caption class="sr-only">Signer-failure capabilities of Afterlight and the tools Stellar teams use today</caption>
+        <thead>
+          <tr><th scope="col">Product</th><th scope="col">Simulates lost and stolen devices</th><th scope="col">Writes the smallest fix</th><th scope="col">Blocks unsafe signer changes</th><th scope="col">Rehearses a freeze on testnet</th><th scope="col">Holds your funds</th></tr>
+        </thead>
+        <tbody>
+          <tr class="us"><th scope="row"><img src="/mark.svg" width="20" height="20" alt=""> Afterlight<small>Signer assurance</small></th><td data-v="yes">Every combination</td><td data-v="yes">Unsigned, for your wallet</td><td data-v="yes">Before anyone signs</td><td data-v="yes">Recorded receipts</td><td data-v="no">No, by design</td></tr>
+          <tr><th scope="row">Orion Safe<small>Soroban vault</small></th><td data-v="no">—</td><td data-v="no">—</td><td data-v="no">—</td><td data-v="no">—</td><td data-v="yes">Yes</td></tr>
+          <tr><th scope="row">StellarGuard<small>Co-signing with 2FA</small></th><td data-v="no">—</td><td data-v="no">—</td><td data-v="part">Approves each transaction</td><td data-v="no">—</td><td data-v="no">No</td></tr>
+          <tr><th scope="row">Refractor<small>Signature collection</small></th><td data-v="part">Threshold math only</td><td data-v="no">—</td><td data-v="no">—</td><td data-v="no">—</td><td data-v="no">No</td></tr>
+          <tr><th scope="row">Freighter, LOBSTR, xBull<small>Wallets</small></th><td data-v="no">—</td><td data-v="no">—</td><td data-v="no">—</td><td data-v="no">—</td><td data-v="no">Keys only</td></tr>
+          <tr><th scope="row">Range<small>Monitoring</small></th><td data-v="part">Proposal scans</td><td data-v="no">—</td><td data-v="part">Flags risk before signing</td><td data-v="no">—</td><td data-v="no">No</td></tr>
+          <tr><th scope="row">MPC custody<small>Fireblocks and peers</small></th><td data-v="no">—</td><td data-v="no">—</td><td data-v="part">Policy approvals</td><td data-v="part">Vendor incident process</td><td data-v="yes">Yes</td></tr>
+          <tr><th scope="row">Opsec audit firms<small>Human review</small></th><td data-v="part">Manual, point in time</td><td data-v="part">Written advice</td><td data-v="no">—</td><td data-v="part">Run by consultants</td><td data-v="no">No</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="footnote">— means no public evidence was found. From each product’s public documentation, reviewed December 2026. Afterlight works alongside these tools: it holds no funds and never signs for your accounts.</p>
   </section>
 
   <section class="chapter audience" aria-labelledby="teamsTitle">
@@ -135,16 +134,18 @@ Signer assurance for Stellar
     </div>
   </section>
 
-  <section class="chapter" aria-labelledby="standardsTitle">
+  <section class="chapter specs" aria-labelledby="standardsTitle">
     <header class="head">
-      <h2 id="standardsTitle">Standards in use.</h2>
+      <p class="eyebrow">Open standards</p>
+      <h2 id="standardsTitle">Built on Stellar’s own standards.</h2>
+      <p class="lede">No proprietary formats. Fixes, key proofs and recovery checks use what Stellar wallets and validators already understand.</p>
     </header>
-    <ul class="standards">
-      <li><code>SEP-7</code><p>Signing links for fixes.</p></li>
-      <li><code>SEP-23</code><p>Key validation.</p></li>
-      <li><code>SEP-53</code><p>Wallet message proofs.</p></li>
-      <li><code>CAP-87</code><p>ML-DSA verification in the recorded recovery.</p></li>
-    </ul>
+    <dl>
+      <div><dt><code>SEP-7</code></dt><dd><b>Signing links</b><span>Every fix opens in your own wallet as a web+stellar:tx link.</span></dd></div>
+      <div><dt><code>SEP-23</code></dt><dd><b>Key encoding</b><span>Every address and signer is validated before it is used.</span></dd></div>
+      <div><dt><code>SEP-53</code></dt><dd><b>Message proofs</b><span>Wallet checks prove key control without signing a transaction.</span></dd></div>
+      <div><dt><code>CAP-87</code></dt><dd><b>ML-DSA</b><span>Post-quantum signature verification in the recorded recovery.</span></dd></div>
+    </dl>
   </section>
 
   <section class="chapter scenarios">

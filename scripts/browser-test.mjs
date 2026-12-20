@@ -100,6 +100,7 @@ async function exercise(client,origin){
         assert.ok(await js('(s=>!!s&&s.getBoundingClientRect().height>40)(document.querySelector(\'[data-frame="'+id+'"]\'))'),'Frame '+id+' missing or collapsed');
       await js('document.querySelector(".cases").scrollIntoView()');
       await waitFor('[...document.querySelectorAll(".cases img")].every(i=>i.complete&&i.naturalWidth===588)&&document.querySelectorAll(".cases img").length===4');
+      assert.deepEqual(await js('[document.querySelectorAll(".matrix tbody tr").length,document.querySelectorAll(".matrix .us [data-v=yes]").length,document.querySelectorAll(".loop").length]'),[8,4,0]);
       // The landing examples are computed by the engine as their section nears.
       await js('document.getElementById("experiment").scrollIntoView()');
       await waitFor('document.querySelectorAll("#figures dd").length===3');
