@@ -4,6 +4,7 @@ import {check} from './firewall.mjs';
 import {plan as remedyPlan} from './remedy.mjs';
 import {domains, parse as parseOrg} from './org.mjs';
 import {labels, rank} from './shapes.mjs';
+import {stamp} from './checklist.mjs';
 
 // An incident runbook for a classic account. What to do comes only from assess() for
 // the team and for whoever holds the affected keys; the removal is judged by the
@@ -72,18 +73,18 @@ export function generate({snapshot, org, devices, availableKeys, incident}) {
 
   const team = assess(snapshot, gone), thief = assess(snapshot, all.filter(k => !gone.includes(k)));
   const action = !team.payments.canAuthorize && !team.changes.canAuthorize ? 'locked-out'
-    : theft.has(incident.kind) && thief.changes.canAuthorize ? 'race-remove'
-    : !team.changes.canAuthorize ? 'move-funds' : 'remove-key';
+    : !team.changes.canAuthorize ? 'move-funds'
+    : theft.has(incident.kind) && thief.changes.canAuthorize ? 'race-remove' : 'remove-key';
   const holdsChange = assess(snapshot, all.filter(k => !held.includes(k))).changes.canAuthorize;
   const out = [], add = (code, severity, text) => out.push({code, severity, text});
   const steps = [];
-  const step = (id, phase, text, check, source, extra) => steps.push({id, phase, who, text, check, source, ...extra});
+  const step = (id, phase, text, check, source, extra) => steps.push({id: stamp(id, incident.kind, [...gone].sort(), who, text, check), phase, who, text, check, source, ...extra});
   const names = gone.map(k => people.get(k) ?? short(k)).join(', ');
 
   step('assess', 'assess', `With ${plural(gone.length, 'key')} gone (${names}), the rest of the team can: ${can(team)}. ` +
     `Whoever holds only those keys can: ${can(thief)}. ${meaning[action]}`, null, 'compiler');
   if (action === 'locked-out') add('locked-out', 'critical', meaning[action]);
-  if (action === 'race-remove') add('race', 'high', 'The affected keys alone can change signers. Every hour they stay on the account is a risk.');
+  if (theft.has(incident.kind) && thief.changes.canAuthorize && action !== 'locked-out') add('race', 'high', 'The affected keys alone can change signers. Every hour they stay on the account is a risk.');
   if (snapshot.other > 0) add('unmodelled', 'medium', `${plural(snapshot.other, 'signer')} of other kinds (hash, pre-authorized or signed payload) are not modelled.`);
 
   // The layout the repair starts from, and the compile() result the verify step reads.

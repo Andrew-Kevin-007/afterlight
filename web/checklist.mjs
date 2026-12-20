@@ -18,6 +18,13 @@ export function parse(list) {
   return structuredClone(list);
 }
 
+/** An id that changes with what the step says and who does it (FNV-1a), so a tick never follows a step whose task changed. */
+export function stamp(id, ...parts) {
+  let h = 0x811c9dc5;
+  for (const c of JSON.stringify(parts)) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193);
+  return `${id}.${(h >>> 0).toString(36)}`;
+}
+
 // Step objects or their ids.
 const ids = steps => Array.isArray(steps) ? steps.map(s => typeof s === 'string' ? s : s?.id) : steps;
 

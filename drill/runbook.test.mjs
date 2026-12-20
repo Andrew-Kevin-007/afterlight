@@ -36,8 +36,8 @@ const expectedAction = (s, kind, gone) => {
   const all = assess(s).signers.map(x => x.key);
   const team = assess(s, gone), thief = assess(s, all.filter(k => !gone.includes(k)));
   if (!team.payments.canAuthorize && !team.changes.canAuthorize) return 'locked-out';
-  if (['stolen-device', 'compromised-signer'].includes(kind) && thief.changes.canAuthorize) return 'race-remove';
-  return !team.changes.canAuthorize ? 'move-funds' : 'remove-key';
+  if (!team.changes.canAuthorize) return 'move-funds';
+  return ['stolen-device', 'compromised-signer'].includes(kind) && thief.changes.canAuthorize ? 'race-remove' : 'remove-key';
 };
 
 test('a lost key on a 2-of-3 account is a removal the firewall judges', () => {
@@ -46,7 +46,7 @@ test('a lost key on a 2-of-3 account is a removal the firewall judges', () => {
   assert.equal(r.format, 'afterlight-runbook');
   assert.equal(r.label, labels.simulated);
   assert.equal(r.action, 'remove-key');
-  assert.deepEqual(r.steps.map(x => x.id), phases);
+  assert.deepEqual(r.steps.map(x => x.phase), phases);
   assert.equal(r.steps[1].source, 'firewall');
   assert.match(r.steps[1].text, /one transaction/);
   assert.deepEqual(r.incident, {kind: 'lost-key', keys: [k[0]]});
@@ -55,23 +55,24 @@ test('a lost key on a 2-of-3 account is a removal the firewall judges', () => {
 });
 
 test('each action is reachable and states what it means', () => {
-  const lock = layout([1, 1, 1], 1, 2, 2), race = layout([3, 1, 1], 1, 2, 3), pay = layout([1, 1, 1, 1], 1, 1, 4);
+  const lock = layout([1, 1, 1], 1, 2, 2), race = layout([3, 1, 1, 1], 1, 2, 3), pay = layout([1, 1, 1, 1], 1, 1, 4);
   const run = ({s, k}, kind, gone, avail) => generate({snapshot: s, availableKeys: avail.map(i => k[i]), incident: {kind, keys: gone.map(i => k[i])}});
   const locked = run(lock, 'lost-key', [0, 1], [2]);
   assert.equal(locked.action, 'locked-out');
-  assert.deepEqual(locked.steps.map(x => x.id), ['assess', 'contain', 'record']);
+  assert.deepEqual(locked.steps.map(x => x.phase), ['assess', 'contain', 'record']);
   assert.ok(locked.steps.every(x => x.verdict === undefined && x.source !== 'firewall' && x.source !== 'fixes'));
   assert.match(locked.steps[1].text, /Nothing remaining can sign/);
   assert.equal(locked.findings[0].severity, 'critical');
   const moved = run(pay, 'lost-key', [0], [1, 2, 3]);
   assert.equal(moved.action, 'move-funds');
-  assert.deepEqual(moved.steps.map(x => x.id), phases);
+  assert.deepEqual(moved.steps.map(x => x.phase), phases);
   assert.ok(moved.steps.every(x => x.verdict === undefined));
-  const raced = run(race, 'stolen-device', [0], [1, 2, 3, 4].slice(0, 2));
+  const raced = run(race, 'stolen-device', [0], [1, 2, 3]);
   assert.equal(raced.action, 'race-remove');
   assert.match(raced.steps[0].text, /Whoever holds only those keys can: pay yes, change signers yes/);
   assert.ok(raced.findings.some(f => f.code === 'race'));
-  assert.equal(run(race, 'lost-key', [0], [1, 2]).action, 'move-funds');
+  assert.equal(run(race, 'lost-key', [0], [1, 2, 3]).action, 'remove-key');
+  assert.equal(run(layout([3, 1, 1], 1, 2, 3), 'lost-key', [0], [1, 2]).action, 'move-funds');
 });
 
 test('action and contain follow assess() and the firewall (300 random layouts)', () => {
@@ -82,14 +83,14 @@ test('action and contain follow assess() and the firewall (300 random layouts)',
     const want = expectedAction(snapshot, incident.kind, incident.keys);
     assert.equal(r.action, want);
     seen.set(want, (seen.get(want) ?? 0) + 1);
-    assert.deepEqual(r.steps.map(x => phases.indexOf(x.id)), r.steps.map(x => phases.indexOf(x.id)).sort());
+    assert.deepEqual(r.steps.map(x => phases.indexOf(x.phase)), r.steps.map(x => phases.indexOf(x.phase)).sort());
     assert.equal(new Set(r.steps.map(x => x.id)).size, r.steps.length);
-    if (want === 'locked-out') assert.deepEqual(r.steps.map(x => x.id), ['assess', 'contain', 'record']);
+    if (want === 'locked-out') assert.deepEqual(r.steps.map(x => x.phase), ['assess', 'contain', 'record']);
     if (want === 'remove-key' || want === 'race-remove') {
       const after = {...snapshot, keys: snapshot.keys.filter(x => !incident.keys.includes(x.key))};
       const direct = check(snapshot, after, devices, availableKeys.filter(x => !incident.keys.includes(x)));
       assert.ok(!r.steps[0].who.some(w => incident.keys.some(k => w === k.slice(0, 4) + '…' + k.slice(-4))));
-      const contain = r.steps.find(x => x.id === 'contain');
+      const contain = r.steps.find(x => x.phase === 'contain');
       assert.equal(contain.verdict, direct.verdict);
       for (const reason of direct.reasons) assert.ok(contain.text.includes(reason.text));
       if (direct.verdict === 'block') assert.match(contain.text, /Do not sign this removal/);
@@ -149,4 +150,22 @@ test('steps run in phase order and never carry a key that is not public (propert
     assert.doesNotMatch(JSON.stringify(r), /\bS[A-Z2-7]{55}\b/);
     assert.deepEqual(generate({snapshot, devices, availableKeys, incident}), r);
   }
+});
+
+test('a theft where the remaining team cannot change signers is move-funds, and still notes the race', () => {
+  const {s, k} = layout([1, 1, 3], 2, 2, 3);
+  const r = generate({snapshot: s, availableKeys: [k[0], k[1]], incident: {kind: 'stolen-device', keys: [k[2]]}});
+  assert.equal(r.action, 'move-funds');
+  assert.ok(r.findings.some(f => f.code === 'race') && r.findings.some(f => f.code === 'signers-fixed'));
+  assert.ok(!r.steps.some(x => /race: do it first/.test(x.text)));
+});
+
+test('step ids change with the incident, so ticks never carry over to a different one', () => {
+  const {s, k} = layout([1, 1, 1], 2, 2, 3);
+  const ids = gone => generate({snapshot: s, availableKeys: k.filter(x => x !== gone), incident: {kind: 'lost-key', keys: [gone]}}).steps.map(x => x.id);
+  const a = ids(k[0]), b = ids(k[1]);
+  assert.ok(a.every((id, i) => id !== b[i] && id.split('.')[0] === b[i].split('.')[0]));
+  assert.deepEqual(ids(k[0]), a);
+  const kindIds = kind => generate({snapshot: s, availableKeys: [k[1], k[2]], incident: {kind, keys: [k[0]]}}).steps.find(x => x.phase === 'record').id;
+  assert.notEqual(kindIds('lost-key'), kindIds('stolen-device'));
 });

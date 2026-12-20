@@ -94,7 +94,7 @@ test('single points are findings and the layout step says so', () => {
 test('custody sets the hygiene sentence and adds its findings', () => {
   const c = (i, kind) => ({signer: keys[i], kind, binding: 'device-bound', device: 'D' + i, platformAccount: null, backup: null, confirmed: null});
   const p = plan({...three(), custody: [c(0, 'hardware'), c(1, 'software'), c(2, 'passkey')], now: Date.UTC(2026, 11, 22)});
-  const text = i => p.steps.find(s => s.id.startsWith('prepare') && s.id.endsWith(keys[i].slice(-8))).text;
+  const text = i => p.steps.find(s => s.id.startsWith('prepare') && s.id.includes(keys[i].slice(-8))).text;
   assert.match(text(0), /hardware wallet up yourself/);
   assert.match(text(1), /exposed to anything/);
   assert.match(text(2), /passkey in the device/);

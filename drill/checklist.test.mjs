@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Keypair} from '@stellar/stellar-sdk';
 import {sample} from '../web/policy.mjs';
-import {load, maxLists, parse, put, save, start, storageKey, sync, toggle} from '../web/checklist.mjs';
+import {load, maxLists, parse, put, save, stamp, start, storageKey, sync, toggle} from '../web/checklist.mjs';
 
 const account = sample().address;
 const storage = () => ({data: new Map(), getItem(k) { return this.data.get(k) ?? null; }, setItem(k, v) { this.data.set(k, v); }});
@@ -88,4 +88,14 @@ test('put replaces the same kind and account and drops the oldest past 20', () =
   let lots = [];
   for (let i = 0; i < 30; i++) lots = put(lots, start(other[i % 2], account, ['i' + i]));
   assert.equal(lots.length, 2);
+});
+
+test('stamp ties an id to its content, so a changed task drops the tick on sync', () => {
+  const a = stamp('contain', 'k1', 'text'), b = stamp('contain', 'k1', 'other');
+  assert.match(a, /^contain\.[0-9a-z]+$/);
+  assert.equal(stamp('contain', 'k1', 'text'), a);
+  assert.notEqual(a, b);
+  const ticked = toggle(start('runbook', account, [a, 'x']), a);
+  assert.deepEqual(sync(ticked, [b, 'x']).done, []);
+  assert.deepEqual(sync(ticked, [a, 'x']).done, [a]);
 });

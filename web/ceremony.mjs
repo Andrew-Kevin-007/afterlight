@@ -3,6 +3,7 @@ import {compile} from './compiler.mjs';
 import {domains, parse as parseOrg} from './org.mjs';
 import {findings as custodyFindings, parse as parseCustody, assumptions as custodyAssumptions} from './assurance-keys.mjs';
 import {labels, rank} from './shapes.mjs';
+import {stamp} from './checklist.mjs';
 
 // A key-ceremony checklist for the layout a team already planned: who prepares each
 // key, who watches, where each backup goes, and what to confirm afterwards. It is
@@ -96,7 +97,7 @@ export function plan({snapshot, org, devices, custody, now}) {
   if (entries) out.push(...custodyFindings(entries, now, {snapshot}));
 
   const steps = [];
-  const step = (id, phase, who, text, check, source, extra) => steps.push({id, phase, who, text, check, source, ...extra});
+  const step = (id, phase, who, text, check, source, extra) => steps.push({id: stamp(id, who, text, check), phase, who, text, check, source, ...extra});
   const name = p => p.label;
   const tail = k => k.slice(-8);
   const rows = holders.flatMap(p => keysOf(p.id).map(k => ({p, k, h: holding.get(k), w: witness.get(p.id)})));
