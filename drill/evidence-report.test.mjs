@@ -106,7 +106,9 @@ test('free text from other modules never reaches the report, only codes, levels 
   assert.deepEqual(report.sections.drift.alerts,[{code:'home-domain',severity:'high'}]);
   assert.deepEqual(report.sections.firewall[0].reasons,[{level:'warn',code:'single-point'}]);
   const alert=extra=>({...drift(s),alerts:[{code:'home-domain',severity:'medium',...extra}]});
-  for(const code of ['Home domain acme.com','',`signer-${'x'.repeat(40)}`,'A-b',7,undefined]){
+  const namespaced=await build({baseline:s,drift:alert({code:'structure:single-point'}),now:NOW});
+  assert.deepEqual(namespaced.sections.drift.alerts,[{code:'structure:single-point',severity:'medium'}]);
+  for(const code of ['Home domain acme.com','',`signer-${'x'.repeat(40)}`,'A-b',7,undefined,'structure:',':x','a:b:c','structure::x','structure:A']){
     await assert.rejects(build({baseline:s,drift:alert({code}),now:NOW}),/Invalid drift report/,String(code));
     await assert.rejects(build({baseline:s,firewall:[{verdict:'warn',reasons:[{level:'warn',code}]}],now:NOW}),/Invalid firewall record/,String(code));
   }

@@ -15,7 +15,8 @@ const origins = new Set([null, 'local', 'imported']);
 const thresholds = {med_threshold: 'payment threshold', high_threshold: 'key-change threshold'};
 const verbs = {payments: 'make payments', changes: 'change keys'};
 const maxFixes = 3, maxFirewall = 20, maxReasons = 20, maxAlerts = 50, maxScenarios = 20;
-const slug = /^[a-z][a-z0-9-]{0,39}$/;
+// Codes are lowercase slugs; drift structure codes carry one namespace colon, as in structure:single-point.
+const slug = /^[a-z][a-z0-9-]{0,39}(?::[a-z][a-z0-9-]{0,39})?$/;
 const hex = /^[0-9a-f]{64}$/;
 const isoTime = v => typeof v === 'string' && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString() === v;
 const bad = what => Error(`Invalid ${what}.`);
