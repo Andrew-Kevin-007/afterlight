@@ -342,6 +342,15 @@ async function exercise(client,origin){
   await js('document.getElementById("sorobanPolicy").value="{"');
   await click('sorobanRun');
   assert.match(await text('sorobanOut'),/not valid JSON/);
+  // A ticked server needs a name, and a date outside 2000 to 9999 names the field instead of "Invalid time value".
+  await js(`{const rows=document.querySelectorAll("#serverRows .model-row"),last=rows[rows.length-1];
+    last.querySelector("input[type=checkbox]").checked=true;last.querySelector("input[type=text]").value=" "}`);
+  await click('recoveryRun');
+  assert.match(await text('recoveryOut'),/Name each recovery server you ticked\./);
+  await js(`{const last=[...document.querySelectorAll("#serverRows .model-row")].pop();
+    last.querySelector("input[type=text]").value="Named";last.querySelector("input[type=date]").value="10000-01-01"}`);
+  await click('recoveryRun');
+  assert.match(await text('recoveryOut'),/Use a date from 2000 to 9999\./);
   await js(`const rows=document.querySelectorAll("#serverRows .model-row"),last=rows[rows.length-1];
     last.querySelector("input[type=checkbox]").checked=true;last.querySelector("input[type=text]").value="<img src=x onerror=alert(1)>";
     last.querySelector("input[type=date]").value="2025-01-01"`);
@@ -355,6 +364,11 @@ async function exercise(client,origin){
   await click('custodyRun');
   await waitFor('!!document.querySelector("#custodyOut [data-model=keys]")');
   assert.match(await text('custodyOut'),/Self-reported key custody/);
+  // A confirmation dated in the future is flagged, not read as fresh.
+  await js('document.querySelector("#custodyRows input[type=date]").value="2999-01-01"');
+  await click('custodyRun');
+  await waitFor('document.getElementById("custodyOut").textContent.includes("has not happened yet")');
+  assert.doesNotMatch(await text('custodyOut'),/Nothing to flag/);
   await click('pqRun');
   await waitFor('!!document.querySelector("#pqOut li[data-status]")');
   assert.match(await text('pqOut'),/not a score/);

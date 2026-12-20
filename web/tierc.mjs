@@ -30,7 +30,7 @@ const select = (values, names) => {
   return node;
 };
 const text = (placeholder, label) => Object.assign(make('input'), {type: 'text', maxLength: 64, placeholder, ariaLabel: label, autocomplete: 'off'});
-const date = label => Object.assign(make('input'), {type: 'date', ariaLabel: label});
+const date = label => Object.assign(make('input'), {type: 'date', ariaLabel: label, min: '2000-01-01', max: '9999-12-31'});
 const clear = (...boxes) => boxes.forEach(box => box.replaceChildren());
 
 /** @param {(id:string)=>HTMLElement} $ @param {()=>({snapshot:object,devices?:number[]}|null)} read The live account, or null. */
@@ -82,9 +82,18 @@ export function mountModels($, read) {
       return row;
     }));
   }
-  const when = value => value ? new Date(value + 'T00:00:00Z').toISOString() : null;
+  // A date input takes years past 9999, which toISOString() rejects with a message that names no field.
+  // Future dates are left to the models: a limit of "today" would depend on the reader's time zone.
+  const when = value => {
+    if (!value) return null;
+    const time = Date.parse(value + 'T00:00:00Z');
+    if (!(time >= Date.UTC(2000, 0, 1) && time <= Date.UTC(9999, 11, 31))) throw Error('Use a date from 2000 to 9999.');
+    return new Date(time).toISOString();
+  };
   $('recoveryRun').onclick = () => attempt($('recoveryOut'), ({snapshot}) => {
-    const servers = rows.servers.filter(r => r.use.checked).map(r => ({key: r.key, name: r.name.value.trim(),
+    const ticked = rows.servers.filter(r => r.use.checked);
+    if (ticked.some(r => !r.name.value.trim())) throw Error('Name each recovery server you ticked.');
+    const servers = ticked.map(r => ({key: r.key, name: r.name.value.trim(),
       identities: r.date.value ? [{method: r.method.value, verified: when(r.date.value)}] : []}));
     renderRecovery($('recoveryOut'), recovery.simulate(base(snapshot), servers, Date.now()));
   });
