@@ -122,7 +122,7 @@ async function exercise(client,origin){
     }
     if(path==='/docs/'){
       assert.equal(await js('[...document.querySelectorAll(\'a[href^="#"]\')].filter(a=>!document.getElementById(a.hash.slice(1))).length'),0,'Docs link to a missing anchor');
-      for(const id of ['concepts','compiler','fix-rules','firewall','transactions','drills','drift','attestation','organisation','evidence','sdk','smart-accounts','sep30-recovery','key-assurance','post-quantum','presets','agent-guardrails','recovery','limits','standards'])
+      for(const id of ['concepts','compiler','fix-rules','firewall','transactions','drills','drift','attestation','organisation','evidence','sdk','smart-accounts','sep30-recovery','key-assurance','post-quantum','presets','agent-guardrails','key-ceremony','incident-runbooks','training-mode','guardian-templates','import-multisig','recovery','limits','standards'])
         assert.ok(await js('!!document.getElementById('+JSON.stringify(id)+')'),'Docs section missing: '+id);
     }
     if(path==='/support'){
@@ -379,6 +379,64 @@ async function exercise(client,origin){
   assert.equal(await js('document.querySelectorAll("#agentOut tr").length'),7,'Six abuse scenarios and a header');
   await js('const perTx=document.getElementById("agent-perTx");perTx.value="0";perTx.dispatchEvent(new Event("input"))');
   assert.match(await text('agentOut'),/Invalid amount/);
+  // Tier D on the same read: ceremony, runbook, training, templates and imports. Simulations are labelled, hostile text stays text, nothing is requested.
+  assert.equal(await js('document.getElementById("tierd").hidden'),false);
+  await click('ceremonyRun');
+  assert.match(await text('ceremonyOut'),/Record who holds each key first/);
+  await click('runbookRun');
+  await waitFor('!!document.querySelector("#runbookOut li[data-step]")');
+  assert.match(await text('runbookOut'),/\[SIMULATED CAPABILITY\]/);
+  assert.match(await text('runbookOut'),/Do not/);
+  await js('document.querySelector("#runbookOut input[type=checkbox]").click()');
+  const ticks=JSON.parse(await js('localStorage.getItem("afterlight.checklist.v1")'));
+  assert.deepEqual([ticks.length,ticks[0].kind,ticks[0].done.length],[1,'runbook',1]);
+  assert.doesNotMatch(JSON.stringify(ticks),/Remove|Do not|compile/,'A checklist keeps step ids only');
+  await js('document.getElementById("incidentKind").value="departed-signer";document.getElementById("incidentKind").dispatchEvent(new Event("change"))');
+  await click('runbookRun');
+  assert.match(await text('runbookOut'),/Record a key holder first/);
+  await click('trainingRun');
+  await waitFor('!!document.querySelector("#trainingOut [data-choice]")');
+  assert.match(await text('trainingOut'),/\[SIMULATED CAPABILITY\]/);
+  await js('document.querySelector("#trainingOut [data-choice]").click()');
+  await waitFor('document.getElementById("trainingOut").textContent.includes("Saved here: ")');
+  assert.equal(JSON.parse(await js('localStorage.getItem("afterlight.training.v1")')).attempts.length,1);
+  await js('document.getElementById("trainingSeed").value="-1"');
+  await click('trainingRun');
+  assert.match(await text('trainingOut'),/whole-number seed/);
+  await js('document.querySelector("#presetPicker [data-preset=family-office-succession]").click()');
+  await waitFor('document.getElementById("presetOut").textContent.includes("Succession drill")');
+  assert.match(await text('presetOut'),/not your account/);
+  assert.match(await text('presetOut'),/\[SIMULATED CAPABILITY\]/);
+  for(const id of ['social-recovery','inheritance-delay','sep30-recovery','classic-preauth-inheritance']){
+    await js('document.querySelector("#presetPicker [data-preset='+id+']").click()');
+    await waitFor('!!document.querySelector("#presetOut li[data-step]")');
+    assert.match(await text('presetOut'),/\[SIMULATED CAPABILITY\]/,id);
+  }
+  assert.match(await text('presetOut'),/lower time bound/);
+  const importIn=(source,value)=>js('document.getElementById("importSource").value='+JSON.stringify(source)+';document.getElementById("importText").value='+JSON.stringify(value));
+  const owner=n=>'0x'+String(n).padStart(40,'a');
+  await importIn('safe',JSON.stringify({owners:[owner(1),owner(2),owner(3)],threshold:2}));
+  await click('importRun');
+  await waitFor('!!document.querySelector("#importOut [data-model=import]")');
+  assert.match(await text('importOut'),/imported for reading only\. Not equivalent to the original/);
+  assert.match(await text('importOut'),/\[SIMULATED CAPABILITY\]/);
+  await importIn('safe',JSON.stringify({owners:[owner(1)],threshold:1,modules:[owner(9)]}));
+  await click('importRun');
+  await waitFor('document.getElementById("importOut").textContent.includes("Critical")');
+  await importIn('squads',JSON.stringify({members:[{key:'11111111111111111111111111111111',permissions:{mask:7}}],threshold:1,timeLock:7200}));
+  await click('importRun');
+  await waitFor('document.getElementById("importOut").textContent.includes("Squads account imported")');
+  // Hostile pastes are refused with a fixed sentence and never become markup.
+  for(const [source,value] of [['safe','{"__proto__":{"owners":1},"owners":[],"threshold":1}'],['safe','<img src=x onerror=alert(1)>'],
+    ['safe',JSON.stringify({owners:['<img src=x onerror=alert(1)>'],threshold:1})],['safe',' '.repeat(65537)],['squads','[[[[[[[[[[]]]]]]]]]]'],
+    ['squads',JSON.stringify({members:[{key:'<b>x</b>',permissions:{mask:1.5}}],threshold:0,'<img src=x onerror=alert(1)>':1})]]){
+    await importIn(source,value);
+    await click('importRun');
+    assert.equal(await js('document.querySelectorAll("#importOut .warn").length'),1,'Hostile import was accepted: '+value.slice(0,40));
+    assert.equal(await js('document.querySelectorAll("#importOut img,#importOut b,#tierd img").length'),0);
+  }
+  await click('forgetPractice');
+  assert.deepEqual(await js('[localStorage.getItem("afterlight.checklist.v1"),localStorage.getItem("afterlight.training.v1")]'),[null,null]);
   assert.equal(await js('readCount'),modelReads,'The models made a request');
   assert.equal(await js('typeof StellarSdk'),'undefined','Signing SDK loaded before attestations were opened');
   await click('save');
@@ -546,7 +604,7 @@ async function exercise(client,origin){
   await waitFor(movie+'.currentTime>0.1');
   assert.ok(await js('!document.querySelector("#drill [data-tour] button[data-blocked]")'));
   assert.deepEqual(errors,[],'Uncaught browser or network errors');
-  console.log('Passed six responsive pages, landing frames, landing engine examples, docs anchors, compiler worker, firewall block, unsigned fix preview, account assurance, drift alerts, signer attestation, key holders, Tier C models, evidence report, drill schedule, wallet signature verification, muted autoplay, manual playback, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
+  console.log('Passed six responsive pages, landing frames, landing engine examples, docs anchors, compiler worker, firewall block, unsigned fix preview, account assurance, drift alerts, signer attestation, key holders, Tier C models, Tier D rehearsal and imports, evidence report, drill schedule, wallet signature verification, muted autoplay, manual playback, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
 }
 
 await withPreview(exercise);

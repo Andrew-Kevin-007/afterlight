@@ -11,7 +11,7 @@ export const files=[...new Set([
   'site.js','network.mjs','horizon-read.mjs','scenarios.mjs','compiler.mjs','compiler-worker.mjs','firewall.mjs','remedy.mjs',
   'assurance.mjs','drills.mjs','showcase.mjs','shapes.mjs','drift.mjs','drift-ui.mjs','attest.mjs','org.mjs','attest-ui.mjs','org-ui.mjs',
   'readiness.mjs','evidence.mjs','evidence-ui.mjs',
-  'soroban.mjs','recovery30.mjs','assurance-keys.mjs','models-ui.mjs','pq.mjs','presets.mjs','agent-guard.mjs','plan-ui.mjs','tierc.mjs','mark.svg','icons.svg','help.svg','dock.svg','freeze.webp','freeze-phone.webp',
+  'soroban.mjs','recovery30.mjs','assurance-keys.mjs','models-ui.mjs','pq.mjs','presets.mjs','agent-guard.mjs','plan-ui.mjs','tierc.mjs','tierd.mjs','checklist.mjs','ceremony.mjs','runbook.mjs','training.mjs','steps-ui.mjs','guardian.mjs','family-office.mjs','import-core.mjs','import-safe.mjs','import-squads.mjs','import-ui.mjs','mark.svg','icons.svg','help.svg','dock.svg','freeze.webp','freeze-phone.webp',
   'stellar.svg','rust.svg','node.svg','inter.woff2','inter-OFL.txt',
   ...(licensed?['die-grotesk.woff2','die-grotesk.css']:[]),
   ...published(media),

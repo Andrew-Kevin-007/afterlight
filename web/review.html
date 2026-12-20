@@ -205,7 +205,7 @@ Signer review
     <div id="pqOut" aria-live="polite"></div>
   </details>
   <details id="presets"><summary>Vertical presets</summary>
-    <p class="small">Compare this account with a template for one kind of team. The template is compiled with the same compiler.</p>
+    <p class="small">Compare this account with a template for one kind of team, or read a guardian, inheritance or family-office succession template. The template is compiled with the same compiler.</p>
     <div id="presetPicker" class="tools"></div>
     <div id="presetOut" aria-live="polite"></div>
   </details>
@@ -214,6 +214,33 @@ Signer review
     <div id="agentEditor" class="model-form"></div>
     <div id="agentOut" aria-live="polite"></div>
   </details>
+</section>
+<section id="tierd" class="study" aria-labelledby="tierdTitle" hidden>
+  <h2 id="tierdTitle">Rehearse the people side</h2>
+  <p>Plans, runbooks, practice and imports for the team. Everything here is <b>[SIMULATED CAPABILITY]</b>: it is generated guidance read from this account&rsquo;s thresholds and what you typed. Nothing performs a ceremony, holds a key, signs or moves funds. Only tick marks (with the account address) and practice results are saved, in this browser, and nothing leaves this device.</p>
+  <details id="key-ceremony"><summary>Key ceremony</summary>
+    <p class="small">A checklist for creating, backing up and enrolling keys, with a witness for each holder in a different failure domain. It needs the key-holder map above. Afterlight cannot see a device, a person or a backup.</p>
+    <div class="tools"><button type="button" class="primary" id="ceremonyRun">Build ceremony plan</button></div>
+    <div id="ceremonyOut" aria-live="polite"></div>
+  </details>
+  <details id="incident-runbooks"><summary>Incident runbooks</summary>
+    <p class="small">Pick what went wrong. The steps come from the compiler and the firewall; nothing is built or signed.</p>
+    <div class="tools"><select id="incidentKind" aria-label="Incident"></select><select id="incidentWho" aria-label="Affected key"></select><button type="button" class="primary" id="runbookRun">Build runbook</button></div>
+    <div id="runbookOut" aria-live="polite"></div>
+  </details>
+  <details id="training"><summary>Training mode</summary>
+    <p class="small">Practice on fictional accounts only. The right answer is the one the runbook would give. This account is never used.</p>
+    <div class="tools"><label>Seed <input type="number" id="trainingSeed" min="0" max="4294967295" step="1" value="1"></label><button type="button" class="primary" id="trainingRun">Start practice</button></div>
+    <div id="trainingOut" aria-live="polite"></div>
+  </details>
+  <details id="import-multisig"><summary>Import a Safe or Squads multisig</summary>
+    <p class="small">Paste its owners and threshold as JSON. It is read here only, translated into Afterlight&rsquo;s own model, and every feature that does not carry over is listed. It is not equivalent to the original. Nothing is fetched.</p>
+    <div class="tools"><select id="importSource" aria-label="Multisig product"></select><button type="button" class="primary" id="importRun">Read import</button></div>
+    <textarea id="importText" rows="8" spellcheck="false" autocomplete="off" translate="no" aria-label="Pasted multisig JSON"></textarea>
+    <div id="importOut" aria-live="polite"></div>
+  </details>
+  <div class="tools"><button type="button" class="quiet" id="forgetPractice">Forget saved checklists and practice</button></div>
+  <p id="practiceNote" class="small" role="status"></p>
 </section>
 <details id="scope"><summary>Calculation and limitations</summary><p>Stellar checks the weight of each signature against the operation threshold. A zero threshold still needs positive signing weight. The review counts at most 20 signatures. By default each key is treated as a separate device. Group keys that share one failure. The comparison checks one failure at a time and assumes each key belongs to just one device. Actual backups can overlap.</p>
 <p>Authorization alone does not ensure success. Fees, source account authorization, asset restrictions, special signers, protocol settings and timing matter. Testnet uses a separate transaction source, so it isolates the operation check. Compare the result with your custody policy before considering a real change.</p>

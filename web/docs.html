@@ -25,6 +25,11 @@ Documentation
     <a href="#post-quantum">Post-quantum checklist</a>
     <a href="#presets">Vertical presets</a>
     <a href="#agent-guardrails">Agent guardrails</a>
+    <a href="#key-ceremony">Key ceremony</a>
+    <a href="#incident-runbooks">Incident runbooks</a>
+    <a href="#training-mode">Training mode</a>
+    <a href="#guardian-templates">Guardian and succession</a>
+    <a href="#import-multisig">Safe and Squads import</a>
     <a href="#recovery">Recovery evidence</a>
     <b>Reference</b>
     <a href="#limits">Limits and trust</a>
@@ -296,6 +301,26 @@ Documentation
     <h2 id="agent-guardrails">Agent guardrails</h2>
     <p class="sub">What a spending rule would do to an automated signer.</p>
     <p>Set an agent key, an asset, a limit per payment, a limit per rolling 24 hours, a co-signer threshold, allowed recipients and whether the key is revoked. Six abuse scenarios (prompt injection, small payments in a stream, a payment split into pieces, the wrong asset, use after revocation and a normal payment) are replayed. Each payment is denied, sent for a co-signature or allowed, and the table shows how much moved with no human. <code class="tag">[SIMULATED CAPABILITY]</code> These rules are enforced only by a spending-limit policy on a smart account or an off-chain co-signer. On a classic account an agent key that can sign alone is not limited by any of this, and the panel says so.</p>
+
+    <h2 id="key-ceremony">Key ceremony</h2>
+    <p class="sub">A checklist for creating, backing up and enrolling keys.</p>
+    <p>Under <b>Rehearse the people side</b>, <b>Build ceremony plan</b> reads the key-holder map and lists a holder for each active key, a witness whose keys sit in a different failure domain, a neutral coordinator if one exists and a custodian for each backup place. Steps run in order: prepare, create the key, back it up, enrol it and verify. A backup step is flagged when the place it names would merge keys that fail separately today. Any key change is judged by the firewall before signing, in the holder&rsquo;s own wallet. Ticks are kept in this browser as step ids only. <code class="tag">[SIMULATED CAPABILITY]</code> Afterlight cannot see a device, a person or a backup: every role and place is what the team typed, and the device guidance is practice advice, not a protocol fact. Nothing creates or holds a key.</p>
+
+    <h2 id="incident-runbooks">Incident runbooks</h2>
+    <p class="sub">What to do when a key is lost, stolen, compromised or its holder leaves.</p>
+    <p>Choose the incident and the affected key (or the person who left). The runbook compares what the team can do without those keys with what a holder of only those keys can do, then picks one action: remove the keys, remove them first because a thief could change keys, move the funds because the team can no longer change signers, or accept that nothing on chain can restore access. The removal is judged by the firewall, the repair is the first checked fix, and the result is compiled again. Fixed &ldquo;do not&rdquo; lines come with every runbook. <code class="tag">[SIMULATED CAPABILITY]</code> No transaction is built, signed or sent, and a locked-out account is stated as such.</p>
+
+    <h2 id="training-mode">Training mode</h2>
+    <p class="sub">Practice the choice before it matters.</p>
+    <p>A seed gives five practice drills on fictional accounts with fictional keys. You pick the first move; the right answer is the one the runbook gives for the same layout, so practice and runbook cannot disagree. The review account is never used. Results (drill number, answer, correct or not, time) are kept in this browser and can be forgotten from the same panel. <code class="tag">[SIMULATED CAPABILITY]</code></p>
+
+    <h2 id="guardian-templates">Guardian, inheritance and family-office templates</h2>
+    <p class="sub">Starting points, read with the same engines as everything else.</p>
+    <p>The presets picker also holds a family-office succession template and four guardian templates: social recovery and an inheritance delay (smart-account model), a device key with recovery servers (SEP-30 model) and a classic account with a pre-authorised heir. Each shows its readings, findings and steps. The classic heir model rests on an unconfirmed assumption that a lower time bound keeps the heir&rsquo;s transaction invalid until a date; confirm it against Stellar&rsquo;s documentation before relying on it. The succession drill runs on the template, judged by the firewall, and says why a public readiness badge would reveal the family&rsquo;s account. These are not legal or estate-planning advice. <code class="tag">[SIMULATED CAPABILITY]</code></p>
+
+    <h2 id="import-multisig">Safe and Squads import</h2>
+    <p class="sub">Read a multisig you already run, without claiming it is the same.</p>
+    <p>Paste a Safe (owners, threshold, and optionally modules, guard and fallback handler) or a Squads multisig (members with permission masks, threshold, time lock and config authority) as JSON. The paste is refused when it is over 65,536 characters, has an unknown key or an invalid value, and is never fetched or sent anywhere. It is translated into Afterlight&rsquo;s smart-account model and read there, and a list names everything that was lost or only approximated, such as enabled modules, which can act without owner signatures. Both paste formats are Afterlight&rsquo;s own, not wallet exports; the sources and what stays unconfirmed are in <code>docs/research/facts-and-sources.md</code>, section 10. Import only: nothing is exported back, and no equivalence with the original is claimed. <code class="tag">[SIMULATED CAPABILITY]</code></p>
 
     <h2 id="recovery">Recovery evidence</h2>
     <p class="sub">What the browser shows, and what was recorded on testnet.</p>

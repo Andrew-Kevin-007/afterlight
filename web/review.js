@@ -18,6 +18,7 @@ import * as drillLog from './drills.mjs';
 import {build as buildEvidence} from './evidence.mjs';
 import {renderEvidence} from './evidence-ui.mjs';
 import {mountModels} from './tierc.mjs';
+import {mountTierD} from './tierd.mjs';
 
 const $=id=>document.getElementById(id);
 const label=(tag,text,css)=>{
@@ -825,6 +826,7 @@ function showAssurance(){
 let attestState,attestFor,attestChallenge,attestNotice='',attestRequest,org,orgNotice='',evidenceTurn=0;
 const live=()=>!!snapshot&&!demo()&&!!snapshot.holdings;
 const models=mountModels($,()=>live()?{snapshot,devices:devicesEntered?[...devices]:undefined}:null);
+const planning=mountTierD($,()=>live()?{snapshot,devices:devicesEntered?[...devices]:undefined,org}:null);
 const random=n=>crypto.getRandomValues(new Uint8Array(n));
 function persist(write){
   try{write(localStorage);return '';}
@@ -848,6 +850,7 @@ function resetTierB(next){
   for(const id of ['orgPanel','evidenceReport','evidenceNote'])$(id).replaceChildren();
   for(const id of ['attest','org','evidence'])$(id).hidden=true;
   models.reset();
+  planning.reset();
 }
 function showTierB(){
   if(!live())return;
@@ -860,6 +863,7 @@ function showTierB(){
   if(attestState)showAttest();
   else showOrg();
   models.show();
+  planning.show();
 }
 const freshnessRows=()=>attestState?attest.freshness(attestState,snapshot,Date.now()):undefined;
 function attestOn(){

@@ -294,4 +294,17 @@ textarea{width:100%;font:12px/1.5 var(--mono);padding:8px 10px;border:1px solid 
 #models table{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}
 #models th,#models td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 #models .decision{margin:10px 0}
-@media print{#attest,#org,#models,#evidence>.tools,.evidence button,.evidence label{display:none!important}}
+/* Tier D: ceremony, runbook, drill, template and import panels. */
+:is(#tierd,#presetOut) :is(.steps,.roles,.do-not,.assumptions){margin:8px 0;padding-left:20px;font-size:14px}
+:is(#tierd,#presetOut) li{margin:6px 0}
+:is(#tierd,#presetOut) .label{font-weight:600;margin:10px 0 4px}
+:is(#tierd,#presetOut) :is(.who,.check,.source){color:var(--muted);font-size:13px}
+:is(#tierd,#presetOut) .steps input[type=checkbox]{margin-right:8px}
+:is(#tierd,#presetOut) .verdict-block{border-left:3px solid var(--red);padding-left:8px}
+:is(#tierd,#presetOut) .verdict-warn{border-left:3px solid #8a5a00;padding-left:8px}
+#tierd details{border-top:1px solid var(--line);padding:10px 0}
+#tierd summary{font-weight:560;cursor:pointer}
+#tierd textarea{width:100%;margin:8px 0}
+#tierd :is(select,input[type=number]){max-width:100%}
+#tierd .tools button+button{margin-left:6px}
+@media print{#attest,#org,#models,#tierd,#evidence>.tools,.evidence button,.evidence label{display:none!important}}
