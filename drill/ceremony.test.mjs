@@ -147,6 +147,13 @@ test('witnesses never share a loss domain with their holder (300 random orgs)', 
     const input = randomCase(rand), p = plan(input), {loss} = domains(input.org, input.snapshot);
     const sorted = input.snapshot.keys.map(k => k.key).sort((a, b) => input.snapshot.keys.find(x => x.key === b).weight - input.snapshot.keys.find(x => x.key === a).weight || (a < b ? -1 : 1));
     const ids = person => new Set(sorted.flatMap((k, i) => input.org.holdings.find(h => h.key === k)?.person === person ? [loss[i]] : []));
+    // Completeness: the witness is the first other holder whose loss domains are disjoint, and none means none.
+    const holders = input.org.people.filter(q => input.org.holdings.some(h => h.person === q.id));
+    for (const r of p.roles.filter(r => r.role === 'witness')) {
+      const holder = input.org.holdings.find(h => h.key === r.keys[0]).person;
+      const first = holders.find(q => q.id !== holder && [...ids(q.id)].every(d => !ids(holder).has(d)));
+      assert.equal(r.person, first ? first.label : null);
+    }
     for (const r of p.roles.filter(r => r.role === 'witness' && r.person)) {
       witnessed++;
       const holder = input.org.holdings.find(h => h.key === r.keys[0]).person, witness = 'Person ' + r.person.slice(7);

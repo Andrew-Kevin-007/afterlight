@@ -26,7 +26,8 @@ function randomCase(rand) {
   const sorted = assess(s).signers.map(x => x.key);
   const gone = sorted.filter(() => rand() < .4);
   if (!gone.length) gone.push(sorted[Math.floor(rand() * n)]);
-  const availableKeys = sorted.filter(x => !gone.includes(x) && rand() < .8);
+  // Keys in the incident may still be listed as available; they must not count.
+  const availableKeys = sorted.filter(x => (gone.includes(x) ? rand() < .3 : rand() < .8));
   const kind = kinds.filter(x => x !== 'departed-signer')[Math.floor(rand() * 3)];
   const devices = rand() < .5 ? undefined : sorted.map(() => Math.floor(rand() * Math.min(n, 3)));
   return {snapshot: s, devices, availableKeys, incident: {kind, keys: gone}, k};
@@ -87,6 +88,7 @@ test('action and contain follow assess() and the firewall (300 random layouts)',
     if (want === 'remove-key' || want === 'race-remove') {
       const after = {...snapshot, keys: snapshot.keys.filter(x => !incident.keys.includes(x.key))};
       const direct = check(snapshot, after, devices, availableKeys.filter(x => !incident.keys.includes(x)));
+      assert.ok(!r.steps[0].who.some(w => incident.keys.some(k => w === k.slice(0, 4) + '…' + k.slice(-4))));
       const contain = r.steps.find(x => x.id === 'contain');
       assert.equal(contain.verdict, direct.verdict);
       for (const reason of direct.reasons) assert.ok(contain.text.includes(reason.text));
