@@ -21,43 +21,63 @@ Signer assurance for Stellar
     <div class="dock" aria-hidden="true"><img src="/dock.svg" width="344" height="70" alt=""></div>
   </figure>
 
-  <section id="experiment" class="chapter">
-    <h2>Two keys can disappear together.</h2>
-    <figure class="mapping">
-      <div id="deviceScene" aria-hidden="true">
-        <div class="computer"><i></i><span>Laptop · 2 keys</span></div>
-        <div class="phone"><i></i><span>Phone · 1 key</span></div>
-        <div class="map-window">
-          <div class="map-wall"></div>
-          <div class="map-content">
-            <strong>Three-key treasury</strong>
-            <div class="map-meta">3 keys on 2 devices</div>
-            <div><span>Finance lead</span> Laptop <b class="switch-key">Lost</b></div>
-            <div><span>Operations</span> Laptop <b class="switch-key">Lost</b></div>
-            <div><span>Backup key</span> Phone <b>Available</b></div>
-          </div>
-        </div>
-        <div class="caption ready-note"><b>All three keys available</b><span>Two signatures approve a payment.</span></div>
-        <div class="caption lost-note"><b>One key left</b><span>A payment still needs two.</span></div>
+  <nav class="loop" aria-label="The assurance loop">
+    <ol>
+      <li><a href="/review"><small>01</small><b>Detect</b><span>Signer review</span></a></li>
+      <li><a href="/review#laptop"><small>02</small><b>Simulate</b><span>Lost laptop</span></a></li>
+      <li><a href="/review#practice-000"><small>03</small><b>Fix</b><span>Ranked repairs</span></a></li>
+      <li><a href="/review#firewall"><small>04</small><b>Block</b><span>Change firewall</span></a></li>
+      <li><a href="/drill#start-drill"><small>05</small><b>Rehearse</b><span>Testnet drill</span></a></li>
+      <li><a href="/drill#proof"><small>06</small><b>Prove</b><span>Testnet evidence</span></a></li>
+    </ol>
+  </nav>
+
+  <section id="experiment" class="chapter" aria-labelledby="computedTitle">
+    <header class="head">
+      <p class="eyebrow">Detect · Simulate</p>
+      <h2 id="computedTitle">Every failure, computed.</h2>
+      <p class="lede">Afterlight checks every combination of lost and stolen devices, up to <span data-engine="limit">4,096</span> per layout, and returns the minimal attack paths, the single points of failure, and a proof when no threshold can work.</p>
+    </header>
+    <div class="bench" id="bench" data-verdict="pending">
+      <form class="layout" id="layout" aria-describedby="layoutHint">
+        <p id="layoutHint" class="hint">Move three keys between devices and watch the result change.</p>
+        <div class="map" id="map"></div>
+      </form>
+      <div class="result">
+        <p class="verdict" aria-live="polite"><i aria-hidden="true"></i><span id="verdict">Loading the compiler…</span></p>
+        <dl class="figures" id="figures"></dl>
+        <div class="rail" id="rail"></div>
+        <p class="evidence" id="checked"></p>
       </div>
-      <button class="playback icon-btn" hidden aria-controls="deviceScene" aria-label="Play device example">@@icon:play@@</button>
-      <figcaption class="sr-only">Losing the shared laptop removes two of three signing keys. The one on the phone falls short of the payment threshold.</figcaption>
-    </figure>
-    <div class="thirds">
-      <div><h3>Detect the weak spot</h3><p>Start with a public Stellar address. See which keys can send payments and which can replace signers.</p></div>
-      <div><h3>Simulate the bad day</h3><p>Group keys by device, then lose a laptop or hand it to a thief. Afterlight checks every combination and names each path to your funds.</p></div>
-      <div><h3>Ship the smallest fix</h3><p>Get the smallest repair that closes the gap without stranding the keys you hold, ready to sign in your own wallet.</p></div>
     </div>
-    <a class="textlink" href="/review#laptop">Try the lost laptop example</a>
   </section>
 
-  <section class="chapter race" id="drill">
-    <h2>What if the thief signs first?</h2>
-    <div class="thirds">
-      <div><h3>Arm a freeze</h3><p>Two of three test accounts let a separate key trigger a one-time freeze. Each starts with 1,000 LFUND.</p></div>
-      <div><h3>Race the thief</h3><p>The thief drains the ordinary account and strips one freeze in time. On the third account, the freeze lands first.</p></div>
-      <div><h3>Check the receipts</h3><p>The stolen key tries to spend again and fails. Download the report and match every hash on Stellar testnet.</p></div>
-    </div>
+  <section class="chapter split" aria-labelledby="fixTitle">
+    <header class="head">
+      <p class="eyebrow">Fix</p>
+      <h2 id="fixTitle">The fix, written for you.</h2>
+      <p class="lede">Ranked repairs that never strand the keys you hold, exported as an unsigned Stellar transaction you sign in your own wallet.</p>
+      <a class="textlink" href="/review#practice-000">Open the fix planner</a>
+    </header>
+    <div class="card fix" id="fix"></div>
+  </section>
+
+  <section class="chapter split" aria-labelledby="firewallTitle">
+    <header class="head">
+      <p class="eyebrow">Block</p>
+      <h2 id="firewallTitle">A firewall for signer changes.</h2>
+      <p class="lede">Paste any transaction. If it would strand your keys, lower your defences or open a payment attack, Afterlight blocks it before anyone signs.</p>
+      <a class="textlink" href="/review#firewall">Check a change</a>
+    </header>
+    <ol class="card gate" id="gate"></ol>
+  </section>
+
+  <section class="chapter proofs" id="drill" aria-labelledby="proofTitle">
+    <header class="head">
+      <p class="eyebrow">Rehearse · Prove</p>
+      <h2 id="proofTitle">Proof, not promises.</h2>
+      <p class="lede">Recorded testnet drill: <span data-report="issued">3,000</span> LFUND issued, <span data-report="retained">1,000</span> retained and locked, <span data-report="confirmed">11</span> confirmed transactions, receipts checked against Horizon.</p>
+    </header>
     <figure class="desktop" data-tour>
       <div class="mac">
         <div class="titlebar" aria-hidden="true">
@@ -71,11 +91,60 @@ Signer assurance for Stellar
       <h3>Recorded testnet drill · <span data-report="date">17 December 2026</span></h3>
       <a class="textlink" id="report" href="@@report@@" download="afterlight-example.json">Download report</a>
     </div>
-    <dl class="thirds stats">
+    <dl class="stats">
       <div><dt>LFUND issued across three accounts</dt><dd data-report="issued">3,000</dd></div>
       <div><dt>LFUND retained and locked</dt><dd data-report="retained">1,000</dd></div>
       <div><dt>Transactions confirmed on testnet</dt><dd data-report="confirmed">11</dd></div>
     </dl>
+    <details class="receipts" id="receipts" hidden>
+      <summary>Confirmed transactions</summary>
+      <ol></ol>
+    </details>
+  </section>
+
+  <section class="chapter" aria-labelledby="fitTitle">
+    <header class="head">
+      <h2 id="fitTitle">Where Afterlight fits.</h2>
+    </header>
+    <table class="compare">
+      <caption class="sr-only">What each tool does for a multisig treasury</caption>
+      <tbody>
+        <tr><th scope="row">Explorer</th><td>Shows configuration.</td></tr>
+        <tr><th scope="row">Wallet</th><td>Signs what it is given.</td></tr>
+        <tr><th scope="row">Vault</th><td>Holds funds, assumes the signer set is sound.</td></tr>
+        <tr><th scope="row">Monitoring</th><td>Reports changes after they happen.</td></tr>
+        <tr><th scope="row">Audit firm</th><td>Expert, slow, point in time.</td></tr>
+        <tr class="us"><th scope="row"><img src="/mark.svg" width="22" height="22" alt=""> Afterlight</th><td>Simulates failure, writes the fix, blocks unsafe changes, proves recovery on chain.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="chapter audience" aria-labelledby="teamsTitle">
+    <header class="head">
+      <h2 id="teamsTitle">Built for teams with real money in multisig.</h2>
+      <ul class="tags">
+        <li>Protocol treasuries</li><li>Grant programs</li><li>Anchors</li><li>Payment operators</li>
+      </ul>
+    </header>
+    <div class="pricing">
+      <p class="eyebrow">Pricing we are testing</p>
+      <div class="tiers">
+        <div><h3>Free</h3><p>Account check and simulator.</p></div>
+        <div><h3>Paid</h3><p>Continuous assurance and audit evidence, per treasury.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" aria-labelledby="standardsTitle">
+    <header class="head">
+      <h2 id="standardsTitle">Standards in use.</h2>
+    </header>
+    <ul class="standards">
+      <li><code>SEP-7</code><p>Signing links for fixes.</p></li>
+      <li><code>SEP-23</code><p>Key validation.</p></li>
+      <li><code>SEP-53</code><p>Wallet message proofs.</p></li>
+      <li><code>CAP-87</code><p>ML-DSA verification in the recorded recovery.</p></li>
+    </ul>
   </section>
 
   <section class="chapter scenarios">
@@ -91,12 +160,17 @@ Signer assurance for Stellar
     </div>
   </section>
 
-  <section class="chapter closing">
-    <h2>Find the gap before a key goes missing.</h2>
-    <p>Afterlight never asks for your secret key and never signs for your accounts. Account checks are read-only, and drills run on disposable testnet accounts. Successor recovery and the ML-DSA proof are recorded evidence from the native drill.</p>
+  <section class="chapter closing" aria-labelledby="closeTitle">
+    <h2 id="closeTitle">Find the gap before a key goes missing.</h2>
+    <ul class="bounds">
+      <li>@@icon:lock@@ Afterlight never asks for your secret key and never signs for your accounts.</li>
+      <li>@@icon:search@@ Account checks are read-only.</li>
+      <li>@@icon:shield@@ Drills use disposable testnet accounts.</li>
+      <li>@@icon:file@@ Recovery is recorded native evidence.</li>
+    </ul>
     <div class="actions">
-      <a class="primary" href="/dashboard">Check an account</a>
-      <a class="secondary" href="/review#laptop">Break a sample treasury</a>
+      <a class="primary" href="/review#laptop">Break a sample treasury</a>
+      <a class="secondary" href="/dashboard">Check an account</a>
     </div>
   </section>
 </div>

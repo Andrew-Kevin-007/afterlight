@@ -65,7 +65,7 @@ These follow the hackathon's judging-integrity rule.
 
 ## F3 · Freeze console film (`drill`)
 
-**Where:** under "What if the thief signs first?", inside the Mac window titled "Freeze console".
+**Where:** in "Proof, not promises.", inside the Mac window titled "Freeze console".
 
 **Files:** `drill.png` and `drill.webm`/`.mp4` at 1656 × 984, both required (20 to 40 s loop), and optional `-phone` versions at 588 × 1044.
 

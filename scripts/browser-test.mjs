@@ -100,9 +100,18 @@ async function exercise(client,origin){
         assert.ok(await js('(s=>!!s&&s.getBoundingClientRect().height>40)(document.querySelector(\'[data-frame="'+id+'"]\'))'),'Frame '+id+' missing or collapsed');
       await js('document.querySelector(".cases").scrollIntoView()');
       await waitFor('[...document.querySelectorAll(".cases img")].every(i=>i.complete&&i.naturalWidth===588)&&document.querySelectorAll(".cases img").length===4');
-      assert.ok(await js('document.querySelector(".mapping").classList.contains("paused")||!document.querySelector(".mapping").classList.contains("motion-enabled")'),'Reduced motion should hold the device example still');
-      await js('document.querySelector(".stats").scrollIntoView()');
-      await waitFor('document.querySelector("[data-report=confirmed]").textContent==="11"');
+      // The landing examples are computed by the engine as their section nears.
+      await js('document.getElementById("experiment").scrollIntoView()');
+      await waitFor('document.querySelectorAll("#figures dd").length===3');
+      assert.deepEqual(await js('Array.from(document.querySelectorAll("#figures dd"),d=>d.textContent)'),['0','1','1']);
+      assert.equal(await js('document.getElementById("bench").dataset.verdict'),'broken');
+      assert.deepEqual(await js('Array.from(document.querySelectorAll("#map li"),l=>l.dataset.tone??"")'),['bad','good','']);
+      await js('document.querySelector("input[name=key1][value=\'2\']").click()');
+      assert.equal(await js('document.getElementById("bench").dataset.verdict'),'holds');
+      assert.match(await text('verdict'),/No single point of failure/);
+      assert.ok(await js('document.querySelectorAll("#fix .ranked li").length>=1&&!!document.querySelector("#fix .tx dd")'));
+      assert.deepEqual(await js('Array.from(document.querySelectorAll("#gate li"),l=>l.dataset.verdict)'),['block','warn','warn','allow']);
+      await waitFor('!document.getElementById("receipts").hidden');
       assert.deepEqual(await js('Array.from(document.querySelectorAll(".stats dd"),d=>d.textContent)'),['3,000','1,000','11']);
       await click('dismiss');
       assert.equal(await js('document.getElementById("notice").hidden'),true);
@@ -343,14 +352,9 @@ async function exercise(client,origin){
   await click('clearLog');
   await click('clearLog');
   assert.equal(await js('localStorage.length'),0);
-  // A fresh landing with motion: the device example animates and pauses on request.
+  // A fresh landing with motion: the drill film plays only in view and keeps a manual pause.
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
   await open('/');
-  await js('document.querySelector(".mapping").scrollIntoView({block:"center"})');
-  await waitFor('document.querySelector(".mapping").classList.contains("motion-enabled")&&!document.querySelector(".mapping").classList.contains("paused")');
-  await js('document.querySelector(".mapping .playback").click()');
-  assert.ok(await js('document.querySelector(".mapping").classList.contains("paused")'));
-  // The drill film plays only in view and keeps a manual pause.
   const movie='document.getElementById("drillMovie")',tour='document.querySelector("#drill [data-tour]")';
   assert.equal(await js(movie+'.hasAttribute("src")'),false);
   await js(tour+'.scrollIntoView({block:"center"})');
@@ -384,7 +388,7 @@ async function exercise(client,origin){
   await waitFor(movie+'.currentTime>0.1');
   assert.ok(await js('!document.querySelector("#drill [data-tour] button[data-blocked]")'));
   assert.deepEqual(errors,[],'Uncaught browser or network errors');
-  console.log('Passed six responsive pages, landing frames, device example, docs anchors, compiler worker, firewall block, unsigned fix preview, account assurance, drill schedule, wallet signature verification, muted autoplay, manual playback, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
+  console.log('Passed six responsive pages, landing frames, landing engine examples, docs anchors, compiler worker, firewall block, unsigned fix preview, account assurance, drill schedule, wallet signature verification, muted autoplay, manual playback, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
 }
 
 await withPreview(exercise);

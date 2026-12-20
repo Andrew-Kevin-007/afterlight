@@ -9,7 +9,7 @@ export const files=[...new Set([
   'style.css','workspace.css','home.css','guide.css','console.css','review.css',
   'wallet.mjs','sdk.mjs','timeline.mjs','review.js','policy.mjs','rehearsal.mjs','tour.js','desk.js',
   'site.js','network.mjs','scenarios.mjs','compiler.mjs','compiler-worker.mjs','firewall.mjs','remedy.mjs',
-  'assurance.mjs','drills.mjs','mark.svg','icons.svg','help.svg','dock.svg','freeze.webp','freeze-phone.webp',
+  'assurance.mjs','drills.mjs','showcase.mjs','mark.svg','icons.svg','help.svg','dock.svg','freeze.webp','freeze-phone.webp',
   'stellar.svg','rust.svg','node.svg','inter.woff2','inter-OFL.txt',
   ...(licensed?['die-grotesk.woff2','die-grotesk.css']:[]),
   ...published(media),
