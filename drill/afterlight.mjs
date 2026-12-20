@@ -4,7 +4,9 @@
 // --devices lists the device of each active signer, ordered like the SDK documents (weight descending, then key).
 // One GET to Horizon with --account, none with --file. It writes nothing and posts nothing; drill/watch.mjs
 // keeps baselines and webhooks.
-// Exit codes: 0 none or info, 2 medium, 3 high, 4 critical, 1 bad arguments, 5 the account could not be checked.
+// Exit codes: 0 none or info, 2 medium, 3 high, 4 critical, 1 bad arguments (also a --devices list that does not fit the
+// account), 5 the account could not be checked. With neither --devices nor --org every key is assumed to be on its own
+// device, so the code is only a gate when one of them is given.
 import {parseArgs} from 'node:util';
 import * as fsp from 'node:fs/promises';
 import {realpathSync} from 'node:fs';
@@ -66,14 +68,20 @@ export async function main(argv, io) {
     if (!/^\d+(,\d+)*$/.test(flags.devices) || !devices.every(Number.isSafeInteger)) return fail('--devices is a comma-separated list of whole numbers.');
   }
 
-  let summary;
+  let account, org, summary;
   try {
-    const account = live
+    account = live
       ? (await watch({account: flags.account, network: flags.network, baseline: null, fetch: io.fetch, now: Date.now()})).current
       : parse(await readJson(io, flags.file));
-    summary = check(account, {devices, org: flags.org === undefined ? undefined : parseOrg(await readJson(io, flags.org))});
+    org = flags.org === undefined ? undefined : parseOrg(await readJson(io, flags.org));
   } catch (error) {
     return fail(error.message, unchecked);
+  }
+  try {
+    summary = check(account, {devices, org});
+  } catch (error) {
+    // The account and the organisation file were read; a --devices list that does not fit is a bad argument.
+    return fail(error.message, devices === undefined ? unchecked : 1);
   }
   io.stdout((flags.json ? JSON.stringify(summary, null, 2) : lines(summary, !live).join('\n')) + '\n');
   return exitCode(summary.severity);

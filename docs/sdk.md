@@ -21,7 +21,7 @@ Tests pin this: the source text is searched for those calls, the import list is 
 
 All of these are self-reported by the caller. The SDK cannot see where a key lives.
 
-Every function checks its input and throws an `Error` with `code: 'invalid-input'`.
+Every function checks its input and throws an `Error` with `code: 'invalid-input'` when it refuses it. A defect (a `TypeError`, `RangeError` and the like, in this code or in the Stellar SDK you passed) throws `code: 'internal-error'` instead, with the original error as `cause`. Treat `internal-error` as a bug to report, not as a request to ask the user again.
 
 ## API
 | Export | Does |
@@ -31,11 +31,11 @@ Every function checks its input and throws an `Error` with `code: 'invalid-input
 | `check(account, {devices?, org?})` | Returns an `afterlight-assurance` summary built from `compile()`. With neither option every key is assumed to sit on its own device, and an info finding says so. |
 | `simulate(account, devices?, lost?)` | Returns `{structure, scenario}`: the full `compile()` result, and `assess(account, lost)` when `lost` lists unavailable keys. |
 | `fix(account, devices, availableKeys, keys?)` | Returns ranked repairs, each `{fix, plan, placeholders}`. A repair that adds a signer needs real keys: pass `keys` (one G address per added signer, in order). Without them `plan` is `null` and `placeholders` lists what is missing. Nothing is built. |
-| `prepare(plan, source, sdk)` | Returns `{xdr, uri, preview}`: the unsigned envelope, a SEP-7 link and a preview decoded from the envelope. `source` is `{address, sequence, network, fee?}`. The Stellar SDK must be passed as `sdk`; it is never taken from `globalThis`. |
+| `prepare(plan, source, sdk)` | Returns `{xdr, uri, preview}`: the unsigned envelope, a SEP-7 link and a preview decoded from the envelope. `source` is `{address, sequence, network, fee?}`. The Stellar SDK must be passed as `sdk`; it is never taken from `globalThis`. The SDK you pass is trusted: it builds the envelope, and the preview is decoded with that SDK's `Transaction` class from the raw envelope. Pass the library you ship, not one a page supplies. |
 | `firewall(before, after, devices, availableKeys)` | Judges a proposed layout against the current one: `allow`, `warn` or `block`, with reasons. |
-| `guardSignerChange({account, after?, envelope?, network, devices?, availableKeys})` | The embed function. Give the proposed layout as `after`, or a pasted `envelope` (this needs the Stellar library on `globalThis.StellarSdk`). Returns `{verdict, reasons, placed, operations, showPrompt}`. |
+| `guardSignerChange({account, after?, envelope?, sdk?, network, devices?, availableKeys})` | The embed function. Give the proposed layout as `after`, or a pasted `envelope`. For an envelope pass the Stellar SDK as `sdk`; without it the guard falls back to `globalThis.StellarSdk`, which is only as trustworthy as the page that sets it. `availableKeys` must list the keys the user really holds; an empty list is refused. Returns `{verdict, reasons, placed, operations, showPrompt}`. |
 | `drift(baseline, current, devices?)` | Compares two baselines of one account and returns the drift report. |
-| `evidence(input)`, `verifyEvidence(report)` | Build the exportable evidence report, and check that its hash matches its content. The hash shows the file is unchanged, not who made it. |
+| `await evidence(input)`, `await verifyEvidence(report)` | Both return Promises. `evidence` resolves to the exportable report; `verifyEvidence` resolves to `true` when the hash matches the content. A Promise is truthy, so `if (verifyEvidence(r))` passes for any input: always `await` it. The hash shows the file is unchanged, not who made it. |
 | `exitCode(severity)` | Process exit code for a severity: 0 for none or info, 2 medium, 3 high, 4 critical. |
 
 ### Severity in `check()`
@@ -48,11 +48,13 @@ A fixed mapping over `compile()`:
 ## Check before a signer change
 This is the flow for a wallet that receives a signer-change transaction to sign.
 
+0. Pass the Stellar SDK you ship as `sdk`; do not rely on `globalThis.StellarSdk`.
 1. Read the account (with the wallet's own Horizon client) and build a baseline with `fromHorizon(record, {network, observed})`. Keep it for the session.
 2. When the user pastes or opens a change, call `guardSignerChange({account, envelope, network, devices, availableKeys})`.
 3. Show the reasons to the user.
-4. If `showPrompt` is `false` (verdict `block`), do not show a signing prompt. A `warn` is a decision for the user, with the reasons in front of them. An `allow` carries no reason; it is not a statement that the change is safe.
-5. Operations the model cannot judge (a home domain, flags, another account's operations) raise an `allow` to at least `warn` and appear in `operations` with `judged: false`.
+4. If the call throws (a malformed envelope, a missing Stellar library, a network mismatch, an invalid account), show no signing prompt. A wallet that catches the error and shows the prompt anyway fails open. `availableKeys` is the list of keys the user really holds; the "keys you hold lose authority" check is only as good as that list.
+5. If `showPrompt` is `false` (verdict `block`), do not show a signing prompt. A `warn` is a decision for the user, with the reasons in front of them. An `allow` carries no reason; it is not a statement that the change is safe.
+6. Operations the model cannot judge (a home domain, flags, another account's operations) raise an `allow` to at least `warn` and appear in `operations` with `judged: false`.
 
 `examples/check-before-signer-change.mjs` runs this offline on `drill/fixtures/drift/account.json`:
 
@@ -65,6 +67,8 @@ node examples/check-before-signer-change.mjs
 node drill/afterlight.mjs check (--account G... --network test|public | --file baseline.json)
   [--devices 0,0,1] [--org org.json] [--json]
 ```
+The exit code is only a gate when the layout is known: with neither `--devices` nor `--org` every key is assumed to sit on its own device (an info finding says so) and shared devices are invisible, so a layout that `--org` rates high can still exit 0. Pass one of them in CI.
+
 `--account` makes one Horizon read through the same code as `drill/watch.mjs`. `--file` reads a saved baseline and makes no request. The command writes nothing and sends nothing.
 
 | Exit code | Meaning |
@@ -73,7 +77,7 @@ node drill/afterlight.mjs check (--account G... --network test|public | --file b
 | 2 | Medium |
 | 3 | High |
 | 4 | Critical |
-| 1 | Bad arguments |
+| 1 | Bad arguments, including a `--devices` list that does not match the account's signers |
 | 5 | The account could not be checked (file unreadable or invalid, Horizon unreachable or invalid) |
 
 ## Limits

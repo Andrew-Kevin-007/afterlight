@@ -112,16 +112,16 @@ const put = (keys, key, weight) => weight === 0 ? keys.filter(k => k.key !== key
  * Decode a pasted transaction envelope (fee bumps use their inner transaction)
  * into the `after` snapshot for check(). Only set-options operations on this
  * account are applied, in order; everything else is listed as not judged.
- * Needs the Stellar SDK on globalThis (web/sdk.mjs loadSdk()). Never signs or submits.
+ * Needs the Stellar SDK: pass it as `sdk`, or it is read from globalThis (web/sdk.mjs loadSdk()). Never signs or submits.
  * @param {string} xdrBase64
  * @param {import('./scenarios.mjs').Snapshot} snapshot Current account state.
  * @param {'test'|'public'} network
  * @param {{type:string,key:string}[]} [special] The account's current hash,
  * pre-authorized and signed-payload signers. With it, weight changes and
  * removals of these signers are judged exactly; without it they are counted.
+ * @param {object} [sdk] The Stellar SDK namespace. Default: globalThis.StellarSdk.
  */
-export function decodeChange(xdrBase64, snapshot, network, special) {
-  const sdk = globalThis.StellarSdk;
+export function decodeChange(xdrBase64, snapshot, network, special, sdk = globalThis.StellarSdk) {
   if (!sdk?.TransactionBuilder) throw Error('Load the Stellar library first.');
   if (!Object.hasOwn(passphrases, network) || (snapshot?.network !== undefined && snapshot.network !== network)) {
     throw Error('Choose the network of this account.');

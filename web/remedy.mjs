@@ -145,8 +145,8 @@ function read(o, address) {
  * @param {object} [sdk] The Stellar SDK namespace.
  */
 export function build(plan, {address, sequence, network, fee = defaultFee} = {}, sdk = globalThis.StellarSdk) {
-  const {Account, Networks, Operation, TransactionBuilder} = sdk ?? {};
-  if (!TransactionBuilder || !Networks?.TESTNET) throw Error('Load the verified Stellar library first.');
+  const {Account, Networks, Operation, Transaction, TransactionBuilder, xdr: xdrTypes} = sdk ?? {};
+  if (!TransactionBuilder || !Transaction || !xdrTypes?.TransactionEnvelope || !Networks?.TESTNET) throw Error('Load the verified Stellar library first.');
   const passphrase = {test: Networks.TESTNET, public: Networks.PUBLIC}[network];
   if (!passphrase || ![undefined, network].includes(plan.network)) throw Error('Build on the account\'s own network, test or public.');
   if (address !== plan.address) throw Error('The transaction source must be the account being fixed.');
@@ -161,7 +161,9 @@ export function build(plan, {address, sequence, network, fee = defaultFee} = {},
   for (const op of plan.operations) builder.addOperation(Operation.setOptions(options(op, address)));
   const xdr = builder.setTimeout(validity).build().toXDR();
   // Preview what the envelope says, not what was meant: decode it and re-walk every state.
-  const tx = TransactionBuilder.fromXDR(xdr, passphrase);
+  // Read the raw envelope with Transaction itself, not the builder's own fromXDR, so the check does not run
+  // through the same path that produced the bytes.
+  const tx = new Transaction(xdrTypes.TransactionEnvelope.fromXDR(xdr, 'base64'), passphrase);
   const {after, steps} = walk(plan.before, tx.operations.map(o => read(o, address)), new Set(plan.held));
   if (tx.source !== address || compare(after, plan.after).changed) throw Error('The transaction does not produce the planned account.');
   return {

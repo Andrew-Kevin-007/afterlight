@@ -99,7 +99,7 @@ test('bad arguments exit 1 and name nothing the caller passed', async () => {
 test('a check that could not run exits 5 and leaks no path or file contents', async () => {
   const cases = [
     ['check', '--file', 'missing.json'], ['check', '--file', 'bad.json'], ['check', '--file', 'base.json', '--org', 'bad.json'],
-    ['check', '--file', 'base.json', '--org', 'missing.json'], ['check', '--file', 'base.json', '--devices', '0,1'],
+    ['check', '--file', 'base.json', '--org', 'missing.json'],
     ['check', '--file', 'base.json', '--org', 'other.json'],
   ];
   for (const argv of cases) {
@@ -131,4 +131,13 @@ test('the source has no way to write, and a real run leaves the directory unchan
   } finally {
     rmSync(dir, {recursive: true, force: true});
   }
+});
+
+test('a --devices list that does not fit the account is a bad argument (1), not an unchecked account (5)', async () => {
+  const short = await run('check', '--file', 'base.json', '--devices', '0,1');
+  assert.equal(short.code, 1);
+  assert.deepEqual(short.out, []);
+  assert.equal(/secret|base\.json/.test(short.err.join('')), false);
+  assert.equal((await run('check', '--file', 'bad.json', '--devices', '0,1')).code, 5, 'an unreadable account stays 5');
+  assert.equal((await run('check', '--file', 'other.json', '--org', 'shared.json')).code, 5, 'an organisation that does not fit stays 5');
 });

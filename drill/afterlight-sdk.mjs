@@ -3,7 +3,8 @@
 // Every verdict comes from compile(), assess() or firewall.check(); this file validates input,
 // maps results to one summary and nothing else. It reads no network, signs nothing, sends nothing
 // and stores nothing: the caller passes records in and acts on what comes back.
-// Errors are Error objects with code 'invalid-input'. A device map lists the device of each key,
+// Errors are Error objects with code 'invalid-input' (the input was refused) or 'internal-error' (a defect, with the
+// original error as `cause`). A device map lists the device of each key,
 // ordered like assess(account).signers (weight descending, then key).
 import {compile, fixes} from '../web/compiler.mjs';
 import {assess, publicAddress} from '../web/scenarios.mjs';
@@ -31,8 +32,17 @@ const order = ['info', 'medium', 'high', 'critical'];
 const letter = d => (d >= 26 ? letter((d / 26 | 0) - 1) : '') + String.fromCharCode(65 + d % 26);
 
 const invalid = (message, cause) => Object.assign(Error(message, {cause}), {code: 'invalid-input'});
-const fail = error => { throw error?.code === 'invalid-input' ? error : invalid(error?.message ?? 'Invalid input.', error); };
-/** Run `fn`, turning any failure (also a rejected promise) into an 'invalid-input' error. */
+// A TypeError, RangeError and the like is a defect (here, in a module or in the SDK the caller passed in), never
+// a verdict on the input, so it must not look like one: callers that retry or re-ask on 'invalid-input' would hide it.
+const defects = [TypeError, RangeError, ReferenceError, SyntaxError, EvalError, URIError];
+const fail = error => {
+  if (error?.code === 'invalid-input' || error?.code === 'internal-error') throw error;
+  if (defects.some(kind => error instanceof kind)) {
+    throw Object.assign(Error('Internal error: ' + error.message, {cause: error}), {code: 'internal-error'});
+  }
+  throw invalid(error?.message ?? 'Invalid input.', error);
+};
+/** Run `fn`, turning a failure (also a rejected promise) into an 'invalid-input' error, or 'internal-error' for a defect. */
 const guard = fn => (...args) => {
   try {
     const result = fn(...args);
@@ -48,7 +58,8 @@ const guard = fn => (...args) => {
  * @param {{network:'public'|'test',observed:string}} when observed: ISO time of the read.
  * @returns {Baseline}
  */
-export const fromHorizon = guard((record, {network, observed} = {}) => {
+export const fromHorizon = guard((record, when) => {
+  const {network, observed} = when ?? {};
   if (!networks.includes(network)) throw invalid('Choose test or public.');
   return snapshot({...review(record), holdings: holdings(record), network, ledger: record.last_modified_ledger, observed});
 });
@@ -80,8 +91,8 @@ const basisLabel = {
  * @param {{devices?:number[],org?:object}} [options] Neither: every key is assumed to sit on its own device.
  * @returns {AssuranceSummary}
  */
-export const check = guard((account, options = {}) => {
-  const {basis, loss, theft, unmapped} = structure(account, options);
+export const check = guard((account, options) => {
+  const {basis, loss, theft, unmapped} = structure(account, options ?? {});
   const lossRun = compile(account, loss), theftRun = loss === theft ? lossRun : compile(account, theft);
   const tooLarge = Boolean(lossRun.tooLarge || theftRun.tooLarge);
   const findings = [];
@@ -154,14 +165,16 @@ export const fix = guard((account, devices, availableKeys, keys = []) => {
 
 /**
  * Unsigned transaction, preview and SEP-7 link for a plan. The Stellar SDK must be passed in: it is never
- * looked up on globalThis, so a page cannot swap one in.
+ * looked up on globalThis, so a page cannot swap one in. The SDK you pass is trusted: the preview is decoded
+ * from the envelope with that SDK's own classes, so a tampered SDK could make a preview and an envelope disagree
+ * with what you meant. Pass the library you ship, not one a page supplies.
  * @param {object} fixPlan A plan from fix().
  * @param {{address:string,sequence:string,network:'public'|'test',fee?:number}} source
  * @param {object} sdk The Stellar SDK namespace.
  */
 export const prepare = guard((fixPlan, source, sdk) => {
   if (!sdk?.TransactionBuilder) throw invalid('Pass the Stellar SDK as the third argument.');
-  return build(fixPlan, source, sdk);
+  return build(fixPlan, source ?? {}, sdk);
 });
 
 /**
@@ -174,16 +187,20 @@ export const firewall = guard((before, after, devices, availableKeys) =>
 
 /**
  * The embed function: call it before showing a signing prompt for a signer change. Give the proposed layout
- * as `after`, or a pasted `envelope` (needs globalThis.StellarSdk, as decodeChange documents). A block means
- * the wallet must not show a prompt. An operation the model cannot judge raises allow to at least warn.
- * @param {{account:Snapshot|Baseline,after?:Snapshot,envelope?:string,network:'public'|'test',devices?:number[],availableKeys:string[]}} change
+ * as `after`, or a pasted `envelope`. For an envelope pass the Stellar SDK as `sdk`: without it the guard falls back
+ * to globalThis.StellarSdk, which is only as trustworthy as the page that sets it. A block means the wallet must not
+ * show a prompt, and so does any thrown error: never show the prompt after a failure. `availableKeys` must list the
+ * keys the user really holds (an empty list is refused). An operation the model cannot judge raises allow to at least warn.
+ * @param {{account:Snapshot|Baseline,after?:Snapshot,envelope?:string,sdk?:object,network:'public'|'test',devices?:number[],availableKeys:string[]}} change
  */
-export const guardSignerChange = guard(({account, after, envelope, network, devices, availableKeys} = {}) => {
+export const guardSignerChange = guard(change => {
+  const {account, after, envelope, sdk, network, devices, availableKeys} = change ?? {};
+  if (!Array.isArray(availableKeys) || !availableKeys.length) throw invalid('List the keys you hold in availableKeys.');
   if ((after === undefined) === (envelope === undefined)) throw invalid('Give either the proposed layout or an envelope.');
   if (!networks.includes(network) || (account?.network !== undefined && account.network !== network)) {
     throw invalid('Choose the network of this account.');
   }
-  const decoded = envelope === undefined ? null : decodeChange(envelope, account, network, account?.special);
+  const decoded = envelope === undefined ? null : decodeChange(envelope, account, network, account?.special, sdk);
   const result = firewallCheck(account, decoded?.after ?? after, devices ?? undefined, availableKeys);
   const unjudged = decoded?.operations.filter(o => !o.judged) ?? [];
   const reasons = unjudged.length
@@ -199,8 +216,15 @@ export const guardSignerChange = guard(({account, after, envelope, network, devi
  */
 export const drift = guard((baseline, current, devices) => diff(baseline, current, devices ?? undefined));
 
-/** The exportable evidence report. @see ../web/evidence.mjs build(). */
+/**
+ * The exportable evidence report. Returns a Promise: await it. @see ../web/evidence.mjs build().
+ * @returns {Promise<object>}
+ */
 export const evidence = guard(input => buildEvidence(input));
 
-/** True when the report's hash matches its content. The hash shows the export is unchanged, not who made it. */
+/**
+ * Resolves true when the report's hash matches its content. The hash shows the export is unchanged, not who made it.
+ * It returns a Promise, which is truthy for any input: `if (verifyEvidence(r))` always passes, so write `await`.
+ * @returns {Promise<boolean>}
+ */
 export const verifyEvidence = guard(report => verifyReport(report));

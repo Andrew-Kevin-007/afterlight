@@ -423,3 +423,65 @@ test('the example runs offline and stops at a block', async () => {
   assert.match(r.stdout, /Account check: info/);
   assert.match(r.stdout, /Verdict: block \| show a signing prompt: false/);
 });
+
+test('evidence and verifyEvidence return Promises, which are truthy for any input', async () => {
+  const pending = sdk.verifyEvidence({format: 'x'});
+  assert.ok(pending instanceof Promise, 'a caller must await it');
+  assert.equal(await pending, false);
+  const built = sdk.evidence({baseline, now: Date.UTC(2026, 11, 21)});
+  assert.ok(built instanceof Promise);
+  await built;
+});
+
+test('a defect is an internal-error, never an invalid-input, and null options are refused cleanly', () => {
+  const [plain] = sdk.fix(weak, undefined, keysOf(weak));
+  const source = {address: weak.address, sequence: '4294967296', network: 'test'};
+  class Broken extends stellar.TransactionBuilder {
+    constructor() { super(new stellar.Account(weak.address, '1'), {fee: '100', networkPassphrase: stellar.Networks.TESTNET}); throw RangeError('boom internal'); }
+  }
+  let error;
+  try { sdk.prepare(plain.plan, source, {...stellar, TransactionBuilder: Broken}); } catch (e) { error = e; }
+  assert.equal(error?.code, 'internal-error');
+  assert.ok(error.cause instanceof RangeError);
+  assert.match(error.message, /boom internal/);
+  // A deliberate refusal keeps its code, also when it comes from a module.
+  assert.equal(codeOf(() => sdk.prepare(plain.plan, {...source, sequence: 'x'}, stellar)), 'invalid-input');
+  assert.equal(codeOf(() => sdk.check(baseline, null)), null, 'null options mean none');
+  assert.equal(codeOf(() => sdk.fromHorizon(record, null)), 'invalid-input');
+  assert.equal(codeOf(() => sdk.guardSignerChange(null)), 'invalid-input');
+  assert.equal(codeOf(() => sdk.prepare(plain.plan, null, stellar)), 'invalid-input');
+});
+
+test('guardSignerChange takes the Stellar SDK as an argument, so a swapped global cannot change the verdict', () => {
+  const held = keysOf(baseline);
+  const lockout = envelope(baseline, [{highThreshold: 9}]);
+  const change = {account: baseline, network: 'test', availableKeys: held, envelope: lockout};
+  const benign = stellar.TransactionBuilder.fromXDR(envelope(baseline, [{homeDomain: 'a.example'}]), stellar.Networks.TESTNET);
+  globalThis.StellarSdk = {...stellar, TransactionBuilder: {fromXDR: () => benign}};
+  try {
+    assert.equal(sdk.guardSignerChange({...change, sdk: stellar}).verdict, 'block', 'the passed SDK wins over the global');
+    assert.equal(sdk.guardSignerChange(change).verdict, 'warn', 'only the fallback can be fooled');
+  } finally {
+    delete globalThis.StellarSdk;
+  }
+  assert.equal(sdk.guardSignerChange({...change, sdk: stellar}).verdict, 'block', 'no global is needed');
+  assert.equal(codeOf(() => sdk.guardSignerChange({...change, sdk: {}})), 'invalid-input');
+});
+
+test('guardSignerChange refuses an empty list of held keys, which would make the authority check vacuous', () => {
+  const change = {account: baseline, network: 'test', after: structuredClone(baseline)};
+  assert.equal(codeOf(() => sdk.guardSignerChange({...change, availableKeys: []})), 'invalid-input');
+});
+
+test('prepare does not trust the builder\'s own fromXDR to describe the envelope it built', () => {
+  const [plain] = sdk.fix(weak, undefined, keysOf(weak));
+  const source = {address: weak.address, sequence: '4294967296', network: 'test'};
+  const honest = sdk.prepare(plain.plan, source, stellar);
+  const evil = new stellar.TransactionBuilder(new stellar.Account(weak.address, '4294967296'), {fee: '100', networkPassphrase: stellar.Networks.TESTNET})
+    .addOperation(stellar.Operation.setOptions({masterWeight: 0})).setTimeout(60).build().toXDR();
+  class Lying extends stellar.TransactionBuilder {
+    build() { return {toXDR: () => evil}; }
+    static fromXDR() { return stellar.TransactionBuilder.fromXDR(honest.xdr, stellar.Networks.TESTNET); }
+  }
+  assert.equal(codeOf(() => sdk.prepare(plain.plan, source, {...stellar, TransactionBuilder: Lying})), 'invalid-input');
+});
