@@ -14,7 +14,7 @@ const day = 864e5;
 export const assumptions = Object.freeze([
   'Each recovery server is modelled as a classic signer whose key you entered. No server is called, run or chosen for you.',
   'Server names and identity dates are self-reported and are not checked against any server.',
-  'ASSUMPTION, not checked against the SEP-30 text: the identity methods are stellar_address, phone_number and email.',
+  'The identity methods stellar_address, phone_number and email are the common ones in the SEP-30 text (checked 20 Dec 2026). A server may define others, which are not modelled.',
   'A server whose newest identity is at least the stale limit old is treated as unavailable for recovery. A server with no dates is not treated as stale.',
   'Recovery means adding a new device key, which needs the high threshold.',
 ]);

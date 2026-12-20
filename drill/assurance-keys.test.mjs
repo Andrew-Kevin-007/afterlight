@@ -177,3 +177,7 @@ test('confirmation is stale from exactly 90 days, and the limit is a parameter',
   assert.throws(() => findings([entry('a')], NOW, {staleDays: 0}), /stale days/);
   assert.throws(() => findings([entry('stranger')], NOW, {snapshot: account([1], [1, 1, 1])}), /not in this account/);
 });
+
+test('parse refuses a signer that is not a string', () => {
+  for (const signer of [null, 5, ['a'], {toString: () => 'a'}]) assert.throws(() => parse([entry(signer)]), /custody details are invalid/);
+});

@@ -21,7 +21,7 @@ const step = (id, status, text, source) => ({id, status, text, source});
  * @returns {import('./shapes.mjs').PqSigner[]}
  */
 export function families(snapshot, special = [], baselines = []) {
-  if (!Array.isArray(special) || !special.every(s => s?.type !== 'ed25519_public_key' && kinds[s?.type] && typeof s.key === 'string' && s.key) ||
+  if (!Array.isArray(special) || !special.every(s => s?.type !== 'ed25519_public_key' && Object.hasOwn(kinds, s?.type) && typeof s.key === 'string' && s.key) ||
       !Array.isArray(baselines) || !baselines.every(b => iso(b?.observed) && Array.isArray(b.keys) && (b.special === undefined || Array.isArray(b.special)))) {
     throw Error('Invalid signers or baselines.');
   }

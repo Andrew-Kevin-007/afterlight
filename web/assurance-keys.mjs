@@ -40,7 +40,7 @@ const shared = c => c.binding !== 'device-bound' && c.platformAccount !== null;
 export function parse(entries) {
   need(Array.isArray(entries) && entries.length <= maxEntries && entries.every(c =>
     exact(c, 'backup,binding,confirmed,device,kind,platformAccount,signer') &&
-    (publicAddress(c.signer) || /^[A-Za-z0-9_-]{1,32}$/.test(c.signer)) &&
+    typeof c.signer === 'string' && (publicAddress(c.signer) || /^[A-Za-z0-9_-]{1,32}$/.test(c.signer)) &&
     kinds.includes(c.kind) && bindings.includes(c.binding) && label(c.device) &&
     (c.platformAccount === null || label(c.platformAccount)) && (c.backup === null || label(c.backup)) &&
     (c.confirmed === null || Number.isFinite(isoTime(c.confirmed)))) &&

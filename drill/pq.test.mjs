@@ -141,3 +141,8 @@ test('a snapshot where changes are unreachable has no elliptic-only finding',()=
   const p={...s,limits:{low_threshold:1,med_threshold:2,high_threshold:9}};
   assert.ok(!plan(p).findings.some(f=>f.code==='elliptic-only'));
 });
+
+test('a special signer type must be a real type, never an inherited property name',()=>{
+  for(const type of ['constructor','toString','__proto__'])
+    assert.throws(()=>families(s,[{type,key:'x'}]),/Invalid signers or baselines/);
+});
