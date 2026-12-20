@@ -1,0 +1,36 @@
+{
+  "createKey": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+  "configAuthority": "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE",
+  "threshold": 2,
+  "timeLock": 7200,
+  "transactionIndex": 12,
+  "staleTransactionIndex": 3,
+  "rentCollector": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+  "bump": 254,
+  "members": [
+    {
+      "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "permissions": {
+        "mask": 7
+      }
+    },
+    {
+      "key": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+      "permissions": {
+        "mask": 7
+      }
+    },
+    {
+      "key": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+      "permissions": {
+        "mask": 7
+      }
+    },
+    {
+      "key": "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+      "permissions": {
+        "mask": 5
+      }
+    }
+  ]
+}

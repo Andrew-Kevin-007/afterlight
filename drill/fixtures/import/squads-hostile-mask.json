@@ -1,0 +1,11 @@
+{
+  "members": [
+    {
+      "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "permissions": {
+        "mask": 1.5
+      }
+    }
+  ],
+  "threshold": 1
+}
