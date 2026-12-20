@@ -33,6 +33,7 @@ function findingList(el, findings) {
     const item = el('li', rank(f.severity) >= rank('high') ? 'warn' : '');
     item.dataset.severity = f.severity;
     item.append(el('b', '', severity[f.severity] + ': '), f.text);
+    if (f.subject !== undefined && f.subject !== null) item.append(el('span', 'small', ` (${f.subject})`));
     ul.append(item);
   }
   return ul;

@@ -65,3 +65,13 @@ test('hostile labels stay text and the keys panel says self-reported', () => {
   assert.throws(() => renderKeys(clean, [{source: 'observed'}]), /key custody/);
   assert.throws(() => renderKeys(clean, 'x'), /key custody/);
 });
+
+test('each finding names its subject, so two passkeys can be told apart', () => {
+  const passkey = n => ({signer: key(n), kind: 'passkey', binding: 'device-bound', device: 'phone', platformAccount: null, backup: null, confirmed: null});
+  const box = new Node('div');
+  renderKeys(box, findings([passkey(1), passkey(2)], Date.now()));
+  const lines = find(box, 'li').map(text).filter(t => t.includes('no backup'));
+  assert.equal(lines.length, 2);
+  assert.ok(lines[0].includes(key(1)) !== lines[1].includes(key(1)));
+  assert.ok(lines.some(t => t.includes(key(2))));
+});
