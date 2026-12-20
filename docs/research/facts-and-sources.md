@@ -209,3 +209,36 @@ Source: https://lab.stellar.org/network-limits
 - **The hackathon page:** RWA on Stellar grew from about $785 million to more than $5 billion during 2026, and monthly payment volume from $1.8 billion (January) to $18.5 billion (October).
 - **RedStone report, via The Defiant:** over $3B in RWA by mid-2026, but only about $2M in RWA-capable lending pools. https://thedefiant.io/news/defi/stellar-rwa-3-billion-defi-tvl-gap-redstone-report
 - **Issuer-authorized assets** (`AUTH_REQUIRED`) cannot move to a new address without the issuer, which is why same-address protection matters to institutions. The hackathon page also warns that some assets are allowlisted or have clawback enabled.
+
+## 10. Safe and Squads import (Tier D, D3)
+
+Checked 20 Dec 2026 against the public source files named below. Afterlight reads pasted JSON only; it never calls either network.
+
+**Squads** (Solana multisig, program source `Squads-Protocol/v4`, `programs/squads_multisig_program/src/state/multisig.rs`, https://github.com/Squads-Protocol/v4; account reference https://docs.squads.so/main/development/reference/accounts):
+
+| Fact | Used for |
+|---|---|
+| `Multisig` fields: `create_key`, `config_authority`, `threshold` (u16), `time_lock` (u32 seconds), `transaction_index`, `stale_transaction_index`, `rent_collector` (optional), `bump`, `members` | The accepted keys (camelCase in the paste format). |
+| `Member` is `{key, permissions}`; `Permissions` is `{mask}` | The member shape. |
+| Permission bits: Initiate = 1, Vote = 2, Execute = 4; the invariant requires `mask < 8` | The mask range 0 to 7. |
+| The threshold is a count of members with Vote and must be between 1 and that count | The threshold rule. |
+| `MAX_TIME_LOCK` = 3 months = 7,776,000 seconds | The time-lock limit. |
+| `config_authority` defaults to `Pubkey::default()` (autonomous). Any other key makes a "controlled multisig": all config changes (members, threshold) are signed by that authority | The authority rule; the default key is 32 ones in base58. |
+| The invariant requires at least one member each with Initiate, Vote and Execute | Why 0 or 1 executors is flagged. |
+
+- Not confirmed from source: that a time lock applies the same way to every transaction kind, how a Squads member cancels a proposal during the lock (a secondary article says cancellation needs the approval threshold; https://guardian.security/blog/squads-multisig-security/), and what spending-limit accounts hold. Afterlight lists these as lost, never as modelled.
+- Whether a pasted file matches what a wallet exports was not checked: Squads has no standard export file, so the paste format is Afterlight's.
+
+**Safe** (EVM smart account, https://github.com/safe-global/safe-smart-account, `contracts/Safe.sol` and `contracts/base/ModuleManager.sol`):
+
+| Fact | Used for |
+|---|---|
+| A Safe keeps a list of owners and a `threshold`, the number of owners that must confirm | Owners and threshold. |
+| `enableModule(address)` is called through a Safe transaction; an enabled module calls `execTransactionFromModule(to, value, data, operation)` | A module can act with no owner signatures: non-empty `modules` is critical. |
+| Each Safe transaction should carry a different `nonce` to prevent replay (Safe.sol header comment) | `nonce`, kept out of the reading. |
+| A fallback handler and a transaction guard are separate settings | `fallbackHandler` and `guard`, flagged as unmodelled. |
+
+- Not confirmed: how a guard address is read from a deployed Safe, and the contract's version string (the `version` key is Afterlight's name for it), so both are taken as typed. The `masterCopy` key means the singleton the Safe delegates to; it is kept out of the reading.
+- The zero address in `guard` or `fallbackHandler` is read as "none". That is Afterlight's reading of an unset field, not a sourced statement.
+- Safe has no standard export file either. The accepted keys (`owners`, `threshold`, `address`, `nonce`, `version`, `masterCopy`, `modules`, `fallbackHandler`, `guard`) are Afterlight's own paste format, named after Safe's contract getters.
+- Owners may be contract accounts (signature checking differs). That is not modelled: every owner is read as one signer.
