@@ -2,7 +2,7 @@
 
 `drill/afterlight-sdk.mjs` (API version 1) lets a wallet or a script ask the same questions the review workspace asks: is this signer layout safe against loss and theft, and would this change make it worse. It is one file in this repository. It is not published to npm, there is no hosted API, and it needs no server.
 
-Every verdict comes from `compile()`, `assess()` or the firewall check in `web/`. The SDK validates input, calls them and maps the result. It models classic Stellar signing rules only. Smart-account, SEP-30 and passkey models, once merged, are separate and labelled `[SIMULATED CAPABILITY]`.
+Every verdict comes from `compile()`, `assess()` or the firewall check in `web/`. The SDK validates input, calls them and maps the result. It models classic Stellar signing rules only. The smart-account, SEP-30, key-custody and agent models are not part of this SDK. They run in the review workspace and are labelled `[SIMULATED CAPABILITY]`.
 
 ## What the SDK never does
 - It does not sign. It builds an unsigned envelope and nothing else.

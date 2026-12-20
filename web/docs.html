@@ -17,6 +17,14 @@ Documentation
     <a href="#attestation">Signer attestations</a>
     <a href="#organisation">Who holds each key</a>
     <a href="#evidence">Evidence report</a>
+    <b>Models and embedding</b>
+    <a href="#sdk">SDK and check command</a>
+    <a href="#smart-accounts">Smart-account rules</a>
+    <a href="#sep30-recovery">Recovery servers</a>
+    <a href="#key-assurance">Key custody</a>
+    <a href="#post-quantum">Post-quantum checklist</a>
+    <a href="#presets">Vertical presets</a>
+    <a href="#agent-guardrails">Agent guardrails</a>
     <a href="#recovery">Recovery evidence</a>
     <b>Reference</b>
     <a href="#limits">Limits and trust</a>
@@ -260,6 +268,34 @@ Documentation
     <p>Missing input is marked not provided and earns nothing. Full attestation points need every active signing weight to be fresh. Signer keys appear as ordinals, and the account address and ledger numbers only if you include the address. Signer count, weights and thresholds can still identify an account. Person and device labels, amounts, asset names and alert wording are left out; alerts keep only their codes and severities.</p>
     <p>The report carries a SHA-256 hash of its canonical JSON. The hash shows the export is unchanged; it does not show who made it. The badge and index entry can be downloaded once the hash matches. There is no registry and no server.</p>
     <p class="boundary"><b>Self-assessed rubric.</b> Not an audit, certification, insurance assessment or financial advice.</p>
+
+    <h2 id="sdk">SDK and check command</h2>
+    <p class="sub">The same verdicts, for a wallet or a script.</p>
+    <p><code>drill/afterlight-sdk.mjs</code> exposes <code>check</code>, <code>simulate</code>, <code>fix</code>, <code>prepare</code>, <code>firewall</code>, <code>guardSignerChange</code>, <code>drift</code> and <code>evidence</code>. Every verdict comes from <code>compile()</code>, <code>assess()</code> or the firewall in <code>web/</code>. The SDK does not sign, send, fetch, store or price anything, and it models classic signing rules only. <code>drill/afterlight.mjs</code> is a read-only command that makes one Horizon read and exits 0 for none or info, 2 for medium, 3 for high and 4 for critical. <code>examples/check-before-signer-change.mjs</code> runs the wallet flow offline. It is one file in this repository, not a published package and not a hosted API. The reference is <code>docs/sdk.md</code>.</p>
+
+    <h2 id="smart-accounts">Smart-account rules</h2>
+    <p class="sub">A simulation in the shape of OpenZeppelin smart accounts.</p>
+    <p>Under <b>Model what comes next</b>, edit a policy of signers and context rules (thresholds, spending limits, allowed recipients, delays) or fill it from this account’s classic weights. <b>Simulate policy</b> searches every set of lost or stolen devices, as the compiler does, and reports how many devices a thief needs for payments, rule changes and recovery, whether a limit holds and whether a thief who can change rules can lift it. <code class="tag">[SIMULATED CAPABILITY]</code> It models the shape of the policies and runs no contract. Allowlist, delay and recovery rules are modelled as custom policies. Classic accounts have no limits, allowlists or delays, and the fill-in shows only their thresholds.</p>
+
+    <h2 id="sep30-recovery">Recovery servers</h2>
+    <p class="sub">SEP-30 recovery signers, read through the same signature rules.</p>
+    <p>Mark which signers are recovery servers. A recovery server is an ordinary signer, so each scenario (device lost, a server down, an identity gone stale, one server malicious, servers colluding, device stolen) is answered by the signature rules for this account. An identity date at least 90 days old counts as stale, and the boundary day itself counts. Names and dates are yours and are not checked against any server. Recovery can add a new device key when the servers reach the signers threshold. It cannot return funds already moved, and it cannot stop a thief who holds the device key from racing it. <code class="tag">[SIMULATED CAPABILITY]</code></p>
+
+    <h2 id="key-assurance">Key custody</h2>
+    <p class="sub">Self-reported: a browser cannot see where a key lives.</p>
+    <p>For each signer, say whether it is a hardware key, a passkey or a software key, whether it stays on one device or syncs through a platform account, which device and account hold it, where a backup sits and when you last confirmed it. Afterlight never calls the passkey API. It raises findings for passkeys with no backup, custody left unknown, keys that share one synced platform account, confirmations at least 90 days old and software keys, using the account’s thresholds to rate them. The result is labelled self-reported.</p>
+
+    <h2 id="post-quantum">Post-quantum checklist</h2>
+    <p class="sub">What exists, what is rehearsed, and no score.</p>
+    <p>A classic Stellar account signs with Ed25519, which a large quantum computer could break, and the checklist says so. It lists whether the team survives losing a device today, whether a contract account that can verify ML-DSA is planned (self-reported, never observed), whether a recorded testnet rehearsal of a contract-level successor exists, and two steps that wait on Stellar plans not yet shipped. In this workspace the rehearsal step reads no drill log, so it stays to do. A finding appears when the elliptic signers can change keys together. It does not say any account is quantum-safe, and it does not rate one.</p>
+
+    <h2 id="presets">Vertical presets</h2>
+    <p class="sub">A template for one kind of team, compiled like any other.</p>
+    <p>Presets for an anchor or issuer, a grant program, a protocol treasury and a family office are fictional layouts with generic holders. <b>Fit</b> compiles the template and this account and lists each difference: devices survived, single points and attackers. The preset only reorders what matters first. It never changes the rubric points.</p>
+
+    <h2 id="agent-guardrails">Agent guardrails</h2>
+    <p class="sub">What a spending rule would do to an automated signer.</p>
+    <p>Set an agent key, an asset, a limit per payment, a limit per rolling 24 hours, a co-signer threshold, allowed recipients and whether the key is revoked. Six abuse scenarios (prompt injection, small payments in a stream, a payment split into pieces, the wrong asset, use after revocation and a normal payment) are replayed. Each payment is denied, sent for a co-signature or allowed, and the table shows how much moved with no human. <code class="tag">[SIMULATED CAPABILITY]</code> These rules are enforced only by a spending-limit policy on a smart account or an off-chain co-signer. On a classic account an agent key that can sign alone is not limited by any of this, and the panel says so.</p>
 
     <h2 id="recovery">Recovery evidence</h2>
     <p class="sub">What the browser shows, and what was recorded on testnet.</p>

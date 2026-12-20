@@ -122,7 +122,7 @@ async function exercise(client,origin){
     }
     if(path==='/docs/'){
       assert.equal(await js('[...document.querySelectorAll(\'a[href^="#"]\')].filter(a=>!document.getElementById(a.hash.slice(1))).length'),0,'Docs link to a missing anchor');
-      for(const id of ['concepts','compiler','fix-rules','firewall','transactions','drills','drift','attestation','organisation','evidence','recovery','limits','standards'])
+      for(const id of ['concepts','compiler','fix-rules','firewall','transactions','drills','drift','attestation','organisation','evidence','sdk','smart-accounts','sep30-recovery','key-assurance','post-quantum','presets','agent-guardrails','recovery','limits','standards'])
         assert.ok(await js('!!document.getElementById('+JSON.stringify(id)+')'),'Docs section missing: '+id);
     }
     if(path==='/support'){
@@ -331,6 +331,41 @@ async function exercise(client,origin){
   }
   await readCheck('/dashboard',false);
   assert.ok(await js('["attest","org","evidence"].every(id=>!document.getElementById(id).hidden)'));
+  // Tier C models on the same read. They must label simulations, show hostile text as text and make no request.
+  const modelReads=await js('readCount');
+  assert.equal(await js('document.getElementById("models").hidden'),false);
+  await click('sorobanLoad');
+  assert.match(await js('document.getElementById("sorobanPolicy").value'),/afterlight-smart-policy/);
+  await click('sorobanRun');
+  await waitFor('!!document.querySelector("#sorobanOut [data-model=soroban]")');
+  assert.match(await text('sorobanOut'),/\[SIMULATED CAPABILITY\]/);
+  await js('document.getElementById("sorobanPolicy").value="{"');
+  await click('sorobanRun');
+  assert.match(await text('sorobanOut'),/not valid JSON/);
+  await js(`const rows=document.querySelectorAll("#serverRows .model-row"),last=rows[rows.length-1];
+    last.querySelector("input[type=checkbox]").checked=true;last.querySelector("input[type=text]").value="<img src=x onerror=alert(1)>";
+    last.querySelector("input[type=date]").value="2025-01-01"`);
+  await click('recoveryRun');
+  await waitFor('!!document.querySelector("#recoveryOut [data-model=sep30]")');
+  assert.match(await text('recoveryOut'),/\[SIMULATED CAPABILITY\]/);
+  assert.equal(await js('document.querySelectorAll("#recoveryOut img,#serverRows img").length'),0);
+  await click('custodyRun');
+  assert.match(await text('custodyOut'),/at least one signer/);
+  await js('document.querySelector("#custodyRows input[type=text]").value="Laptop"');
+  await click('custodyRun');
+  await waitFor('!!document.querySelector("#custodyOut [data-model=keys]")');
+  assert.match(await text('custodyOut'),/Self-reported key custody/);
+  await click('pqRun');
+  await waitFor('!!document.querySelector("#pqOut li[data-status]")');
+  assert.match(await text('pqOut'),/not a score/);
+  await js('document.querySelector("#presetPicker [data-preset=anchor-issuer]").click()');
+  await waitFor('!!document.querySelector("#presetOut .decision")');
+  assert.match(await text('presetOut'),/template/);
+  assert.match(await text('agentOut'),/\[SIMULATED CAPABILITY\]/);
+  assert.equal(await js('document.querySelectorAll("#agentOut tr").length'),7,'Six abuse scenarios and a header');
+  await js('const perTx=document.getElementById("agent-perTx");perTx.value="0";perTx.dispatchEvent(new Event("input"))');
+  assert.match(await text('agentOut'),/Invalid amount/);
+  assert.equal(await js('readCount'),modelReads,'The models made a request');
   assert.equal(await js('typeof StellarSdk'),'undefined','Signing SDK loaded before attestations were opened');
   await click('save');
   await click('keep');
@@ -497,7 +532,7 @@ async function exercise(client,origin){
   await waitFor(movie+'.currentTime>0.1');
   assert.ok(await js('!document.querySelector("#drill [data-tour] button[data-blocked]")'));
   assert.deepEqual(errors,[],'Uncaught browser or network errors');
-  console.log('Passed six responsive pages, landing frames, landing engine examples, docs anchors, compiler worker, firewall block, unsigned fix preview, account assurance, drift alerts, signer attestation, key holders, evidence report, drill schedule, wallet signature verification, muted autoplay, manual playback, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
+  console.log('Passed six responsive pages, landing frames, landing engine examples, docs anchors, compiler worker, firewall block, unsigned fix preview, account assurance, drift alerts, signer attestation, key holders, Tier C models, evidence report, drill schedule, wallet signature verification, muted autoplay, manual playback, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
 }
 
 await withPreview(exercise);
