@@ -6,7 +6,7 @@ import {labels, units, rank} from './shapes.mjs';
 // models that shape and never runs a contract. Classic Stellar layouts are
 // decided by compile(); fromClassic() maps one onto this model so a property
 // test can hold the two to the same answers.
-export const maxSigners = 20, maxRules = 16, maxDevices = 12;
+export const maxSigners = 21, maxRules = 16, maxDevices = 12;
 const schemes = ['ed25519', 'webauthn-p256', 'ml-dsa-65', 'ml-dsa-87', 'delegated'];
 const contexts = ['default', 'payment', 'admin', 'recovery'];
 const ops = ['payment', 'admin', 'recovery'];
@@ -108,8 +108,8 @@ export function simulate(policy, devices) {
   const pay = reading('payment'), admin = reading('admin');
   const route = rules.filter(r => r.context !== 'payment');
   const recoverable = ids.every((_, b) => route.some(r => met(r, full ^ (1 << b))));
-  // A thief who can reach the admin rule as cheaply as a capped payment can lift the cap.
-  const capBypass = Boolean(pay?.bounded && admin?.attacks.length && admin.attacks[0].length <= pay.attacks[0].length);
+  // A capped payment attacker who holds a whole admin attacker set can lift the cap.
+  const capBypass = Boolean(pay?.bounded && admin && pay.attacks.some(p => admin.attacks.some(a => a.every(d => p.includes(d)))));
 
   const findings = [];
   const add = (code, severity, text, subject) => findings.push({code, severity, text, ...(subject && {subject})});
@@ -137,13 +137,16 @@ export function simulate(policy, devices) {
  * or delays (master document, Upgrade 5).
  * @param {import('./scenarios.mjs').Snapshot} snapshot
  * @param {number[]} [devices] Device of each key, ordered like assess().signers.
+ *   Default: one device per key, with keys beyond maxDevices sharing devices
+ *   round-robin (compile() reports tooLarge there), so a result on more than
+ *   12 keys does not separate every key.
  */
 export function fromClassic(snapshot, devices) {
   const keys = assess(snapshot).signers;
   need(devices === undefined || (Array.isArray(devices) && devices.length === keys.length), 'Assign every key to one device.');
   const everyone = keys.map((_, i) => `k${i}`);
   return parse({format: 'afterlight-smart-policy', version: 1,
-    signers: keys.map((k, i) => ({id: everyone[i], scheme: 'ed25519', weight: k.weight, device: devices?.[i] ?? i})),
+    signers: keys.map((k, i) => ({id: everyone[i], scheme: 'ed25519', weight: k.weight, device: devices?.[i] ?? i % maxDevices})),
     rules: [{id: 'payment', context: 'payment', signers: everyone, threshold: Math.max(1, snapshot.limits.med_threshold)},
       {id: 'admin', context: 'admin', signers: everyone, threshold: Math.max(1, snapshot.limits.high_threshold)}]});
 }

@@ -77,6 +77,17 @@ test('capBypass: admin as cheap as a capped payment lifts the cap', () => {
   assert.equal(simulate(listed).capBypass, true);
 });
 
+test('capBypass needs the same devices to reach both rules', () => {
+  const apart = policy(three, [R('pay', 'payment', ['a'], 1, {limit}), R('adm', 'admin', ['b', 'c'], 1)]);
+  assert.equal(simulate(apart).capBypass, false);
+  assert.ok(!simulate(apart).findings.some(f => f.code === 'cap-bypass'));
+  // A larger payment attacker set that contains the admin attacker still lifts the cap.
+  const nested = policy(three, [R('pay', 'payment', all, 2, {limit}), R('adm', 'admin', ['a'], 1)]);
+  assert.equal(simulate(nested).capBypass, true);
+  const wide = policy(three, [R('pay', 'payment', ['a', 'b'], 2, {limit}), R('adm', 'admin', ['a'], 1)]);
+  assert.equal(simulate(wide).capBypass, true);
+});
+
 test('bounded needs every rule the thief can use to be capped', () => {
   const mixed = policy(three, [R('pay', 'payment', all, 2, {limit}), R('open', 'payment', all, 2)]);
   assert.equal(op(simulate(mixed), 'payment').bounded, false);
@@ -236,6 +247,17 @@ test('fromClassic keeps zero-weight keys out and rejects a wrong device list', (
   assert.deepEqual(p.rules.map(r => r.threshold), [1, 2]);
   assert.throws(() => fromClassic(snapshot, [0, 1, 2]), /device/);
   assert.throws(() => fromClassic(snapshot, 'x'), /device/);
-  const twenty = Array.from({length: 20}, (_, i) => ({key: key(i + 1), type: 'ed25519_public_key', weight: 1}));
-  assert.throws(() => fromClassic({...snapshot, keys: twenty, address: twenty[0].key}), /device/);
+  const keys = Array.from({length: 13}, (_, i) => ({key: key(i + 1), type: 'ed25519_public_key', weight: 1}));
+  assert.throws(() => fromClassic({...snapshot, keys, address: keys[0].key}, keys.map((_, i) => i)), /device/);
+});
+
+test('fromClassic accepts the largest classic account and groups keys beyond 12 devices', () => {
+  const keys = Array.from({length: 21}, (_, i) => ({key: key(i + 1), type: 'ed25519_public_key', weight: 1}));
+  const snapshot = {address: keys[0].key, network: 'sample', other: 0, keys, limits: {low_threshold: 0, med_threshold: 5, high_threshold: 8}};
+  const p = fromClassic(snapshot);
+  assert.equal(p.signers.length, 21);
+  assert.ok(new Set(p.signers.map(s => s.device)).size <= 12);
+  assert.equal(op(simulate(p), 'admin').attacks[0].length, 4);
+  assert.equal(fromClassic({...snapshot, keys: keys.slice(0, 12)}).signers.at(-1).device, 11);
+  assert.ok(new Set(fromClassic({...snapshot, keys: keys.slice(0, 13)}).signers.map(s => s.device)).size <= 12);
 });
