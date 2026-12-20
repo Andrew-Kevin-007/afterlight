@@ -47,6 +47,16 @@ test('alerts appear worst first as plain text with collapsed evidence', () => {
   assert.match(text(box), /Worst: High\./);
 });
 
+test('a medium-only report is not shown as at risk', () => {
+  const container = new Node('div');
+  renderDrift(container, diff(base, {...base, homeDomain: 'new.example'}));
+  const [box, list] = container.children;
+  assert.equal(box.dataset.severity, 'medium');
+  assert.ok(!/at-risk|both/.test(box.className));
+  assert.equal(find(list, 'li')[0].className, '');
+  assert.match(text(box), /1 change since the baseline\. Worst: Medium\./);
+});
+
 test('only a drift report is rendered and no markup API is used', () => {
   assert.throws(() => renderDrift(new Node('div'), {format: 'other', alerts: []}), /Not a drift report/);
   assert.throws(() => renderDrift(new Node('div'), null), /Not a drift report/);

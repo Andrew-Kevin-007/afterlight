@@ -126,7 +126,7 @@ test('Discord payloads cannot ping and stay under the message limit', async () =
   const big = await report(mutate(a => { for (let n = 20; n < 60; n++) a.balances.push(trust('T' + n, n)); a.home_domain = 'x'.repeat(32); }));
   assert.ok(big.alerts.length > 10);
   const long = discordPayload(big), slack = slackPayload(big);
-  assert.ok(long.content.length < 2000);
+  assert.ok(long.content.length < 2000 && long.content.length > 300);
   assert.match(long.content, /and \d+ more/);
   assert.ok(slack.blocks[1].text.text.length <= 3000 && slack.text.length <= 3000);
   assert.deepEqual(Object.keys(long), ['content', 'allowed_mentions']);

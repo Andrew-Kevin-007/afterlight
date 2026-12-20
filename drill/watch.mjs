@@ -13,10 +13,10 @@ import {snapshot, parse, diff, exitCode} from '../web/drift.mjs';
 const horizon = {test: 'https://horizon-testnet.stellar.org', public: 'https://horizon.stellar.org'};
 const names = {test: 'testnet', public: 'mainnet'};
 const hooks = {slack: [['hooks.slack.com'], '/services/'], discord: [['discord.com', 'discordapp.com'], '/api/webhooks/']};
+// Ten alerts of under 200 characters each keep every payload inside Slack (3000) and Discord (2000) limits.
 const shown = 10;
 const timeout = () => AbortSignal.timeout(20000);
 const short = a => a.slice(0, 4) + '…' + a.slice(-4);
-const truncate = (text, max) => text.length > max ? text.slice(0, max - 1) + '…' : text;
 
 /** Read one account from Horizon and compare it with `baseline` (null: only take a snapshot). */
 export async function watch({account, network, baseline, fetch, now}) {
@@ -60,16 +60,16 @@ const escapeSlack = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 export function slackPayload(report) {
   const [title, ...rest] = lines(report);
   return {
-    text: truncate(escapeSlack([title, ...rest].join('\n')), 3000),
+    text: escapeSlack([title, ...rest].join('\n')),
     blocks: [
-      {type: 'header', text: {type: 'plain_text', text: truncate(title, 150)}},
-      ...(rest.length ? [{type: 'section', text: {type: 'mrkdwn', text: truncate(escapeSlack(rest.join('\n')), 3000)}}] : []),
+      {type: 'header', text: {type: 'plain_text', text: title}},
+      ...(rest.length ? [{type: 'section', text: {type: 'mrkdwn', text: escapeSlack(rest.join('\n'))}}] : []),
     ],
   };
 }
 /** An empty allowed_mentions.parse stops any @everyone or role text in a value from pinging. */
 export function discordPayload(report) {
-  return {content: truncate(lines(report).join('\n'), 1900), allowed_mentions: {parse: []}};
+  return {content: lines(report).join('\n'), allowed_mentions: {parse: []}};
 }
 
 /** A webhook URL is only used when it is https on the provider's own host and webhook path. */
