@@ -1,0 +1,58 @@
+{
+  "format": "afterlight-org",
+  "version": 1,
+  "account": "GCFIRY65OQE7DFP5KLNS2PF2LVZMUZYJX4OZIEQ36N2IQANUB5XVYOJR",
+  "network": "test",
+  "people": [
+    {
+      "id": "p1",
+      "label": "Person 1",
+      "role": "Signer",
+      "status": "active"
+    },
+    {
+      "id": "p2",
+      "label": "Person 2",
+      "role": "Signer",
+      "status": "active"
+    },
+    {
+      "id": "p3",
+      "label": "Person 3",
+      "role": "Signer",
+      "status": "active"
+    },
+    {
+      "id": "p4",
+      "label": "Person 4",
+      "role": "Signer",
+      "status": "active"
+    }
+  ],
+  "holdings": [
+    {
+      "key": "GCATS5YOVB6ROX2WUNKGNQ2MP3GMXDMKSG2O4N5CLX3A6W4PZGZZI55U",
+      "person": "p1",
+      "device": "Device 0",
+      "location": "Place 0"
+    },
+    {
+      "key": "GCFIRY65OQE7DFP5KLNS2PF2LVZMUZYJX4OZIEQ36N2IQANUB5XVYOJR",
+      "person": "p2",
+      "device": "Device 0",
+      "location": "Place 1"
+    },
+    {
+      "key": "GDFJHLAXAUMHA4OWPOB4P7YO72AQR2HMIUYFOXLXE2DZGM633K7HZDQP",
+      "person": "p3",
+      "device": "Device 2",
+      "location": "Place 2"
+    },
+    {
+      "key": "GDWUSKGGFDI4FRXK5EBTRECZSVQSSWJHHJOGH6JWG3AUMFFMQ435DIAG",
+      "person": "p4",
+      "device": "Device 3",
+      "location": "Place 3"
+    }
+  ]
+}
