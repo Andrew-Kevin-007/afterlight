@@ -282,4 +282,16 @@ textarea{width:100%;font:12px/1.5 var(--mono);padding:8px 10px;border:1px solid 
   #orgPanel .tools,#orgPanel .tools:has(>span:first-child){grid-template-columns:repeat(2,minmax(0,1fr))}
   #orgPanel .tools>span:first-child{grid-column:1/-1}
 }
-@media print{#attest,#org,#evidence>.tools,.evidence button,.evidence label{display:none!important}}
+/* Tier C model panels. */
+#models details{border-top:1px solid var(--line);padding:10px 0}
+#models summary{font-weight:560;cursor:pointer}
+#models .model-rows,#models .model-form{display:grid;gap:10px;margin:10px 0}
+#models .model-row{display:grid;grid-template-columns:minmax(0,1fr) repeat(auto-fit,minmax(130px,1fr));gap:6px 10px;align-items:end;padding-bottom:10px;border-bottom:1px solid var(--line)}
+#models .model-row .key{font:13px/1.4 var(--mono);overflow-wrap:anywhere;align-self:center}
+#models label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+#models :is(input[type=text],input[type=date],select){width:100%;min-width:0}
+#models .model-form textarea{margin:0}
+#models table{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}
+#models th,#models td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#models .decision{margin:10px 0}
+@media print{#attest,#org,#models,#evidence>.tools,.evidence button,.evidence label{display:none!important}}

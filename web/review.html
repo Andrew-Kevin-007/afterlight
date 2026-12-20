@@ -178,6 +178,43 @@ Signer review
   <p id="evidenceNote" class="small" role="status"></p>
   <div id="evidenceReport"></div>
 </section>
+<section id="models" class="study" aria-labelledby="modelsTitle" hidden>
+  <h2 id="modelsTitle">Model what comes next</h2>
+  <p>Six local models. They read this account’s thresholds and what you type here. The smart-account, recovery-server, key-custody and agent models <b>[SIMULATED CAPABILITY]</b> verify nothing on chain, and nothing leaves this device or is saved.</p>
+  <details id="smart-accounts"><summary>Smart-account rules</summary>
+    <p class="small">A context-rule policy in the shape of OpenZeppelin smart accounts. Edit the JSON or fill it from this account’s classic weights.</p>
+    <textarea id="sorobanPolicy" rows="10" spellcheck="false" autocomplete="off" translate="no" aria-label="Smart-account policy JSON"></textarea>
+    <div class="tools"><button type="button" class="secondary" id="sorobanLoad">Fill from this account</button><button type="button" class="primary" id="sorobanRun">Simulate policy</button></div>
+    <div id="sorobanOut" aria-live="polite"></div>
+  </details>
+  <details id="sep30-recovery"><summary>Recovery servers (SEP-30)</summary>
+    <p class="small">Mark which signers are recovery servers. Names and dates are yours and are not checked against any server.</p>
+    <div id="serverRows" class="model-rows"></div>
+    <div class="tools"><button type="button" class="primary" id="recoveryRun">Simulate recovery</button></div>
+    <div id="recoveryOut" aria-live="polite"></div>
+  </details>
+  <details id="key-assurance"><summary>Key custody</summary>
+    <p class="small">Say how each key is held. The browser cannot see this, so it is self-reported. Signers with no device typed are left out.</p>
+    <div id="custodyRows" class="model-rows"></div>
+    <div class="tools"><button type="button" class="primary" id="custodyRun">Check custody</button></div>
+    <div id="custodyOut" aria-live="polite"></div>
+  </details>
+  <details id="post-quantum"><summary>Post-quantum readiness</summary>
+    <p class="small">A checklist of what exists and what is rehearsed. It is not a score and does not say any account is quantum-safe.</p>
+    <div class="tools"><label class="check"><input type="checkbox" id="pqContract"> A contract account is planned (self-reported)</label><button type="button" class="primary" id="pqRun">Build checklist</button></div>
+    <div id="pqOut" aria-live="polite"></div>
+  </details>
+  <details id="presets"><summary>Vertical presets</summary>
+    <p class="small">Compare this account with a template for one kind of team. The template is compiled with the same compiler.</p>
+    <div id="presetPicker" class="tools"></div>
+    <div id="presetOut" aria-live="polite"></div>
+  </details>
+  <details id="agent-guardrails"><summary>Agent guardrails</summary>
+    <p class="small"><b>[SIMULATED CAPABILITY]</b> Example limits in the asset’s own units, filled in so the model runs. Change them to your own.</p>
+    <div id="agentEditor" class="model-form"></div>
+    <div id="agentOut" aria-live="polite"></div>
+  </details>
+</section>
 <details id="scope"><summary>Calculation and limitations</summary><p>Stellar checks the weight of each signature against the operation threshold. A zero threshold still needs positive signing weight. The review counts at most 20 signatures. By default each key is treated as a separate device. Group keys that share one failure. The comparison checks one failure at a time and assumes each key belongs to just one device. Actual backups can overlap.</p>
 <p>Authorization alone does not ensure success. Fees, source account authorization, asset restrictions, special signers, protocol settings and timing matter. Testnet uses a separate transaction source, so it isolates the operation check. Compare the result with your custody policy before considering a real change.</p>
 <a class="textlink" href="/docs#review">Read the model</a></details>

@@ -17,6 +17,7 @@ import {renderOrg} from './org-ui.mjs';
 import * as drillLog from './drills.mjs';
 import {build as buildEvidence} from './evidence.mjs';
 import {renderEvidence} from './evidence-ui.mjs';
+import {mountModels} from './tierc.mjs';
 
 const $=id=>document.getElementById(id);
 const label=(tag,text,css)=>{
@@ -823,6 +824,7 @@ function showAssurance(){
 // Stellar SDK to verify signatures, so it loads only when the visitor asks.
 let attestState,attestFor,attestChallenge,attestNotice='',attestRequest,org,orgNotice='',evidenceTurn=0;
 const live=()=>!!snapshot&&!demo()&&!!snapshot.holdings;
+const models=mountModels($,()=>live()?{snapshot,devices:devicesEntered?[...devices]:undefined}:null);
 const random=n=>crypto.getRandomValues(new Uint8Array(n));
 function persist(write){
   try{write(localStorage);return '';}
@@ -845,6 +847,7 @@ function resetTierB(next){
   evidenceTurn++;
   for(const id of ['orgPanel','evidenceReport','evidenceNote'])$(id).replaceChildren();
   for(const id of ['attest','org','evidence'])$(id).hidden=true;
+  models.reset();
 }
 function showTierB(){
   if(!live())return;
@@ -856,6 +859,7 @@ function showTierB(){
   org=mine?saved:orgs.empty(snapshot.address,snapshot.network);
   if(attestState)showAttest();
   else showOrg();
+  models.show();
 }
 const freshnessRows=()=>attestState?attest.freshness(attestState,snapshot,Date.now()):undefined;
 function attestOn(){
