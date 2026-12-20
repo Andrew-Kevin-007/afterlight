@@ -24,7 +24,7 @@ export {exitCode};
 const simulated = '[SIMULATED CAPABILITY]';
 const networks = ['public', 'test'];
 const actions = ['payments', 'changes'];
-const verbs = {payments: 'make payments', changes: 'change keys'};
+const verbs = {low: 'send any transaction', payments: 'make payments', changes: 'change keys'};
 // Severity of one single point, by what it lets a thief or a loss do.
 const levels = {attack: {payments: 'high', changes: 'critical'}, lockout: {payments: 'medium', changes: 'high'}};
 const order = ['info', 'medium', 'high', 'critical'];
@@ -72,9 +72,10 @@ const basisLabel = {
 
 /**
  * Judge an account: every number is compile() output, every finding a fixed mapping over it.
- * critical: an unreachable action, or one stolen device that can change keys. high: one stolen device
+ * critical: an unreachable action (low, payments or key changes), or one stolen device that can change keys. high: one stolen device
  * that can pay, or one lost device that stops key changes. medium: one lost device that stops payments,
- * signers the model cannot judge, or too many devices to check. Otherwise info.
+ * signers the model cannot judge, or too many devices to check (then singlePoints is null: not checked).
+ * Otherwise info.
  * @param {Snapshot|Baseline} account
  * @param {{devices?:number[],org?:object}} [options] Neither: every key is assumed to sit on its own device.
  * @returns {AssuranceSummary}
@@ -89,13 +90,18 @@ export const check = guard((account, options = {}) => {
     add('devices-assumed', 'info', 'No device map was given, so every key was assumed to sit on its own device. Real shared devices can create single points this reading cannot see.');
   }
   if (unmapped) add('org-unmapped', 'info', `${unmapped} signer key${unmapped === 1 ? ' has' : 's have'} no recorded holder and ${unmapped === 1 ? 'was' : 'were'} treated as on a device of its own.`);
-  const single = {payments: {lockout: [], attack: []}, changes: {lockout: [], attack: []}};
+  // Reachability needs no device map, so it is read even when the device search is too large.
+  const reach = assess(account);
+  for (const action of ['low', ...actions]) {
+    if (!reach[action].canAuthorize) add('unreachable', 'critical', `No set of keys can ${verbs[action]}.`, action);
+  }
+  let single = null;
   if (tooLarge) {
     add('too-large', 'medium', 'More than 12 devices: single points and attacker counts were not checked.');
   } else {
+    single = {};
     for (const action of actions) {
       single[action] = {lockout: lossRun[action].singlePoints.lockout, attack: theftRun[action].singlePoints.attack};
-      if (lossRun[action].survives === null) add('unreachable', 'critical', `No set of keys can ${verbs[action]}.`, action);
       for (const device of single[action].attack) {
         add('single-attack', levels.attack[action], `Stealing Device ${letter(device)} alone would let an attacker ${verbs[action]}.`, `Device ${letter(device)}`);
       }
@@ -104,13 +110,14 @@ export const check = guard((account, options = {}) => {
       }
     }
   }
-  const other = assess(account).other;
+  const other = reach.other;
   if (other) add('unmodelled', 'medium', lossRun.unmodelled?.note ?? `${other} signers of other kinds are not modelled.`);
   const read = tooLarge ? null : lossRun;
-  const {address, network, ledger} = account;
+  const {address, network, ledger, observed} = account;
   return {
     format: 'afterlight-assurance', version: 1, account: address, network: network ?? 'sample',
-    ledger: Number.isSafeInteger(ledger) && ledger > 0 ? ledger : null, devices: basis,
+    ledger: Number.isSafeInteger(ledger) && ledger > 0 ? ledger : null,
+    observed: typeof observed === 'string' ? observed : null, devices: basis,
     survives: read?.survives ?? null,
     attackers: {payments: tooLarge ? null : theftRun.payments.attackers, changes: tooLarge ? null : theftRun.changes.attackers},
     singlePoints: single, unmodelled: other,

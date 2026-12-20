@@ -5,6 +5,7 @@ import {spawnSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {StrKey} from '@stellar/stellar-sdk';
 import {main} from './afterlight.mjs';
 
 const fixture = name => readFileSync(new URL('./fixtures/' + name, import.meta.url), 'utf8');
@@ -57,6 +58,24 @@ test('--json prints the whole summary and plain output prints lines with the lab
   const plain = (await run('check', '--file', 'base.json', '--org', 'shared.json')).out.join('');
   assert.match(plain, /\[high\] Stealing Device A alone/);
   assert.match(plain, /\[SIMULATED CAPABILITY\] Organisation map/);
+});
+
+test('--file output says it is a saved baseline, with its time and ledger; --account does not', async () => {
+  const saved = (await run('check', '--file', 'base.json')).out.join('');
+  assert.match(saved, /From a saved baseline observed \d{4}-\d\d-\d\dT[\d:.]+Z, ledger \d+/);
+  assert.doesNotMatch((await run('check', '--account', address, '--network', 'test')).out.join(''), /saved baseline/);
+  assert.equal(JSON.parse((await run('check', '--file', 'base.json', '--json')).out.join('')).observed.slice(0, 2), '20');
+});
+
+test('more than 12 devices prints not checked, never zero single points', async () => {
+  const base = JSON.parse(files['base.json']);
+  files['big.json'] = JSON.stringify({...base, keys: Array.from({length: 14}, (_, i) => ({...base.keys[i % base.keys.length], key: StrKey.encodeEd25519PublicKey(Buffer.alloc(32, i + 1)), weight: 1})),
+    limits: {low_threshold: 1, med_threshold: 8, high_threshold: 10}});
+  const r = await run('check', '--file', 'big.json');
+  const text = r.out.join('');
+  assert.match(text, /not checked \(more than 12 devices\)/);
+  assert.doesNotMatch(text, /0 single|survives the loss of an unknown/);
+  assert.equal(JSON.parse((await run('check', '--file', 'big.json', '--json')).out.join('')).singlePoints, null);
 });
 
 test('bad arguments exit 1 and name nothing the caller passed', async () => {

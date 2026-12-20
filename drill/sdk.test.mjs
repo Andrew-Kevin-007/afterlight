@@ -56,13 +56,14 @@ function layout(rand) {
   return {snapshot, devices: Array.from({length: keys}, () => pick(groups))};
 }
 // The fixed mapping from the spec, written out independently of the SDK.
-function reference(r, other) {
+function reference(r, other, snapshot) {
   let worst = 0;
   const bump = level => { worst = Math.max(worst, level); };
+  const base = assess(snapshot);
+  if (['low', 'payments', 'changes'].some(a => !base[a].canAuthorize)) bump(3);
   if (r.tooLarge) bump(1);
   else {
     for (const a of ['payments', 'changes']) {
-      if (r[a].survives === null) bump(3);
       if (r[a].singlePoints.attack.length) bump(a === 'changes' ? 3 : 2);
       if (r[a].singlePoints.lockout.length) bump(a === 'changes' ? 2 : 1);
     }
@@ -156,7 +157,7 @@ test('check agrees with compile() and the severity mapping on 300 random layouts
     const {snapshot, devices} = layout(rand);
     const s = sdk.check(snapshot, {devices});
     const r = compile(snapshot, devices);
-    assert.equal(s.severity, reference(r, snapshot.other), JSON.stringify({snapshot, devices}));
+    assert.equal(s.severity, reference(r, snapshot.other, snapshot), JSON.stringify({snapshot, devices}));
     assert.equal(s.survives, r.survives);
     for (const a of ['payments', 'changes']) {
       assert.equal(s.attackers[a], r[a].attackers);
@@ -212,6 +213,27 @@ test('more than 12 devices is reported, not guessed', () => {
   assert.deepEqual(s.findings.map(f => f.code), ['devices-assumed', 'too-large']);
   assert.equal(s.survives, null);
   assert.deepEqual(s.attackers, {payments: null, changes: null});
+});
+
+test('too many devices still rates an unreachable action critical, and singlePoints is null', () => {
+  const big = {...on(customPolicy([1], 1, 1, 1)), address: real(100),
+    keys: Array.from({length: 14}, (_, i) => ({key: real(100 + i), type: 'ed25519_public_key', weight: 1})),
+    limits: {low_threshold: 1, med_threshold: 8, high_threshold: 200}};
+  const s = sdk.check(big);
+  assert.equal(s.severity, 'critical');
+  assert.deepEqual(s.findings.map(f => f.code), ['devices-assumed', 'unreachable', 'too-large']);
+  assert.equal(s.singlePoints, null);
+  assert.equal(exitCode(s.severity), 4);
+});
+
+test('an unreachable low threshold is critical and the report says so', () => {
+  const s = sdk.check({...baseline, limits: {low_threshold: 200, med_threshold: 1, high_threshold: 2}});
+  assert.equal(s.severity, 'critical');
+  assert.ok(s.findings.some(f => f.code === 'unreachable' && f.subject === 'low' && /send any transaction/.test(f.text)));
+});
+
+test('the summary carries the observation time of the baseline', () => {
+  assert.equal(sdk.check(baseline).observed, observed);
 });
 
 test('simulate returns compile() and the lost-key reading', () => {

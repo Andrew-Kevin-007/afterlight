@@ -28,13 +28,16 @@ const readJson = async (io, path) => {
 const short = a => a.slice(0, 4) + '…' + a.slice(-4);
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-function lines(s) {
-  const point = ({lockout, attack}) => `${count(lockout.length, 'single loss point')}, ${count(attack.length, 'single theft point')}`;
+function lines(s, saved) {
+  const point = p => p === null ? 'single points not checked (more than 12 devices)' : `${count(p.lockout.length, 'single loss point')}, ${count(p.attack.length, 'single theft point')}`;
+  const thief = n => n === null ? 'no attacker set found' : `a thief needs ${count(n, 'device')}`;
+  const sp = s.singlePoints;
   return [
     `Afterlight check on ${short(s.account)} (${names[s.network] ?? s.network}): ${s.severity}`,
-    `Payments: ${s.attackers.payments === null ? 'no attacker set found' : `a thief needs ${count(s.attackers.payments, 'device')}`}; ${point(s.singlePoints.payments)}.`,
-    `Key changes: ${s.attackers.changes === null ? 'no attacker set found' : `a thief needs ${count(s.attackers.changes, 'device')}`}; ${point(s.singlePoints.changes)}.`,
-    `The team survives the loss of ${s.survives === null ? 'an unknown number of devices' : count(s.survives, 'device')}.`,
+    ...saved ? [`From a saved baseline observed ${s.observed ?? 'at an unknown time'}${s.ledger ? `, ledger ${s.ledger}` : ''}; the account may have changed since.`] : [],
+    `Payments: ${sp ? `${thief(s.attackers.payments)}; ` : ''}${point(sp?.payments ?? null)}.`,
+    `Key changes: ${sp ? `${thief(s.attackers.changes)}; ` : ''}${point(sp?.changes ?? null)}.`,
+    `The team survives the loss of ${sp === null ? 'an unchecked number of devices' : s.survives === null ? 'an unknown number of devices' : count(s.survives, 'device')}.`,
     ...s.findings.map(f => `[${f.severity}] ${f.text}`),
     ...s.labels,
   ];
@@ -72,7 +75,7 @@ export async function main(argv, io) {
   } catch (error) {
     return fail(error.message, unchecked);
   }
-  io.stdout((flags.json ? JSON.stringify(summary, null, 2) : lines(summary).join('\n')) + '\n');
+  io.stdout((flags.json ? JSON.stringify(summary, null, 2) : lines(summary, !live).join('\n')) + '\n');
   return exitCode(summary.severity);
 }
 
