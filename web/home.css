@@ -5,7 +5,6 @@
   --lift:0 1px 2px #1010100a,0 12px 32px -12px #10101024
 }
 main{overflow-x:clip}
-.eyebrow{font-size:13px;line-height:20px;font-weight:600;letter-spacing:.01em;color:var(--muted)}
 .lede{font-size:18px;line-height:1.56;color:#53534f;text-wrap:pretty;max-width:58ch}
 
 /* Hero: centred, then the product on a desktop. */
@@ -186,11 +185,7 @@ main{overflow-x:clip}
 .matrix tbody th{font-weight:620;white-space:nowrap}
 .matrix tbody th small{display:block;margin-top:2px;font-size:12.5px;font-weight:500;color:var(--muted)}
 .matrix td{color:var(--muted)}
-.matrix td::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;vertical-align:1px}
 .matrix [data-v=yes]{color:var(--ink);font-weight:560}
-.matrix [data-v=yes]::before{background:var(--hold);box-shadow:0 0 0 3px var(--hold-tint)}
-.matrix [data-v=part]::before{background:linear-gradient(90deg,var(--risk) 50%,#e6d3b4 50%)}
-.matrix [data-v=no]::before{content:none}
 .matrix .us{background:linear-gradient(90deg,var(--hold-tint),#fff 70%)}
 .matrix .us th{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .matrix .us th small{flex-basis:100%;margin-left:30px}
@@ -201,17 +196,17 @@ main{overflow-x:clip}
 .tags{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:28px 0 0;padding:0}
 .tags li{padding:7px 14px;border:1px solid var(--line);border-radius:999px;font-size:15px;font-weight:500}
 .pricing{padding:clamp(22px,3vw,32px);border-radius:var(--radius);background:var(--paper);border:1px dashed #d4d4d0}
-.tiers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.tiers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .tiers div{padding:22px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px var(--line)}
 .tiers h3{font-size:22px;font-weight:620;letter-spacing:-.025em}
 .tiers p{margin-top:6px;font-size:15px;line-height:1.45;color:var(--muted)}
+.pricing .note{margin-top:14px;font-size:14px;color:var(--muted)}
 
 /* 7. Standards: a dark spec sheet. */
 .specs{
   display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,5vw,80px);align-items:start;
   padding:clamp(28px,5vw,64px);border-radius:28px;background:#0e1714;color:#f1f1ee
 }
-.specs .eyebrow{color:#86e0ad}
 .specs .lede{color:#b9bfba}
 .specs dl{display:grid;margin:0}
 .specs dl div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:20px;padding:22px 0;border-top:1px solid #ffffff1f}
