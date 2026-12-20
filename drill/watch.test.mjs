@@ -197,15 +197,42 @@ test('a failed webhook exits 1 after printing the alerts and keeps the old basel
 });
 
 test('the baseline file is written only by --save-baseline, as a v2 snapshot of the current read', async () => {
-  const h = harness({record: drifted});
-  assert.equal(await run(h, '--save-baseline', 'next.json'), 4);
+  const medium = mutate(a => { a.balances.push(trust('NEW', 3)); });
+  const h = harness({record: medium});
+  assert.equal(await run(h, '--save-baseline', 'next.json'), 2);
   assert.equal(h.writes.length, 1);
   assert.equal(h.writes[0][0], 'next.json');
   const next = JSON.parse(h.writes[0][1]);
   assert.deepEqual(parse(next), next);
-  assert.equal(next.ledger, 5200);
+  assert.equal(next.ledger, 5100);
   assert.ok(!/"balance"|1234567/.test(h.writes[0][1]));
-  assert.equal((await run(harness({record: drifted}))), 4);
+  const plain = harness({record: medium});
+  assert.equal(await run(plain), 2);
+  assert.deepEqual(plain.writes, []);
+});
+
+test('a high or critical alert never moves the baseline, so the same-file cron setup keeps alerting', async () => {
+  for (const [record, expected] of [[drifted, 4], [mutate(a => { a.flags.auth_required = true; }), 3]]) {
+    const files = {'base.json': JSON.stringify(saved)};
+    const h = harness({files, record});
+    h.io.writeFile = async (path, data) => { files[path] = data; };
+    for (let n = 0; n < 3; n++) {
+      assert.equal(await run(h, '--save-baseline', 'base.json'), expected);
+    }
+    assert.deepEqual(parse(JSON.parse(files['base.json'])), saved);
+    assert.equal(h.out.join('').match(/\[(critical|high)\]/g).length >= 3, true);
+    assert.match(h.err.join(''), /Baseline not updated/);
+    // Run once without --baseline to accept the new state; the next run is quiet.
+    assert.equal(await main(['--account', address, '--network', 'test', '--save-baseline', 'base.json'], h.io), 0);
+    assert.equal(JSON.parse(files['base.json']).ledger, record.last_modified_ledger);
+    assert.equal(await run(h, '--save-baseline', 'base.json'), 0);
+  }
+});
+
+test('an info-only change moves the baseline forward', async () => {
+  const h = harness({record: mutate(a => { a.thresholds.low_threshold = 0; })});
+  assert.equal(await run(h, '--save-baseline', 'base.json'), 0);
+  assert.equal(h.writes.length, 1);
 });
 
 test('the first baseline can be recorded without an earlier one', async () => {

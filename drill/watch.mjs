@@ -2,6 +2,10 @@
 //   node drill/watch.mjs --account G... --network test|public --baseline file.json
 //     [--save-baseline file.json] [--slack URL] [--discord URL] [--json]
 // Exit codes: 0 none or info, 2 medium, 3 high, 4 critical, 1 input, read or delivery error.
+// --save-baseline moves the baseline forward only after a run with no alert or a lower one than high.
+// After a high or critical alert the old baseline stays, so a cron job that saves over the file it
+// compares against raises the alert again on every run until someone reviews it. To accept that
+// state, run once without --baseline: node drill/watch.mjs --account G... --network test --save-baseline file.json
 // One GET to Horizon, one POST per webhook flag, and a write only for --save-baseline.
 import {parseArgs} from 'node:util';
 import {readFile, writeFile} from 'node:fs/promises';
@@ -9,6 +13,7 @@ import {pathToFileURL} from 'node:url';
 import {publicAddress} from '../web/scenarios.mjs';
 import {review, holdings} from '../web/network.mjs';
 import {snapshot, parse, diff, exitCode} from '../web/drift.mjs';
+import {rank} from '../web/shapes.mjs';
 
 const horizon = {test: 'https://horizon-testnet.stellar.org', public: 'https://horizon.stellar.org'};
 const names = {test: 'testnet', public: 'mainnet'};
@@ -140,13 +145,17 @@ export async function main(argv, io) {
       }
     }
   }
-  // Keep the old baseline when delivery failed, so the next run raises the same alert.
+  // Keep the old baseline when delivery failed or the alert is high or worse, so the next run raises it again.
   if (flags['save-baseline'] !== undefined && code !== 1) {
-    try {
-      await io.writeFile(flags['save-baseline'], JSON.stringify(current, null, 2) + '\n');
-      if (!report) out('Baseline saved to ' + flags['save-baseline']);
-    } catch {
-      return fail('Could not write the baseline file.');
+    if (report && rank(report.severity) >= rank('high')) {
+      io.stderr('Baseline not updated: review the alert, then run once without --baseline to accept this state.\n');
+    } else {
+      try {
+        await io.writeFile(flags['save-baseline'], JSON.stringify(current, null, 2) + '\n');
+        if (!report) out('Baseline saved to ' + flags['save-baseline']);
+      } catch {
+        return fail('Could not write the baseline file.');
+      }
     }
   }
   return code;
