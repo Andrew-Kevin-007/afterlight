@@ -10,6 +10,8 @@ const kinds = {ed25519_public_key: 'elliptic', ed25519_signed_payload: 'elliptic
 const hash = v => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v);
 const iso = v => typeof v === 'string' && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString() === v;
 const step = (id, status, text, source) => ({id, status, text, source});
+const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const keyed = v => object(v) && typeof v.key === 'string' && v.key !== '';
 
 /**
  * Active signers of the snapshot first, in assess().signers order, then the special signers as given.
@@ -21,10 +23,14 @@ const step = (id, status, text, source) => ({id, status, text, source});
  * @returns {import('./shapes.mjs').PqSigner[]}
  */
 export function families(snapshot, special = [], baselines = []) {
-  if (!Array.isArray(special) || !special.every(s => s?.type !== 'ed25519_public_key' && Object.hasOwn(kinds, s?.type) && typeof s.key === 'string' && s.key) ||
-      !Array.isArray(baselines) || !baselines.every(b => iso(b?.observed) && Array.isArray(b.keys) && (b.special === undefined || Array.isArray(b.special)))) {
+  if (!Array.isArray(special) || !special.every(s => s?.type !== 'ed25519_public_key' && Object.hasOwn(kinds, s?.type) && keyed(s)) ||
+      !Array.isArray(baselines) || !baselines.every(b => iso(b?.observed) && Array.isArray(b.keys) && b.keys.every(keyed) &&
+        (b.special === undefined || (Array.isArray(b.special) && b.special.every(keyed))))) {
     throw Error('Invalid signers or baselines.');
   }
+  // A special signer cannot share its key with an active signer or with another special signer.
+  const active = assess(snapshot).signers.map(s => s.key);
+  if (new Set([...active, ...special.map(s => s.key)]).size !== active.length + special.length) throw Error('Invalid signers or baselines.');
   const first = new Map();
   for (const b of baselines) {
     for (const {key} of [...b.keys, ...b.special ?? []]) {
@@ -32,7 +38,7 @@ export function families(snapshot, special = [], baselines = []) {
       if (seen === undefined || b.observed < seen) first.set(key, b.observed);
     }
   }
-  return [...assess(snapshot).signers.map(s => ({key: s.key, type: 'ed25519_public_key'})), ...special]
+  return [...active.map(key => ({key, type: 'ed25519_public_key'})), ...special]
     .map(({key, type}) => ({key, family: kinds[type], firstSeen: first.get(key) ?? null}));
 }
 
@@ -45,7 +51,7 @@ export function cryptoDomains(items) {
 
 // The rehearsal counts only when both confirmed milestones of the recorded drill are present, with receipts.
 function receipts(milestones) {
-  if (!Array.isArray(milestones)) throw Error('Invalid milestones.');
+  if (!Array.isArray(milestones) || !milestones.every(object)) throw Error('Invalid milestones.');
   const found = ['Successor', 'Attestation'].map(title => milestones.filter(m => m?.title === title));
   const ok = found.every(([m, ...rest]) => m && !rest.length && m.event?.result === 'success' && hash(m.event.hash) &&
     Number.isInteger(m.event.ledger) && m.event.ledger > 0);
@@ -59,7 +65,10 @@ function receipts(milestones) {
  *   contractAccount: the team says it holds a contract account (self-reported, never observed).
  * @returns {import('./shapes.mjs').PqReport}
  */
-export function plan(snapshot, {special = snapshot.special ?? [], baselines = [], milestones = [], devices, contractAccount = false} = {}) {
+export function plan(snapshot, input) {
+  if (!object(snapshot)) throw Error('Invalid snapshot.');
+  const {special = snapshot.special ?? [], baselines = [], milestones = [], devices, contractAccount = false} = input ?? {};
+  if (typeof contractAccount !== 'boolean') throw Error('contractAccount is true or false.');
   const signers = families(snapshot, special, baselines);
   const found = receipts(milestones);
   const own = devices === undefined ? null : compile(snapshot, devices);

@@ -146,3 +146,23 @@ test('a special signer type must be a real type, never an inherited property nam
   for(const type of ['constructor','toString','__proto__'])
     assert.throws(()=>families(s,[{type,key:'x'}]),/Invalid signers or baselines/);
 });
+test('every baseline key and special item is checked, and none can throw a raw TypeError',()=>{
+  const at='2026-01-01T00:00:00.000Z';
+  const bad=[{keys:[null]},{keys:[{key:5}]},{keys:[{key:{}}]},{keys:[{key:''}]},{keys:['x']},{keys:[],special:[null]},{keys:[],special:[{key:5}]},{keys:[],special:'x'}];
+  for(const b of bad)assert.throws(()=>families(s,[],[{observed:at,...b}]),/Invalid signers or baselines/,JSON.stringify(b));
+  assert.ok(families(s,[],[{observed:at,keys:[{key:ids[0]}]}]).length);
+});
+test('a special signer may not repeat an active key or another special key',()=>{
+  assert.throws(()=>families(s,[{type:'sha256_hash',key:ids[0]}]),/Invalid signers or baselines/);
+  const one={type:'sha256_hash',key:'c'.repeat(64)};
+  assert.throws(()=>families(s,[one,{...one,type:'preauth_tx'}]),/Invalid signers or baselines/);
+});
+test('plan refuses a missing snapshot, a non-object input, a non-boolean contractAccount and non-object milestones',()=>{
+  assert.throws(()=>plan(null),/Invalid snapshot/);
+  assert.throws(()=>plan('x'),/Invalid snapshot/);
+  assert.ok(plan(s,null).steps.length,'null input means none');
+  for(const v of ['no','yes',1,0,null,{}])assert.throws(()=>plan(s,{contractAccount:v}),/true or false/,String(v));
+  assert.throws(()=>plan(s,{milestones:[null]}),/Invalid milestones/);
+  assert.throws(()=>plan(s,{milestones:['x']}),/Invalid milestones/);
+  assert.equal(get(plan(s,{contractAccount:false}),'contract-account-option').status,'waiting');
+});
