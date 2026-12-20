@@ -1,11 +1,10 @@
 import {publicAddress} from './scenarios.mjs';
+import {check,message,passphrases} from './attest.mjs';
+
+export {passphrases};
 
 // Freighter 6 / Varial extension bridge. Deliberately expose no transaction,
 // authorization-entry, network-change, secret or arbitrary-message API.
-const passphrases={
-  public:'Public Global Stellar Network ; September 2015',
-  test:'Test SDF Network ; September 2015',
-};
 class WalletError extends Error {}
 const unavailable='No compatible wallet responded. Unlock Varial (Freighter) in this browser or use a public address.';
 const changed='Wallet address or network changed. Start a new check.';
@@ -87,6 +86,28 @@ export async function verifyWallet(account,signal,keypair){
   const now=Date.now();
   if(now<issued||now-issued>=90000)throw new WalletError('Signature expired. Start a new check.');
   return Object.freeze({address,network,verifiedAt:now});
+}
+
+// Signs only attest.message(challenge) for the signer key: the caller passes a
+// challenge object, never text, and the wallet must be that signer on that network.
+// Call after selectWallet. Returns the base64 signature for attest.accept().
+export async function attestWallet(challenge,signal,keypair){
+  let text;
+  try{text=message(challenge);}
+  catch{throw new WalletError('Invalid attestation challenge. Start a new one.');}
+  const {signer,network}=challenge;
+  await checkNetwork(network,signal);
+  if((await ask({type:'REQUEST_PUBLIC_KEY'},signal,5000)).publicKey!==signer)
+    throw new WalletError('Select the signer account in your wallet. Then reconnect.');
+  const result=await ask({type:'SUBMIT_BLOB',blob:text,apiVersion:'6.0.2',
+    accountToSign:signer,networkPassphrase:passphrases[network]},signal,90000);
+  const signature=result.signedBlob;
+  if(result.signerAddress!==signer||typeof signature!=='string')throw new WalletError(rejected);
+  if(!check(challenge,signature,keypair))throw new WalletError('Invalid wallet signature. No attestation was recorded.');
+  if((await ask({type:'REQUEST_PUBLIC_KEY'},signal,5000)).publicKey!==signer)throw new WalletError(changed);
+  await checkNetwork(network,signal);
+  signal.throwIfAborted();
+  return signature;
 }
 
 export function walletError(error){
