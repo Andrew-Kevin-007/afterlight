@@ -166,7 +166,7 @@ export async function build(input) {
   if (!Number.isFinite(now)) throw Error('Invalid time.');
   if (fixes !== undefined && !Array.isArray(fixes)) throw bad('fix');
   const found = compiled(input);
-  const readiness = score(input, found);
+  const readiness = score({...input, now}, found);
   const verdict = assess(baseline), master = verdict.signers.find(s => s.master);
   const sections = {
     signers: {count: verdict.signers.length, totalWeight: verdict.totalWeight, unmodelled: verdict.other,

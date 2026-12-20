@@ -5,7 +5,7 @@ import {StrKey} from '@stellar/stellar-sdk';
 import {customPolicy} from '../web/policy.mjs';
 import {assess} from '../web/scenarios.mjs';
 import {compile,fixes} from '../web/compiler.mjs';
-import {empty} from '../web/drills.mjs';
+import {due as dueAt,empty} from '../web/drills.mjs';
 import {score} from '../web/readiness.mjs';
 import {badge,build,canonical,hash,indexEntry,verifyReport} from '../web/evidence.mjs';
 import {renderEvidence} from '../web/evidence-ui.mjs';
@@ -160,7 +160,7 @@ test('input boundaries are explicit',async()=>{
   await assert.rejects(build({baseline:s,options:{names:true}}),/person labels are not exported/);
   await assert.rejects(build({baseline:s,options:{account:'yes'}}),/true or false/);
   await assert.rejects(build({baseline:s,firewall:[{verdict:'maybe',reasons:[]}],now:NOW}),/Invalid firewall record/);
-  await assert.rejects(build({baseline:s,drift:{...drift(s),alerts:[{code:'x',severity:'loud',text:'x'}]},now:NOW}),/Invalid drift report/);
+  await assert.rejects(build({baseline:s,drift:{...drift(s),alerts:[{code:'x',severity:'loud',text:'x'}]},now:NOW}),/Invalid drift report|severity does not match/);
   await assert.rejects(build({baseline:s,org:{...summary(s),scenarios:[{kind:'other',keys:[]}]},now:NOW}),/Invalid organisation summary/);
   await assert.rejects(build({baseline:s,attestations:fresh(s).map(f=>({...f,origin:'web'})),now:NOW}),/Invalid attestation record/);
   await assert.rejects(build({baseline:s,drills:{version:1},now:NOW}),/drill log/);
@@ -311,6 +311,20 @@ test('the evidence view shows the score, every criterion with its reason, labels
   renderEvidence(changed.container,{...report,ledger:report.ledger+1});
   await settle();
   assert.ok(changed.container.textContent.includes('The hash does not match this content'));
+  assert.ok(walk(changed.container).filter(n=>/badge|index/.test(n.textContent)&&n.tag==='button').every(b=>b.disabled),
+    'a changed report cannot be turned into a badge or index entry');
+});
+
+test('one clock serves the whole report when the caller gives none',async()=>{
+  // The drill falls due between two reads of the clock; both halves must agree.
+  const s=snap([1,1,1]), real=Date.now, due=Date.parse(dueAt(drills(),NOW).next);
+  let tick=due-1;
+  Date.now=()=>tick++;
+  let report;
+  try{report=await build({baseline:s,drills:drills()});}finally{Date.now=real;}
+  const drill=report.readiness.criteria.find(c=>c.id==='drill-current');
+  assert.equal(report.sections.drills.overdue,false);
+  assert.equal(drill.status,'met');
 });
 
 test('the evidence downloads write only the report, the badge and the index entry',async()=>{
@@ -319,6 +333,9 @@ test('the evidence downloads write only the report, the badge and the index entr
   const buttons=walk(container).filter(n=>n.tag==='button'), box=walk(container).find(n=>n.type==='checkbox');
   assert.deepEqual(buttons.map(b=>b.textContent),['Download report (JSON)','Download badge (SVG)','Download index entry','Print']);
   assert.equal(box.disabled,true,'no account in the report, so no option to add one');
+  assert.deepEqual(buttons.map(b=>!!b.disabled),[false,true,true,false],'badge and index entry wait for the hash check');
+  await settle();
+  assert.deepEqual(buttons.map(b=>!!b.disabled),[false,false,false,false]);
   const blobs=[], real=URL.createObjectURL;
   URL.createObjectURL=b=>{blobs.push(b);return 'blob:test';};
   try{for(const b of buttons.slice(0,3))b.click();}finally{URL.createObjectURL=real;}
@@ -330,6 +347,7 @@ test('the evidence downloads write only the report, the badge and the index entr
   assert.equal(doc.printed,1);
   const named=page(), withAccount=await build(full(snap([1,1,1]),{options:{account:true}}));
   renderEvidence(named.container,withAccount);
+  await settle();
   const check=walk(named.container).find(n=>n.type==='checkbox');
   assert.equal(check.disabled,false);
   check.checked=true;

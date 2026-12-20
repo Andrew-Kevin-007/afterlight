@@ -235,6 +235,26 @@ test('an account where only one action is reachable earns no structure credit',(
   for(const id of ['no-single-theft','survives-one-loss'])assert.equal(c[id].status,'missing',id);
 });
 
+test('an imported claim earns nothing and a lapsed signer always costs a point',()=>{
+  const s=snap([1,1,1]), at=a=>byId(score({baseline:s,attestations:a,now:NOW})).attested;
+  const claimed=fresh(s).map((f,i)=>i===0?{...f,status:'claimed',origin:'imported'}:f);
+  assert.deepEqual([at(claimed).status,at(claimed).earned],['partial',10]);
+  // 99 of 100 weight fresh rounds to 15; the stale signer still holds back the last point.
+  const big=snap([60,39,1],1,50,50), lapsed=fresh(big).map(f=>f.weight===1?{...f,status:'stale'}:f);
+  const row=byId(score({baseline:big,attestations:lapsed,now:NOW})).attested;
+  assert.deepEqual([row.status,row.earned],['partial',14]);
+});
+
+test('a drift report whose severity disagrees with its alerts is refused',()=>{
+  const s=healthy(), at=report=>score({baseline:s,drift:report,now:NOW});
+  assert.throws(()=>at(drift(s,'info',{alerts:[{code:'x',severity:'critical',text:'x'}]})),/severity does not match/);
+  assert.throws(()=>at(drift(s,null,{alerts:[{code:'x',severity:'info',text:'x'}]})),/severity does not match/);
+  assert.throws(()=>at(drift(s,'high',{alerts:[]})),/severity does not match/);
+  assert.throws(()=>at(drift(s,'high',{alerts:[{code:'x',severity:'high'},{code:'y',severity:'loud'}]})),/severity does not match/);
+  assert.throws(()=>at(drift(s,'high',{alerts:undefined})),/does not match this account/);
+  assert.equal(byId(at(drift(s,'high',{alerts:[{code:'x',severity:'info'},{code:'y',severity:'high'}]})))['drift-clear'].status,'missing');
+});
+
 test('attestation points round to the nearest whole point',()=>{
   const s=snap([1,1,1,1,1,1,1],1,4,4), list=fresh(s).map((f,i)=>i===0?f:{...f,status:'stale'});
   assert.equal(byId(score({baseline:s,attestations:list,now:NOW})).attested.earned,2);

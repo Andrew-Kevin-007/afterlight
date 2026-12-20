@@ -1,6 +1,7 @@
 import {assess} from './scenarios.mjs';
 import {compile} from './compiler.mjs';
 import {due} from './drills.mjs';
+import {rank} from './shapes.mjs';
 
 // Readiness rubric v1: 100 points over nine criteria, each with the source it
 // read and why it earned its points. Structure verdicts come from compile() and
@@ -22,7 +23,8 @@ const spec = {
   'no-departed': [5, 'No signer key sits with someone who left', 'self-reported'],
   'drift-clear': [10, 'No high or critical change since the saved baseline', 'chain'],
 };
-const statuses = new Set(['fresh', 'stale', 'missing']);
+// 'claimed' is an imported record whose date the signer chose: it earns nothing.
+const statuses = new Set(['fresh', 'stale', 'missing', 'claimed']);
 const severities = new Set([null, 'info', 'medium', 'high', 'critical']);
 const met = (id, why) => ['met', spec[id][0], why];
 const lacking = why => ['missing', 0, why];
@@ -69,8 +71,9 @@ function attested(snapshot, freshness) {
   }
   const total = [...active.values()].reduce((n, w) => n + w, 0);
   const good = freshness.filter(f => f.status === 'fresh').reduce((n, f) => n + f.weight, 0);
-  const earned = total ? Math.round(spec.attested[0] * good / total) : 0;
-  return [earned === spec.attested[0] ? 'met' : earned ? 'partial' : 'missing', earned,
+  // Full points only when every active weight is fresh, so rounding never hides a lapsed signer.
+  const full = spec.attested[0], earned = !total ? 0 : good === total ? full : Math.min(full - 1, Math.round(full * good / total));
+  return [earned === full ? 'met' : earned ? 'partial' : 'missing', earned,
     `${good} of ${total} signing weight has a fresh attestation.`];
 }
 
@@ -82,8 +85,12 @@ function drilled(state, now) {
 
 function drifted(snapshot, report) {
   if (report?.format !== 'afterlight-drift' || report.address !== snapshot.address ||
-      report.network !== snapshot.network || !severities.has(report.severity)) {
+      report.network !== snapshot.network || !severities.has(report.severity) || !Array.isArray(report.alerts)) {
     throw Error('The drift report does not match this account.');
+  }
+  const worst = report.alerts.reduce((w, a) => Math.max(w, rank(a?.severity)), -1);
+  if (worst !== (report.severity === null ? -1 : rank(report.severity)) || report.alerts.some(a => rank(a?.severity) < 0)) {
+    throw Error('The drift report severity does not match its alerts.');
   }
   const {severity} = report;
   if (severity === 'high' || severity === 'critical') return lacking(`A ${severity} change was found since the saved baseline.`);

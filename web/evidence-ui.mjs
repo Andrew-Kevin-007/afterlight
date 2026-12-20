@@ -64,16 +64,21 @@ export function renderEvidence(container, report) {
   const choice = el('label', ' Include the account address in the badge and index entry');
   choice.prepend(include);
   const options = () => ({account: include.checked});
-  root.append(labels, details, el('p', `SHA-256 ${report.hash}`, 'evidence-hash'),
-    el('p', 'The hash shows this export is unchanged. It does not show who made it.', 'hint'), check, choice,
-    action('Download report (JSON)', () => download(doc, 'afterlight-evidence.json', 'application/json', JSON.stringify(report, null, 2) + '\n')),
+  // The badge and index entry quote the score and hash, so they wait for the hash check.
+  const summaries = [
     action('Download badge (SVG)', () => download(doc, 'afterlight-readiness.svg', 'image/svg+xml', badge(report, options()))),
     action('Download index entry', () => download(doc, 'afterlight-index-entry.json', 'application/json',
       JSON.stringify(indexEntry(report, options()), null, 2) + '\n')),
-    action('Print', () => doc.defaultView.print()));
+  ];
+  for (const button of summaries) button.disabled = true;
+  root.append(labels, details, el('p', `SHA-256 ${report.hash}`, 'evidence-hash'),
+    el('p', 'The hash shows this export is unchanged. It does not show who made it.', 'hint'), check, choice,
+    action('Download report (JSON)', () => download(doc, 'afterlight-evidence.json', 'application/json', JSON.stringify(report, null, 2) + '\n')),
+    ...summaries, action('Print', () => doc.defaultView.print()));
   container.replaceChildren(root);
   verifyReport(report).then(ok => {
     check.textContent = ok ? 'The hash matches this content.' : 'The hash does not match this content: the report was changed.';
     check.dataset.ok = String(ok);
+    for (const button of summaries) button.disabled = !ok;
   });
 }
