@@ -89,7 +89,7 @@ test('the SDK imports only the allowed names from the allowed modules', () => {
     ['../web/drift.mjs', ['diff', 'exitCode', 'snapshot']],
     ['../web/evidence.mjs', ['build', 'verifyReport']],
     ['../web/firewall.mjs', ['check', 'decodeChange']],
-    ['../web/network.mjs', ['holdings', 'review']],
+    ['../web/horizon-read.mjs', ['holdings', 'review']],
     ['../web/org.mjs', ['domains']],
     ['../web/remedy.mjs', ['build', 'plan', 'replace']],
     ['../web/scenarios.mjs', ['assess', 'publicAddress']],
@@ -101,6 +101,25 @@ test('the source never fetches, signs, sends or stores', () => {
   for (const word of ['fetch(', '.sign(', 'submit', 'localStorage', 'sessionStorage', 'XMLHttpRequest', 'WebSocket']) {
     assert.ok(!source.includes(word), word);
   }
+});
+
+test('no module the SDK loads, directly or not, can fetch, sign or send', () => {
+  const seen = new Set(), queue = [new URL('./afterlight-sdk.mjs', import.meta.url)];
+  while (queue.length) {
+    const url = queue.pop();
+    if (seen.has(url.href)) continue;
+    seen.add(url.href);
+    const source = readFileSync(url, 'utf8');
+    for (const [, from] of source.matchAll(/(?:^|[;\s])(?:import|export)\b[^'"`;]*?from\s*['"]([^'"]+)['"]/g)) {
+      assert.ok(from.startsWith('.'), `${url.pathname} imports a package: ${from}`);
+      queue.push(new URL(from, url));
+    }
+    for (const word of ['fetch(', '.sign(', 'submitTransaction', 'XMLHttpRequest', 'WebSocket']) {
+      assert.ok(!source.includes(word), `${url.pathname} contains ${word}`);
+    }
+  }
+  assert.ok(seen.size > 8, 'the walk found the import graph');
+  assert.ok([...seen].some(h => h.endsWith('/web/horizon-read.mjs')) && ![...seen].some(h => h.endsWith('/web/network.mjs')));
 });
 
 test('fromHorizon builds the same baseline as the watcher and refuses bad input', () => {

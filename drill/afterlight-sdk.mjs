@@ -11,7 +11,7 @@ import {check as firewallCheck, decodeChange} from '../web/firewall.mjs';
 import {plan, build, replace} from '../web/remedy.mjs';
 import {snapshot, diff, exitCode} from '../web/drift.mjs';
 import {build as buildEvidence, verifyReport} from '../web/evidence.mjs';
-import {review, holdings} from '../web/network.mjs';
+import {review, holdings} from '../web/horizon-read.mjs';
 import {domains} from '../web/org.mjs';
 
 /** @typedef {import('../web/scenarios.mjs').Snapshot} Snapshot */
