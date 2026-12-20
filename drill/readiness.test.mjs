@@ -20,7 +20,7 @@ const run=(at,status='complete',n=0)=>({run:`00000000-0000-4000-8000-${String(n)
   receipts:[{hash:'ab'.repeat(32),ledger:5+n}]});
 const drills=(...entries)=>({...empty(),entries});
 const drift=(s,severity=null,extra={})=>({format:'afterlight-drift',version:1,address:s.address,network:s.network,
-  baseline:{ledger:90,observed:'2026-12-18T00:00:00.000Z',version:2},current:{ledger:100,observed:'2026-12-19T00:00:00.000Z'},
+  baseline:{ledger:90,observed:'2026-12-01T00:00:00.000Z',version:2},current:{ledger:100,observed:'2026-12-19T00:00:00.000Z'},
   severity,alerts:severity?[{code:'x',severity,text:'x'}]:[],...extra});
 const org=(s,extra={})=>({loss:keysOf(s).map((_,i)=>i),theft:keysOf(s).map((_,i)=>i),unmapped:[],departedActive:[],scenarios:[],...extra});
 const deepFreeze=v=>{if(v&&typeof v==='object'&&!Object.isFrozen(v)){Object.freeze(v);Object.values(v).forEach(deepFreeze);}return v;};
@@ -266,4 +266,56 @@ test('a master key that can only pay still counts as limited',()=>{
   const s=snap([2,1,1],1,2,3);
   assert.equal(assess(s).signers.find(k=>k.master).alone.payments,true);
   assert.equal(byId(score({baseline:s,now:NOW}))['master-limited'].status,'met');
+});
+
+test('an organisation map that leaves signer keys unmapped never replaces the device map (B-3)',()=>{
+  const s=healthy(), keys=keysOf(s), partial=org(s,{unmapped:[keys[1],keys[2]]});
+  // The review map puts every key on one device; one mapped holder must not make that look safe.
+  const c=byId(score({baseline:s,devices:[0,0,0],org:partial,now:NOW}));
+  assert.deepEqual([c['no-single-theft'].status,c['no-single-theft'].earned],['missing',0]);
+  assert.match(c['no-single-theft'].why,/device map from this review/);
+  assert.equal(c['survives-one-loss'].earned,0);
+  assert.equal(compiled({baseline:s,devices:[0,0,0],org:partial}).source,'review');
+  assert.equal(compiled({baseline:s,org:partial}).source,'none');
+  assert.equal(byId(score({baseline:s,org:partial,now:NOW}))['no-single-theft'].status,'not-provided');
+  // No credit for nobody having left while keys have no recorded holder; a known departure still counts against.
+  assert.deepEqual([c['no-departed'].status,c['no-departed'].earned],['not-provided',0]);
+  assert.equal(byId(score({baseline:s,org:org(s,{unmapped:[keys[1]],departedActive:[keys[2]]}),now:NOW}))['no-departed'].status,'missing');
+  assert.equal(compiled({baseline:s,devices:[0,0,0],org:org(s)}).source,'organisation');
+});
+
+test('the drill criterion is labelled a testnet rehearsal and earns at most 5 for a public-network account (B-4)',()=>{
+  const pass=drills(run('2026-12-10T00:00:00.000Z')), old=drills(run('2026-10-01T00:00:00.000Z'));
+  const at=(baseline,log)=>byId(score({baseline,drills:log,now:NOW}))['drill-current'];
+  const test1=at(healthy(),pass);
+  assert.deepEqual([test1.status,test1.earned],['met',15]);
+  assert.match(test1.label,/testnet/i);
+  assert.match(test1.why,/testnet rehearsal with disposable keys/);
+  const pub=snap([1,1,1],1,2,2,{network:'public'});
+  const current=at(pub,pass);
+  assert.deepEqual([current.status,current.earned],['partial',5]);
+  assert.match(current.why,/not a recovery of this account/);
+  assert.deepEqual([at(pub,old).status,at(pub,old).earned],['missing',0]);
+  assert.match(at(healthy(),old).why,/testnet rehearsal/);
+});
+
+test('drift credit needs a full baseline at least seven days old, and says how old (B-8)',()=>{
+  const s=healthy();
+  const at=(observed,version=2,severity=null)=>byId(score({baseline:s,now:NOW,
+    drift:drift(s,severity,{baseline:{ledger:90,observed,version}})}))['drift-clear'];
+  const old=at('2026-12-01T00:00:00.000Z');
+  assert.deepEqual([old.status,old.earned],['met',10]);
+  assert.match(old.why,/19 days/);
+  const fresh1=at('2026-12-19T23:00:00.000Z');
+  assert.deepEqual([fresh1.status,fresh1.earned],['partial',5]);
+  assert.match(fresh1.why,/too recent/);
+  assert.equal(at(new Date(NOW-7*day).toISOString()).status,'met');
+  assert.equal(at(new Date(NOW-7*day+1).toISOString()).status,'partial');
+  const v1=at('2026-12-01T00:00:00.000Z',1);
+  assert.deepEqual([v1.status,v1.earned],['partial',5]);
+  assert.match(v1.why,/assets, flags and special signers were not compared/);
+  assert.equal(at('2026-12-19T23:00:00.000Z',2,'medium').earned,5);
+  assert.equal(at('2026-12-01T00:00:00.000Z',1,'high').earned,0);
+  assert.throws(()=>at('yesterday'),/drift/i);
+  assert.throws(()=>at('2026-12-01T00:00:00.000Z',3),/drift/i);
 });

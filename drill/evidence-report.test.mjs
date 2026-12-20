@@ -20,7 +20,7 @@ const fresh=(s,status='fresh')=>assess(s).signers.map(k=>({signer:k.key,weight:k
 const drills=()=>({...empty(),entries:[{run:'00000000-0000-4000-8000-000000000001',at:'2026-12-10T00:00:00.000Z',
   status:'complete',refused:1,receipts:[{hash:'ab'.repeat(32),ledger:5},{hash:'cd'.repeat(32),ledger:9}]}]});
 const drift=(s,severity='medium',text='Home domain changed.')=>({format:'afterlight-drift',version:1,address:s.address,network:s.network,
-  baseline:{ledger:90,observed:'2026-12-18T00:00:00.000Z',version:2},current:{ledger:100,observed:'2026-12-19T00:00:00.000Z'},
+  baseline:{ledger:90,observed:'2026-12-01T00:00:00.000Z',version:2},current:{ledger:100,observed:'2026-12-19T00:00:00.000Z'},
   severity,alerts:severity?[{code:'home-domain',severity,text,subject:'x'}]:[]});
 const summary=s=>({loss:keysOf(s).map((_,i)=>i),theft:keysOf(s).map((_,i)=>i),unmapped:[],departedActive:[],
   scenarios:[{id:'departed-1',kind:'departed',keys:[keysOf(s)[0]],team:{low:true,payments:true,changes:false},alone:{payments:false,changes:false}}]});
@@ -57,7 +57,8 @@ test('build returns a hashed report that restates the readiness score and keeps 
   assert.equal(report.format,'afterlight-evidence');
   assert.equal(report.generated,'2026-12-20T09:30:00.000Z');
   assert.equal(report.network,'test');
-  assert.equal(report.ledger,100);
+  assert.equal(report.ledger,null,'without the account opt-in no ledger number can point at the account');
+  assert.equal((await build({...input,options:{account:true}})).ledger,100);
   assert.deepEqual(report.readiness,score(input));
   assert.match(report.disclaimer,/Not an audit, certification, insurance assessment or financial advice\.$/);
   assert.match(report.hash,/^[0-9a-f]{64}$/);
@@ -73,8 +74,9 @@ test('a report without optional input says so rather than inventing it',async()=
   const report=await build({baseline:snap([1,1,1]),now:NOW});
   for(const k of ['fixes','firewall','drills','attestations','drift','org'])assert.equal(report.sections[k],null,k);
   assert.deepEqual(report.sections.structure,{basis:'not provided',loss:null,theft:null});
-  assert.equal(report.labels.length,1);
+  assert.equal(report.labels.length,2);
   assert.match(report.labels[0],/^No device map or organisation map was provided/);
+  assert.match(report.labels[1],/ledger numbers are left out/);
   assert.doesNotMatch(report.labels[0],/SIMULATED/);
   assert.equal(report.readiness.score,10);
   const mapped=await build({baseline:snap([1,1,1]),devices:[0,1,2],now:NOW});
@@ -387,4 +389,26 @@ test('verifyReport checks the format and version even when the hash was recomput
     forged.hash=await hash(forged);
     assert.equal(await verifyReport(forged),false);
   }
+});
+
+test('without the account opt-in the report carries no ledger number that could find the account (B-6)',async()=>{
+  const s=snap([1,1,1]), report=await build(full(s));
+  assert.equal(report.ledger,null);
+  assert.deepEqual([report.sections.drift.baseline.ledger,report.sections.drift.current.ledger],[null,null]);
+  assert.deepEqual(report.sections.drift.baseline.observed,'2026-12-01T00:00:00.000Z');
+  assert.ok(await verifyReport(report));
+  assert.match(badge(report),/Self-assessed/);
+  const named=await build(full(s,{options:{account:true}}));
+  assert.deepEqual([named.ledger,named.sections.drift.baseline.ledger,named.sections.drift.current.ledger],[100,90,100]);
+  assert.ok(report.labels.some(l=>/structural settings .*can still identify/i.test(l)));
+});
+
+test('the badge names the network from a fixed set (B-5)',async()=>{
+  const testnet=badge(await build(full())), pub=badge(await build(full(snap([1,1,1],1,2,2,{network:'public'}))));
+  assert.match(testnet,/aria-label="[^"]*testnet[^"]*"/i);
+  assert.match(testnet,/>Testnet</);
+  assert.match(pub,/>Public network</);
+  assert.match(pub,/aria-label="[^"]*public network[^"]*"/i);
+  wellFormed(testnet);
+  wellFormed(pub);
 });

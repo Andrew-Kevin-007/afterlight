@@ -89,11 +89,13 @@ test('a drifted account, real attestations and a key-holder map make one consist
   assert.deepEqual(report.readiness,readiness,'the report scores exactly what score() reads');
   assert.equal(report.sections.drift.severity,drift.severity);
   assert.equal(report.sections.firewall[0].verdict,decision.verdict);
-  assert.equal(report.sections.structure.basis,'organisation map');
+  // k3 has no recorded holder, so the incomplete organisation map does not replace the review's device map.
+  assert.equal(report.sections.structure.basis,'review device map');
   assert.equal(report.sections.org.departedActive,1);
   assert.deepEqual(keysIn(report),[],'no signer key or account address without the opt-in');
   assert.doesNotMatch(JSON.stringify(report),/Ana|Ben|Laptop|Office|Phone|Home|500\.0000000|USDC/,'labels, amounts and asset names stay out');
-  assert.ok(report.labels.some(l=>l.startsWith('[SIMULATED CAPABILITY] Organisation map')));
+  assert.ok(report.labels.some(l=>l.startsWith('[SIMULATED CAPABILITY] Device map')));
+  assert.ok(report.labels.some(l=>/1 signer key has no recorded holder/.test(l)));
   assert.match(badge(report),/Self-assessed/);
   assert.equal(indexEntry(report).reportHash,report.hash);
 
@@ -104,7 +106,8 @@ test('a drifted account, real attestations and a key-holder map make one consist
 
 test('an unchanged account, full attestations and a passed drill earn every point the map allows',async()=>{
   const now=read(record());
-  const drift=diff(settings(now),settings(now));
+  // A baseline saved a month ago, unchanged since: a fresh one would only be compared with itself.
+  const drift=diff({...settings(now),observed:'2026-11-20T00:00:00.000Z'},settings(now));
   assert.equal(drift.severity,null);
   const state=attestAll(now,T-day,[0,1,2]);
   const rows=freshness(state,now,T);
