@@ -181,3 +181,14 @@ test('confirmation is stale from exactly 90 days, and the limit is a parameter',
 test('parse refuses a signer that is not a string', () => {
   for (const signer of [null, 5, ['a'], {toString: () => 'a'}]) assert.throws(() => parse([entry(signer)]), /custody details are invalid/);
 });
+
+test('a confirmation dated in the future is flagged, not read as fresh; null options mean none', () => {
+  const codesFor = confirmed => codes(findings([entry('a', {confirmed})], NOW));
+  assert.deepEqual(codesFor('2999-01-01'), ['confirmation-in-future']);
+  assert.deepEqual(codesFor(new Date(NOW + 1).toISOString()), ['confirmation-in-future']);
+  assert.deepEqual(codesFor(new Date(NOW).toISOString()), [], 'now itself is not the future');
+  assert.deepEqual(codesFor(ago(1)), []);
+  assert.equal(findings([entry('a', {confirmed: '2999-01-01'})], NOW)[0].severity, 'medium');
+  assert.deepEqual(findings([], NOW, null), []);
+  assert.deepEqual(codes(findings([entry('a', {confirmed: ago(120)})], NOW, null)), ['confirmation-stale']);
+});

@@ -73,11 +73,12 @@ export function domains(signers, custody) {
 
 /**
  * @param {number} now Milliseconds since the epoch.
- * @param {{snapshot?:import('./scenarios.mjs').Snapshot,staleDays?:number}} [context]
+ * @param {{snapshot?:import('./scenarios.mjs').Snapshot,staleDays?:number}|null} [options]
  * With a classic snapshot, threshold findings are decided by assess(); without
  * one they are raised at medium and say the threshold was not checked.
  */
-export function findings(custody, now, {snapshot, staleDays = defaultStale} = {}) {
+export function findings(custody, now, options) {
+  const {snapshot, staleDays = defaultStale} = options ?? {};
   need(Number.isFinite(now) && Number.isInteger(staleDays) && staleDays >= 1, 'Give the current time and a whole number of stale days.');
   const keys = snapshot ? assess(snapshot).signers.map(s => s.key) : null;
   const {entries} = placed(keys ?? parse(custody).map(c => c.signer), custody);
@@ -97,7 +98,9 @@ export function findings(custody, now, {snapshot, staleDays = defaultStale} = {}
       }
     }
     if (c.kind === 'unknown' || c.binding === 'unknown') add('unknown-custody', 'medium', 'Where this key lives or how it syncs was not recorded.', c.signer);
-    if (c.confirmed !== null && now - isoTime(c.confirmed) >= staleDays * day) {
+    if (c.confirmed !== null && isoTime(c.confirmed) > now) {
+      add('confirmation-in-future', 'medium', 'This custody was "confirmed" on a date that has not happened yet, so it is not a confirmation. Check the date.', c.signer);
+    } else if (c.confirmed !== null && now - isoTime(c.confirmed) >= staleDays * day) {
       add('confirmation-stale', 'medium', `This custody was last confirmed at least ${staleDays} days ago.`, c.signer);
     }
     if (c.kind === 'software') add('software-key', 'info', 'A software key is exposed to anything that runs on its device.', c.signer);
