@@ -157,6 +157,26 @@ Signer review
   <dl id="accountFacts"></dl>
   <ul id="risks" class="risks"></ul>
 </section>
+<section id="attest" class="study" aria-labelledby="attestTitle" hidden>
+  <h2 id="attestTitle">Do signers still hold their keys?</h2>
+  <p>Ask each signer to sign a fixed message with their key. It proves possession only: it cannot move funds or change this account. Signatures are checked in this tab and kept in this browser.</p>
+  <button class="secondary" id="openAttest">Check signer attestations</button>
+  <div id="attestPanel"></div>
+  <div class="tools"><button class="quiet" id="forgetAttest">Forget saved attestations</button></div>
+</section>
+<section id="org" class="study" aria-labelledby="orgTitle" hidden>
+  <h2 id="orgTitle">Who holds each key</h2>
+  <p>Record who holds each signer key, on which device and where. Keys that share a person, device or place fail together in the evidence report. One map is kept in this browser.</p>
+  <div id="orgPanel"></div>
+  <div class="tools"><button class="quiet" id="forgetOrg">Forget key holders</button></div>
+</section>
+<section id="evidence" class="study" aria-labelledby="evidenceTitle" hidden>
+  <h2 id="evidenceTitle">Readiness evidence</h2>
+  <p>Gather this review, the saved-baseline comparison, attestations, the key-holder map, checked changes and the drill log into one report with a SHA-256 hash. The score is a self-assessed rubric, not an audit, certification, insurance assessment or financial advice. Nothing leaves this device unless you download it.</p>
+  <div class="tools"><label class="check"><input type="checkbox" id="evidenceAccount"> Include the account address</label><button class="primary" id="buildEvidence">Build evidence report</button></div>
+  <p id="evidenceNote" class="small" role="status"></p>
+  <div id="evidenceReport"></div>
+</section>
 <details id="scope"><summary>Calculation and limitations</summary><p>Stellar checks the weight of each signature against the operation threshold. A zero threshold still needs positive signing weight. The review counts at most 20 signatures. By default each key is treated as a separate device. Group keys that share one failure. The comparison checks one failure at a time and assumes each key belongs to just one device. Actual backups can overlap.</p>
 <p>Authorization alone does not ensure success. Fees, source account authorization, asset restrictions, special signers, protocol settings and timing matter. Testnet uses a separate transaction source, so it isolates the operation check. Compare the result with your custody policy before considering a real change.</p>
 <a class="textlink" href="/docs#review">Read the model</a></details>
@@ -165,7 +185,7 @@ Signer review
 <p>Afterlight will request free test XLM, create fresh keys and submit public testnet transactions. Your account address and original signer keys are excluded. The weights and thresholds are public and a distinctive pattern may be recognizable.</p>
 <p>A separate payer covers fees. The test sends one stroop of test XLM and attempts to set the same master weight. Keep this tab open during the run.</p>
 <div class="actions"><button class="secondary" id="cancel">Cancel</button><button class="primary" id="run">Start testnet run</button></div></dialog>
-<dialog id="saveDialog" aria-labelledby="saveTitle"><h2 id="saveTitle">Save this baseline?</h2><p>This stores one public account address, its active signing keys, thresholds, network and check time in this browser. It replaces your previous baseline. Other people with access to this browser may see or change it.</p><p>Scenario choices are excluded. No background monitoring. Use Forget baseline to remove it.</p><div class="actions"><button class="secondary" id="discard">Cancel</button><button class="primary" id="keep">Save on this device</button></div></dialog>
+<dialog id="saveDialog" aria-labelledby="saveTitle"><h2 id="saveTitle">Save this baseline?</h2><p>This stores one public account address, its signers and thresholds, account flags, home domain, sponsorship counts and the assets it trusts (no balances), with the network and check time, in this browser. It replaces your previous baseline. Other people with access to this browser may see or change it.</p><p>Scenario choices are excluded. No background monitoring. Use Forget baseline to remove it.</p><div class="actions"><button class="secondary" id="discard">Cancel</button><button class="primary" id="keep">Save on this device</button></div></dialog>
 <dialog id="builder" aria-labelledby="buildTitle">
 <h2 id="buildTitle">Model your own team</h2>
 <p>Use numbers only. No addresses or network request. One key can carry more weight than another.</p>

@@ -236,3 +236,50 @@ textarea{width:100%;font:12px/1.5 var(--mono);padding:8px 10px;border:1px solid 
 @media print{#firewall,#remedy,.fixes button{display:none!important}}
 #previewFields dd,#accountFacts dd{margin:0}
 .fixes p{color:var(--ink);font-weight:540}
+/* Drift, attestations, key holders and evidence. One signal colour per severity. */
+#difference:has(.decision){background:none;padding:0}
+#difference>b{display:block;margin-bottom:8px}
+#difference .decision{padding:16px 18px;border-left-width:6px}
+#difference .decision p{margin-top:6px}
+.decision[data-severity=info]{border-left-color:#9a9a94;background:var(--paper);color:var(--ink)}
+.risks [data-severity=critical]{font-weight:600}
+.risks [data-severity=medium]{color:#8a5a00}
+.risks [data-severity=info]{color:var(--muted)}
+.risks details{margin-top:4px;font-size:12px;color:var(--muted)}
+.risks pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+#attestPanel .study,#orgPanel .study{margin-top:18px;padding-top:16px}
+.study textarea{margin:8px 0}
+.study .tools{align-items:center;flex-wrap:wrap}
+.study .tools label{display:flex;gap:6px;align-items:center;font-size:13px}
+.study .tools .primary{color:#fff;padding-inline:18px}
+.study .tools .primary:hover:not(:disabled){color:#fff;background:#333}
+/* Key holders as a form grid: one row per person, one per signer key. */
+#orgPanel .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px 12px;align-items:end;margin:10px 0}
+#orgPanel .tools:has(>span:first-child){grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,1fr))}
+#orgPanel .tools label{flex-direction:column;align-items:stretch;gap:4px;color:var(--muted)}
+#orgPanel .tools :is(input,select){width:100%;min-width:0}
+#orgPanel .tools>span:first-child{align-self:center;font:13px/1.4 var(--mono);overflow-wrap:anywhere}
+#orgPanel .tools>span[role=status]{grid-column:1/-1}
+#orgPanel .tools>span[role=status]:empty{display:none}
+#attestPanel .matrix-row{grid-template-columns:1.2fr 1.2fr auto;align-items:center}
+#attestPanel .matrix-row small{max-width:40ch}
+#evidence>.tools{margin:4px 0 6px}
+.evidence-score{display:block;font-size:clamp(44px,6vw,72px);font-weight:630;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.evidence-score small{font-size:.3em;color:var(--muted);font-weight:450}
+.evidence-criteria{list-style:none;padding:0;margin:20px 0}
+.evidence-criterion{display:grid;gap:3px;padding:12px 0 12px 14px;border-bottom:1px solid var(--line);border-left:4px solid var(--line)}
+.evidence-criterion[data-status=met]{border-left-color:var(--green)}
+.evidence-criterion[data-status=partial]{border-left-color:#b87500}
+.evidence-criterion[data-status=missing]{border-left-color:var(--red)}
+.evidence-criterion small,.evidence-hash{color:var(--muted);font-size:13px}
+.evidence-hash{font-family:var(--mono);overflow-wrap:anywhere}
+.evidence-disclaimer{border-left:3px solid var(--line);padding-left:12px;font-size:13px}
+.evidence-labels{padding-left:18px;font-size:13px}
+.evidence pre{overflow:auto;font-size:12px;background:var(--paper);padding:12px;border-radius:8px}
+.evidence>button{margin:10px 8px 0 0}
+@media(max-width:780px){
+  #attestPanel .matrix-row{grid-template-columns:minmax(0,1fr)}
+  #orgPanel .tools,#orgPanel .tools:has(>span:first-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #orgPanel .tools>span:first-child{grid-column:1/-1}
+}
+@media print{#attest,#org,#evidence>.tools,.evidence button,.evidence label{display:none!important}}

@@ -1,13 +1,22 @@
-import {selectWallet,verifyWallet,walletError} from './wallet.mjs';
+import {selectWallet,verifyWallet,attestWallet,walletError} from './wallet.mjs';
 import {loadSdk} from './sdk.mjs';
 import {inspect,review as signerReview} from './network.mjs';
 import {assess,compare,publicAddress} from './scenarios.mjs';
-import {deviceRisks,customPolicy, sample, windowFor, evaluate, baseline, changes} from './policy.mjs';
+import {deviceRisks,customPolicy, sample, windowFor, evaluate} from './policy.mjs';
 import {rehearse} from './rehearsal.mjs';
 import {decodeChange} from './firewall.mjs';
 import {maxFixDevices} from './compiler.mjs';
 import {plan as planFix,build,replace,validity} from './remedy.mjs';
 import {assurance} from './assurance.mjs';
+import {snapshot as settings,parse as parseBaseline,diff as drifted} from './drift.mjs';
+import {renderDrift} from './drift-ui.mjs';
+import * as attest from './attest.mjs';
+import {renderAttest} from './attest-ui.mjs';
+import * as orgs from './org.mjs';
+import {renderOrg} from './org-ui.mjs';
+import * as drillLog from './drills.mjs';
+import {build as buildEvidence} from './evidence.mjs';
+import {renderEvidence} from './evidence-ui.mjs';
 
 const $=id=>document.getElementById(id);
 const label=(tag,text,css)=>{
@@ -20,57 +29,62 @@ const short=key=>key.slice(0,7)+'…'+key.slice(-6);
 const count=(n,noun)=>n+' '+noun+(n===1?'':'s');
 const networkLabels={public:'Public network',test:'Testnet',sample:'Example'};
 const activities={low:'Transaction source',payments:'Send payment',changes:'Change signers'};
-const draft='afterlight.public-baseline.v1';
+// v2 holds every setting drift.mjs compares; a v1 baseline is still read until it is replaced.
+const draft='afterlight.public-baseline.v2',legacy='afterlight.public-baseline.v1';
 let snapshot,entries,states,devices,trial,reading,active=false,nextTest=0;
-let receipts=[],plan,compareBase;
+let receipts=[],plan,compareBase,drift,driftLayout;
 const personal=location.pathname.replace(/\/$/,'')==='/dashboard';
 const own=()=>personal||location.hash==='#check';
 const demo=()=>snapshot?.network==='sample';
 const displayTime=iso=>new Date(iso).toLocaleString();
-const buttonsForScenario=()=>document.querySelectorAll('#signers input,#reset,#try,#test,#weighted,#own,#demo,#lookup button,#lookup input,#lookup select,#locations select,#riskRows button,#jumpTest,#build,#side,#pair,#refresh,#save,#fixes button,#proposal button,#decode');
+const buttonsForScenario=()=>document.querySelectorAll('#signers input,#reset,#try,#test,#weighted,#own,#demo,#lookup button,#lookup input,#lookup select,#locations select,#riskRows button,#jumpTest,#build,#side,#pair,#refresh,#save,#fixes button,#proposal button,#decode,#openAttest,#forgetAttest,#forgetOrg,#buildEvidence,#evidenceAccount');
 
 function selectedBaseline(){
   try{
-    const data=localStorage.getItem(draft);
-    return data?baseline(JSON.parse(data)):null;
+    const data=localStorage.getItem(draft)??localStorage.getItem(legacy);
+    return data?parseBaseline(JSON.parse(data)):null;
   }catch{return null;}
 }
 
 function savedControls(){
   let stored=false;
-  try{stored=localStorage.getItem(draft)!==null;}catch{ /* Storage is optional. */ }
+  try{stored=localStorage.getItem(draft)!==null||localStorage.getItem(legacy)!==null;}catch{ /* Storage is optional. */ }
   $('forget').hidden=!stored;
   $('loadSaved').hidden=!selectedBaseline();
 }
+// The firewall reads devices in the baseline's signer order. Keep the review's
+// grouping when every baseline signer is still present; otherwise each key is alone.
+function baselineDevices(previous){
+  const at=assess(previous).signers.map(s=>entries.findIndex(e=>e.key===s.key));
+  if(at.includes(-1))return undefined;
+  const ids=new Map();
+  return at.map(i=>{
+    if(!ids.has(devices[i]))ids.set(devices[i],ids.size);
+    return ids.get(devices[i]);
+  });
+}
+// Drift from the saved baseline, or from the previous read in this tab. Only a
+// saved baseline feeds the evidence report.
 function showChanges(){
   const box=$('difference');
   box.hidden=true;
   box.replaceChildren();
-  if(demo())return;
+  drift=undefined;
+  driftLayout=devices.join();
+  if(demo()||!snapshot.holdings)return;
   const saved=selectedBaseline();
   const matching=saved?.network===snapshot.network&&saved.address===snapshot.address;
+  if(!matching&&!compareBase)return;
   const previous=matching?saved:compareBase;
-  if(!previous)return;
   box.hidden=false;
-  const title=(matching?'Saved baseline':'Previous read')+' · '+displayTime(previous.observed);
-  let diff;
-  try{ diff=changes(previous,snapshot); }
-  catch{box.textContent='Could not compare this account version with the previous one. Check the network and ledger.';return;}
-  box.append(label('b',title));
-  if(!diff.changed){
-    box.append(label('p','No change in active Ed25519 weights, thresholds or count of other signers.'));
-    return;
-  }
-  const list=document.createElement('ul');
-  for(const {key,before,after} of diff.signers){
-    const change=before===null?'added at weight '+after:after===null?'removed from active keys':'weight changed from '+before+' to '+after;
-    list.append(label('li',key+' · '+change));
-  }
-  for(const {action,before,after} of diff.thresholds)
-    list.append(label('li',activities[action]+' threshold changed from '+before+' to '+after));
-  if(diff.other.before!==diff.other.after)
-    list.append(label('li','Other active signers changed from '+diff.other.before+' to '+diff.other.after));
-  box.append(list);
+  const panel=document.createElement('div');
+  box.append(label('b',(matching?'Saved baseline':'Previous read')+' · '+displayTime(previous.observed)),panel);
+  try{
+    const before=matching?saved:settings(compareBase);
+    const report=drifted(before,settings(snapshot),baselineDevices(before));
+    renderDrift(panel,report);
+    if(matching)drift=report;
+  }catch{panel.textContent='Could not compare this account version with the previous one. Check the network and ledger.';}
 }
 
 function clearReview(){
@@ -97,6 +111,7 @@ function clearReview(){
   resetCompiler();
   $('envelope').value='';
   $('assurance').hidden=true;
+  resetTierB();
 }
 
 function load(data,removed=false){
@@ -130,11 +145,13 @@ function load(data,removed=false){
     unequal?'The finance lead’s key carries twice the weight of either backup. Try losing it instead.':
       'Mark a key as lost or exposed to model a different incident.':
     'Model a lost or exposed key. No account changes are made.';
+  resetTierB(data);
   showChanges();
   resetCompiler();
   fillProposal(data);
   $('pasteBox').hidden=demo();
   showAssurance();
+  showTierB();
   makeDevices();
   makeKeys();
   calculate();
@@ -365,6 +382,7 @@ function calculate(){
     field.dataset.state=states[i];
   }
   showReceipts();
+  if(devices.join()!==driftLayout)showChanges();
   compileReview();
 }
 
@@ -377,7 +395,7 @@ const core=s=>({address:s.address,network:s.network,other:s.other,limits:{...s.l
 const held=()=>entries.filter((_,i)=>states[i]==='available').map(s=>s.key);
 const whole=v=>Number.isInteger(v)&&v>=0&&v<=255;
 const waiting=new Map();
-let worker,ticket=0,reviewed='',reviewTurn=0,gateTurn=0,fixList=[],chosen,remedyPlan,proposal,building=false;
+let worker,ticket=0,reviewed='',reviewTurn=0,gateTurn=0,fixList=[],chosen,remedyPlan,proposal,building=false,decisions=[];
 
 function ask(type,input){
   if(!worker){
@@ -571,6 +589,7 @@ async function checkProposal(after){
     const diff=compare(before,after);
     const result=await ask('check',{before,after,devices:[...devices],held:held()});
     if(turn!==gateTurn)return;
+    decisions=[...decisions,result].slice(-20);
     gate.dataset.verdict=result.verdict;
     $('gateVerdict').textContent=verdicts[result.verdict];
     const reasons=result.reasons.map(r=>r.text);
@@ -791,6 +810,207 @@ function showAssurance(){
   fact('Other signers',view.special.map(s=>s.label+' · weight '+s.weight).join(', ')||'None');
   $('risks').replaceChildren(...view.risks.map(r=>label('li',r.text,r.level)));
 }
+
+// Tier B: signer attestations, the key-holder map and the evidence report.
+// Verdicts come from attest.mjs, org.mjs, readiness.mjs and evidence.mjs; this
+// page only stores their state and words their errors. Attestations need the
+// Stellar SDK to verify signatures, so it loads only when the visitor asks.
+let attestState,attestFor,attestChallenge,attestNotice='',attestRequest,org,orgNotice='',evidenceTurn=0;
+const live=()=>!!snapshot&&!demo()&&!!snapshot.holdings;
+const random=n=>crypto.getRandomValues(new Uint8Array(n));
+function persist(write){
+  try{write(localStorage);return '';}
+  catch{return ' Storage is unavailable, so this is kept in this tab only.';}
+}
+// A new read of the same account keeps the opened attestations and any open
+// challenge; everything else describes the previous read and starts again.
+const accountId=s=>s.network+':'+s.address;
+function resetTierB(next){
+  if(!next||!attestState||attestFor!==accountId(next)){
+    attestRequest?.abort();
+    attestState=attestFor=attestChallenge=attestRequest=undefined;
+    attestNotice='';
+    $('attestPanel').replaceChildren();
+    $('openAttest').hidden=false;
+  }
+  org=undefined;
+  orgNotice='';
+  decisions=[];
+  evidenceTurn++;
+  for(const id of ['orgPanel','evidenceReport','evidenceNote'])$(id).replaceChildren();
+  for(const id of ['attest','org','evidence'])$(id).hidden=true;
+}
+function showTierB(){
+  if(!live())return;
+  for(const id of ['attest','org','evidence'])$(id).hidden=false;
+  let saved=null;
+  try{saved=orgs.load(localStorage);}catch(error){orgNotice=error.message;}
+  const mine=saved?.account===snapshot.address&&saved.network===snapshot.network;
+  if(saved&&!mine)orgNotice='A map saved for another account will be replaced when you edit this one.';
+  org=mine?saved:orgs.empty(snapshot.address,snapshot.network);
+  if(attestState)showAttest();
+  else showOrg();
+}
+const freshnessRows=()=>attestState?attest.freshness(attestState,snapshot,Date.now()):undefined;
+function attestOn(){
+  const record=(c,signature)=>{
+    try{
+      attestState=attest.accept(attestState,{...c,signature},Date.now(),globalThis.StellarSdk.Keypair);
+      attestChallenge=undefined;
+      attestNotice='Attestation recorded for '+short(c.signer)+'.'+persist(store=>attest.save(attestState,store));
+    }catch(error){attestNotice=error.message;}
+  };
+  return {
+    start(signer){
+      if(active)return;
+      try{
+        const c=attest.challenge(snapshot,signer,snapshot.network,Date.now(),random);
+        attestState=attest.begin(attestState,c,Date.now());
+        attestChallenge=c;
+        attestNotice=persist(store=>attest.save(attestState,store)).trim();
+      }catch(error){attestNotice=error.message;}
+      showAttest();
+    },
+    submit(signature){
+      if(!attestChallenge)return;
+      record(attestChallenge,signature);
+      showAttest();
+    },
+    async wallet(){
+      const c=attestChallenge;
+      if(!c||attestRequest)return;
+      const ctrl=new AbortController();
+      attestRequest=ctrl;
+      attestNotice='Approve only the Afterlight signer attestation message in Varial (Freighter).';
+      showAttest();
+      try{
+        await selectWallet(c.network,ctrl.signal);
+        const signature=await attestWallet(c,ctrl.signal,globalThis.StellarSdk.Keypair);
+        if(ctrl===attestRequest&&c===attestChallenge)record(c,signature);
+      }catch(error){
+        if(ctrl===attestRequest)attestNotice=walletError(error);
+      }finally{
+        if(ctrl===attestRequest){
+          attestRequest=undefined;
+          showAttest();
+        }
+      }
+    },
+    // Only this account's records leave the device, never other accounts in the store.
+    export:()=>JSON.stringify(attest.exportRecords(attestState).filter(r=>r.account===snapshot.address&&r.network===snapshot.network),null,2),
+    import(text){
+      try{
+        const before=attestState.records.length;
+        attestState=attest.importRecords(attestState,JSON.parse(text),Date.now(),globalThis.StellarSdk.Keypair,snapshot);
+        attestNotice='Imported '+count(attestState.records.length-before,'new attestation')+
+          '. Imported dates were chosen by the signer, so they are shown as claimed.'+persist(store=>attest.save(attestState,store));
+      }catch(error){attestNotice=error instanceof SyntaxError?'That file is not JSON.':error.message;}
+      showAttest();
+    },
+  };
+}
+function showAttest(){
+  if(!attestState||!live())return;
+  renderAttest($('attestPanel'),{rows:freshnessRows(),other:assess(snapshot).other,
+    challenge:attestChallenge?{signer:attestChallenge.signer,text:attest.message(attestChallenge)}:null,notice:attestNotice},attestOn());
+  showOrg();
+}
+// Loads and re-verifies the stored attestations. Returns false if the page moved on.
+async function loadAttestations(){
+  if(attestState)return true;
+  const target=snapshot;
+  await loadSdk();
+  if(target!==snapshot)return false;
+  try{attestState=attest.load(globalThis.StellarSdk.Keypair,localStorage);}
+  catch(error){
+    attestState=attest.empty();
+    attestNotice=error.message;
+  }
+  attestFor=accountId(target);
+  return true;
+}
+$('openAttest').onclick=async()=>{
+  if(active||!live())return;
+  const button=$('openAttest');
+  button.disabled=true;
+  $('attestPanel').replaceChildren(label('p','Loading the verified Stellar library…','small'));
+  try{
+    if(!await loadAttestations())return;
+    button.hidden=true;
+    showAttest();
+  }catch(error){$('attestPanel').replaceChildren(label('p',error.message,'small'));}
+  finally{button.disabled=false;}
+};
+$('forgetAttest').onclick=()=>{
+  if(active||!live())return;
+  let removed=true;
+  try{localStorage.removeItem(attest.storageKey);}catch{removed=false;}
+  if(removed){
+    attestChallenge=undefined;
+    if(attestState)attestState=attest.empty();
+  }
+  attestNotice=removed?'Saved attestations removed from this browser.':'Could not remove data. Clear site storage in your browser.';
+  if(attestState)showAttest();
+  else $('attestPanel').replaceChildren(label('p',attestNotice,'small'));
+};
+$('forgetOrg').onclick=()=>{
+  if(active||!live())return;
+  try{
+    localStorage.removeItem(orgs.storageKey);
+    org=orgs.empty(snapshot.address,snapshot.network);
+    orgNotice='Key holders removed from this browser.';
+  }catch{orgNotice='Could not remove data. Clear site storage in your browser.';}
+  showOrg();
+};
+function orgSummary(){
+  try{return orgs.summary(org,snapshot,freshnessRows()??[]);}
+  catch(error){
+    orgNotice=error.message;
+    return null;
+  }
+}
+function showOrg(){
+  if(!org||!live())return;
+  renderOrg($('orgPanel'),{org,signers:entries,summary:orgSummary(),notice:orgNotice},{change(next){
+    if(active)return;
+    try{
+      org=orgs.parse(next);
+      orgNotice=persist(store=>orgs.save(org,store)).trim();
+    }catch(error){orgNotice=error.message;}
+    showOrg();
+  }});
+}
+$('buildEvidence').onclick=async()=>{
+  if(active||!live())return;
+  const target=snapshot,turn=++evidenceTurn,note=$('evidenceNote');
+  note.textContent='Building the report…';
+  try{
+    let stored={attest:false,drills:false};
+    try{stored={attest:localStorage.getItem(attest.storageKey)!==null,drills:localStorage.getItem(drillLog.storageKey)!==null};}
+    catch{ /* Storage is optional; nothing saved means nothing to include. */ }
+    if(stored.attest&&!attestState){
+      note.textContent='Loading the verified Stellar library to check saved attestations…';
+      if(!await loadAttestations())return;
+    }
+    const attested=freshnessRows();
+    const report=await buildEvidence({
+      baseline:{...core(target),ledger:target.ledger,observed:target.observed},
+      devices:[...devices],
+      ...(org.holdings.length&&{org:orgs.summary(org,target,attested??[])}),
+      fixes:fixList,firewall:decisions,
+      ...(stored.drills&&{drills:drillLog.load(localStorage)}),
+      ...(attested?.some(f=>f.status!=='missing')&&{attestations:attested}),
+      ...(drift&&{drift}),
+      options:{account:$('evidenceAccount').checked,names:false},
+    });
+    if(turn!==evidenceTurn||target!==snapshot)return;
+    renderEvidence($('evidenceReport'),report);
+    note.textContent='';
+    if(attestState)showAttest();
+  }catch(error){
+    if(turn===evidenceTurn)note.textContent=error.message;
+  }
+};
 
 function txLink(item,title){
   const a=label('a',title+' · Ledger '+item.ledger,'textlink');
@@ -1108,7 +1328,8 @@ $('keep').onclick=()=>{
   if(!$('saveDialog').open||demo()||!snapshot)return;
   $('saveDialog').close();
   try{
-    localStorage.setItem(draft,JSON.stringify(baseline(snapshot)));
+    localStorage.setItem(draft,JSON.stringify(settings(snapshot)));
+    localStorage.removeItem(legacy);
     $('message').textContent='Baseline saved on this device. Refresh after a rotation to compare it.';
     savedControls();
     showChanges();
@@ -1117,6 +1338,7 @@ $('keep').onclick=()=>{
 $('forget').onclick=()=>{
   try{
     localStorage.removeItem(draft);
+    localStorage.removeItem(legacy);
     compareBase=undefined;
     savedControls();
     if(snapshot)showChanges();
@@ -1174,7 +1396,7 @@ $('introDemo').onclick=$('demo').onclick=()=>personal?location.assign('/review')
 $('own').onclick=()=>selectTab('#check');
 addEventListener('hashchange',route);
 addEventListener('storage',e=>{
-  if(own()&&(e.key===draft||e.key===null)){
+  if(own()&&[draft,legacy,null].includes(e.key)){
     savedControls();
     if(snapshot)showChanges();
   }

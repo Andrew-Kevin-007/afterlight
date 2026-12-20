@@ -92,7 +92,7 @@ export function renderOrg(container,view,on){
   }
 
   const parts=[make('h3','People and devices'),
-    make('p','These are labels you type. They stay on this device, are not checked against anything, and are left out of exports unless you choose to include them.','small'),people,keys];
+    make('p','These are labels you type. They stay on this device, are not checked against anything, and are never exported.','small'),people,keys];
   if(summary){
     const list=make('ul',undefined,'risks');
     if(summary.unmapped.length)list.append(make('li',count(summary.unmapped.length,'active key')+' with no recorded holder: '+
