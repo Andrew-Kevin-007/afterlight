@@ -1,0 +1,17 @@
+{
+  "address": "0xdddddddddddddddddddddddddddddddddddddddd",
+  "nonce": 7,
+  "version": "1.4.1",
+  "masterCopy": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "owners": [
+    "0xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "0xCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+  ],
+  "threshold": 2,
+  "modules": [
+    "0xffffffffffffffffffffffffffffffffffffffff"
+  ],
+  "fallbackHandler": "0x9999999999999999999999999999999999999999",
+  "guard": "0x8888888888888888888888888888888888888888"
+}
