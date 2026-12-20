@@ -1,10 +1,15 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
+import {open, readdir, readFile as read, rename, rm} from 'node:fs/promises';
+import {spawnSync} from 'node:child_process';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {StrKey} from '@stellar/stellar-sdk';
 import {review, holdings} from '../web/network.mjs';
 import {snapshot, parse} from '../web/drift.mjs';
-import {watch, main, webhook, slackPayload, discordPayload} from './watch.mjs';
+import {watch, main, webhook, slackPayload, discordPayload, writeAtomic} from './watch.mjs';
 
 const fixture = name => JSON.parse(readFileSync(new URL('./fixtures/drift/' + name, import.meta.url), 'utf8'));
 const account = fixture('account.json');
@@ -20,16 +25,16 @@ const mutate = fn => { const a = structuredClone(account); fn(a); a.last_modifie
 const trust = (code, n) => ({asset_type: 'credit_alphanum4', asset_code: code, asset_issuer: key(n), balance: '1.0000000',
   limit: '10.0000000', is_authorized: true, is_authorized_to_maintain_liabilities: true, is_clawback_enabled: false});
 
-function harness({files = {'base.json': JSON.stringify(saved)}, record = account, hook = () => new Response('ok')} = {}) {
+function harness({files = {'base.json': JSON.stringify(saved)}, record = account, hook = () => new Response('ok'), horizon = () => Response.json(record), env = {}} = {}) {
   const calls = [], writes = [], out = [], err = [];
   return {calls, writes, out, err, io: {
     fetch: async (url, options) => {
       calls.push({url, options});
-      return url.startsWith('https://horizon') ? Response.json(record) : hook(url, options);
+      return url.startsWith('https://horizon') ? horizon() : hook(url, options);
     },
     readFile: async path => { if (!Object.hasOwn(files, path)) throw Error('ENOENT secret/path'); return files[path]; },
     writeFile: async (path, data) => { writes.push([path, data]); },
-    stdout: text => out.push(text), stderr: text => err.push(text),
+    stdout: text => out.push(text), stderr: text => err.push(text), env,
   }};
 }
 const run = (h, ...argv) => main(['--account', address, '--network', 'test', '--baseline', 'base.json', ...argv], h.io);
@@ -71,7 +76,7 @@ test('watch refuses bad input before any request and bad answers after one', asy
   await assert.rejects(run1({baseline: {...saved, address: key(9)}}, reply(() => Response.json(account))), /different account|Invalid/);
   await assert.rejects(run1({baseline: {...saved, extra: 1}}, reply(() => Response.json(account))));
   assert.equal(calls, 0);
-  await assert.rejects(run1({}, reply(() => new Response('', {status: 404}))), /not found/);
+  await assert.rejects(run1({baseline: null}, reply(() => new Response('', {status: 404}))), /not found/);
   await assert.rejects(run1({}, reply(() => new Response('', {status: 429}))), /limit/);
   await assert.rejects(run1({}, reply(() => new Response('', {status: 500}))), /request failed/);
   await assert.rejects(run1({}, async () => { throw Error('https://secret.example/boom'); }), error => error.message === 'Could not reach Horizon.');
@@ -110,10 +115,10 @@ test('Slack payloads escape mrkdwn so a hostile value cannot link or mention', a
   const p = slackPayload(r);
   const all = JSON.stringify(p);
   assert.ok(!all.includes('<!channel>') && !all.includes('<@U1>'));
-  assert.match(p.text, /&lt;!channel&gt;&amp;&lt;@U1&gt;/);
+  assert.ok(!/[<>]/.test(p.text.replace(/&lt;|&gt;/g, '')));
   assert.equal(p.blocks[0].type, 'header');
   assert.equal(p.blocks[1].type, 'section');
-  assert.match(p.blocks[1].text.text, /&lt;!channel&gt;/);
+  assert.match(p.blocks[1].text.text, /`\\u\{3c\}\\u\{21\}channel\\u\{3e\}\\u\{26\}\\u\{3c\}\\u\{40\}U1\\u\{3e\}`/);
   assert.match(p.blocks[0].text.text, /GABC|G[A-Z0-9]{3}…[A-Z0-9]{4}/);
   assert.ok(!p.text.includes(address));
 });
@@ -122,7 +127,7 @@ test('Discord payloads cannot ping and stay under the message limit', async () =
   const hostile = await report(mutate(a => { a.home_domain = '@everyone'; }));
   const p = discordPayload(hostile);
   assert.deepEqual(p.allowed_mentions, {parse: []});
-  assert.ok(p.content.includes('@everyone'));
+  assert.ok(!p.content.includes('@everyone') && p.content.includes('`\\u{40}everyone`'));
   const big = await report(mutate(a => { for (let n = 20; n < 60; n++) a.balances.push(trust('T' + n, n)); a.home_domain = 'x'.repeat(32); }));
   assert.ok(big.alerts.length > 10);
   const long = discordPayload(big), slack = slackPayload(big);
@@ -185,10 +190,12 @@ test('rejected webhook hosts and schemes stop the run before any request', async
   }
 });
 
-test('a failed webhook exits 1 after printing the alerts and keeps the old baseline', async () => {
+test('a failed webhook exits 6, above every severity, after printing the alerts and keeps the old baseline (W4)', async () => {
   for (const hook of [() => new Response('no', {status: 500}), () => { throw Error(slackUrl); }]) {
     const h = harness({record: drifted, hook});
-    assert.equal(await run(h, '--slack', slackUrl, '--save-baseline', 'base.json'), 1);
+    const code = await run(h, '--slack', slackUrl, '--save-baseline', 'base.json');
+    assert.equal(code, 6);
+    assert.ok(code >= 4);
     assert.match(h.out.join(''), /\[critical\]/);
     assert.match(h.err.join(''), /slack webhook did not accept/);
     assert.ok(!h.err.join('').includes('secretsecret'));
@@ -243,31 +250,135 @@ test('the first baseline can be recorded without an earlier one', async () => {
   assert.match(h.out.join(''), /Baseline saved to first.json/);
   const failing = harness();
   failing.io.writeFile = async () => { throw Error('disk'); };
-  assert.equal(await main(['--account', address, '--network', 'test', '--save-baseline', 'x.json'], failing.io), 1);
+  assert.equal(await main(['--account', address, '--network', 'test', '--save-baseline', 'x.json'], failing.io), 5);
   assert.match(failing.err.join(''), /Could not write/);
 });
 
-test('bad arguments and unusable baselines exit 1 with a plain message', async () => {
+test('bad arguments exit 1 and unusable baselines exit 5, each with a plain message', async () => {
   const base = ['--account', address, '--network', 'test'];
   const cases = [
     [['--account', address, '--network', 'test'], /Pass --baseline/], [['--network', 'test', '--baseline', 'base.json'], /valid public G address/],
     [['--account', 'GABC', '--network', 'test', '--baseline', 'base.json'], /valid public G address/],
     [['--account', address, '--network', 'main', '--baseline', 'base.json'], /test or public/],
-    [[...base, '--baseline', 'base.json', '--nope'], /nope/], [[...base, 'positional'], /./],
-    [[...base, '--baseline', 'missing.json'], /Could not read the baseline file\./],
-    [[...base, '--baseline', 'junk.json'], /not a valid Afterlight baseline\./],
-    [[...base, '--baseline', 'other.json'], /different account or network/],
+    [[...base, '--baseline', 'base.json', '--nope'], /Unknown option or unexpected argument/],
+    [[...base, 'positional'], /Unknown option or unexpected argument/],
+    [[...base, '--baseline', 'missing.json'], /Could not read the baseline file\./, 5],
+    [[...base, '--baseline', 'junk.json'], /not a valid Afterlight baseline\./, 5],
+    [[...base, '--baseline', 'other.json'], /different account or network/, 5],
   ];
   const files = {'base.json': JSON.stringify(saved), 'junk.json': '{"a": secret}', 'other.json': JSON.stringify({...saved, network: 'public'})};
-  for (const [argv, message] of cases) {
+  for (const [argv, message, code = 1] of cases) {
     const h = harness({files});
-    assert.equal(await main(argv, h.io), 1, argv.join(' '));
+    assert.equal(await main(argv, h.io), code, argv.join(' '));
     assert.match(h.err.join(''), message);
     assert.ok(!h.err.join('').includes('secret'));
     assert.deepEqual(h.writes, []);
   }
   const down = harness();
   down.io.fetch = async () => { throw Error('offline'); };
-  assert.equal(await run(down), 1);
+  assert.equal(await run(down), 5);
   assert.match(down.err.join(''), /Could not reach Horizon/);
+});
+
+test('the CLI runs when started through a symlink or junction (W1)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'afterlight-watch-'));
+  try {
+    const link = join(dir, 'drill');
+    symlinkSync(fileURLToPath(new URL('.', import.meta.url)), link, 'junction');
+    const result = spawnSync(process.execPath, [join(link, 'watch.mjs'), '--nonsense'], {encoding: 'utf8'});
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Unknown option or unexpected argument/);
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('a merged account is a critical alert that reaches the webhook (W2)', async () => {
+  const h = harness({horizon: () => new Response('', {status: 404})});
+  assert.equal(await run(h, '--slack', slackUrl, '--save-baseline', 'base.json'), 4);
+  assert.deepEqual(h.calls.map(c => c.url), [horizonUrl, slackUrl]);
+  assert.match(JSON.parse(h.calls[1].options.body).text, /\[critical\] The account is no longer on this network/);
+  assert.match(h.out.join(''), /\[critical\]/);
+  assert.deepEqual(h.writes, []);
+  const json = harness({horizon: () => new Response('', {status: 404})});
+  assert.equal(await run(json, '--json'), 4);
+  const r = JSON.parse(json.out.join(''));
+  assert.deepEqual([r.severity, r.alerts[0].code, r.current], ['critical', 'account-removed', null]);
+});
+
+test('a trustline flood beyond what can be compared is a critical alert, not a silent error (W2)', async () => {
+  const flood = mutate(a => { for (let n = 0; n < 1001; n++) a.balances.push(trust('F' + n, n % 200)); });
+  const h = harness({record: flood});
+  assert.equal(await run(h, '--discord', discordUrl), 4);
+  assert.deepEqual(h.calls.map(c => c.url), [horizonUrl, discordUrl]);
+  assert.match(JSON.parse(h.calls[1].options.body).content, /\[critical\] More than 1000 trustlines/);
+});
+
+test('a run that could not check exits 5 and sends a notice to every webhook (W2)', async () => {
+  const failures = [
+    [{horizon: () => new Response('', {status: 500})}, /Horizon request failed/],
+    [{horizon: () => new Response('', {status: 429})}, /request limit/],
+    [{horizon: () => Response.json({...account, signers: []})}, /signer/i],
+    [{files: {'base.json': ''}}, /not a valid Afterlight baseline/],
+  ];
+  for (const [over, message] of failures) {
+    const h = harness(over);
+    assert.equal(await run(h, '--slack', slackUrl, '--discord', discordUrl), 5);
+    const posts = h.calls.filter(c => !c.url.startsWith('https://horizon'));
+    assert.deepEqual(posts.map(c => c.url), [slackUrl, discordUrl]);
+    const [slack, discord] = posts.map(c => JSON.parse(c.options.body));
+    assert.match(slack.text, /could not check/);
+    assert.match(discord.content, message);
+    assert.deepEqual(discord.allowed_mentions, {parse: []});
+    assert.match(h.err.join(''), message);
+  }
+  // A notice that cannot be delivered either is reported as a delivery failure.
+  const both = harness({horizon: () => new Response('', {status: 500}), hook: () => new Response('no', {status: 500})});
+  assert.equal(await run(both, '--slack', slackUrl), 6);
+});
+
+test('a hostile home domain cannot form a link, markup or reordered text in an alert (W3)', async () => {
+  for (const domain of ['[Verify](https://evil.example)', 'https://evil.example/x', '\u202eelpmaxe', 'a`b<https://x.y>']) {
+    const r = await report(mutate(a => { a.home_domain = domain; }));
+    const slack = JSON.stringify(slackPayload(r)), discord = discordPayload(r).content;
+    for (const text of [slack, discord]) {
+      assert.ok(!text.includes('](') && !text.includes('https://') && !text.includes('\u202e') && !text.includes('<https'), domain);
+    }
+    // The value sits in one inline code span with nothing but letters, digits, dots, hyphens and escapes.
+    assert.match(discord, /Home domain changed from `example\.org` to `[A-Za-z0-9.\-\\u{}]+`\./);
+  }
+});
+
+test('webhook URLs can come from the environment, and a stray URL is never echoed (W6)', async () => {
+  const h = harness({record: drifted, env: {AFTERLIGHT_SLACK_URL: slackUrl, AFTERLIGHT_DISCORD_URL: discordUrl}});
+  assert.equal(await run(h), 4);
+  assert.deepEqual(h.calls.map(c => c.url), [horizonUrl, slackUrl, discordUrl]);
+  const flag = harness({record: drifted, env: {AFTERLIGHT_SLACK_URL: 'https://evil.example/services/T/B/x'}});
+  assert.equal(await run(flag, '--slack', slackUrl), 4);
+  assert.deepEqual(flag.calls.map(c => c.url), [horizonUrl, slackUrl]);
+  const bad = harness({env: {AFTERLIGHT_DISCORD_URL: 'https://evil.example/api/webhooks/1/t'}});
+  assert.equal(await run(bad), 1);
+  assert.equal(bad.calls.length, 0);
+  const stray = harness();
+  assert.equal(await main(['--account', address, '--network', 'test', slackUrl], stray.io), 1);
+  assert.ok(!stray.err.join('').includes('secretsecret') && !stray.err.join('').includes('hooks.slack.com'));
+});
+
+test('the baseline is replaced atomically: a failed write leaves the old file whole (W5)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'afterlight-baseline-'));
+  try {
+    const file = join(dir, 'b.json');
+    writeFileSync(file, 'old');
+    await writeAtomic(file, 'new');
+    assert.equal(await read(file, 'utf8'), 'new');
+    const broken = {open: async (...args) => {
+      const handle = await open(...args);
+      return {writeFile: async () => { throw Error('ENOSPC'); }, sync: () => handle.sync(), close: () => handle.close()};
+    }, rename, rm};
+    await assert.rejects(writeAtomic(file, 'partial', broken), /ENOSPC/);
+    assert.equal(await read(file, 'utf8'), 'new');
+    assert.deepEqual(await readdir(dir), ['b.json']);
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
 });

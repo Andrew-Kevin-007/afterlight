@@ -219,9 +219,10 @@ Documentation
     <pre><code>node drill/watch.mjs --account G… --network public --baseline baseline.json \
   [--save-baseline baseline.json] [--slack URL] [--discord URL] [--json]</code></pre>
     <ul>
-      <li>Exit code 0 means no change or notes only, 2 medium, 3 high, 4 critical and 1 an error, including a failed webhook.</li>
+      <li>Exit code 0 means no change or notes only, 2 medium, 3 high and 4 critical. A merged account, or more trustlines than can be compared, is critical. 1 means bad arguments, 5 that the account could not be checked and 6 that a webhook did not accept the message, so a wrapper that pages on 3 or more also pages when the monitor is blind.</li>
+      <li>When the account could not be checked, every webhook gets a notice on every such run. Pass webhook URLs in <code>AFTERLIGHT_SLACK_URL</code> and <code>AFTERLIGHT_DISCORD_URL</code> rather than as flags, which other local users can see. The home domain is shown as inert code, so it cannot become a link.</li>
       <li>Alerts are posted only when a webhook flag is given and the worst alert is medium or higher. Only HTTPS webhook URLs on <code>hooks.slack.com</code>, <code>discord.com</code> and <code>discordapp.com</code> are accepted, anything else stops the run before any request, and Discord mentions are disabled.</li>
-      <li><code>--save-baseline</code> is the only write. After a high or critical alert the old baseline stays, so the alert repeats until someone reviews it. To accept the new state, run once without <code>--baseline</code>.</li>
+      <li><code>--save-baseline</code> is the only write, and it replaces the file whole. After a high or critical alert the old baseline stays, so the alert repeats until someone reviews it. To accept the new state, run once without <code>--baseline</code>.</li>
     </ul>
 
     <h2 id="attestation">Signer attestations</h2>

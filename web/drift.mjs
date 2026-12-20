@@ -235,7 +235,7 @@ export function diff(baseline, current, devices) {
   };
 }
 
-/** Process exit code for a report severity. Code 1 is reserved for input and read errors. */
+/** Process exit code for a report severity. Codes 1, 5 and 6 are reserved for the CLI (drill/watch.mjs). */
 export function exitCode(severity) {
   if (severity === null) return 0;
   if (!severities.includes(severity)) throw Error('Unknown severity.');
