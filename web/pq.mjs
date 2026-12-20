@@ -69,6 +69,8 @@ export function plan(snapshot, {special = snapshot.special ?? [], baselines = []
     step('recoverable-now', survives >= 1 ? 'done' : 'todo', survives >= 1
       ? `The team survives losing any ${survives === 1 ? 'one device' : `${survives} devices`} today (compiler).`
       : devices === undefined ? 'No device map was given, so survival of a lost device was not checked.'
+      : own.tooLarge ? 'More than 12 devices: survival of a lost device was not checked.'
+      : survives === null ? 'The thresholds cannot be met even with every device present, so the team cannot act today. Fix this before any migration.'
       : 'The team does not survive losing one device. Fix this before any migration.', 'compiler'),
     step('contract-account-option', contractAccount ? 'done' : 'waiting', contractAccount
       ? 'The team states it holds a contract account that can verify ML-DSA. Afterlight cannot see this.'

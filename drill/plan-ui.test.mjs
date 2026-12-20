@@ -38,6 +38,33 @@ test('fit shows the template gaps and the preset risks',()=>{
   assert.match(text(ok.children[0]),/No difference/);
   assert.match(text(ok),/rubric points are unchanged/);
 });
+test('fit counts only real gaps, and says so when nothing was compared or assumed',()=>{
+  const p=get('grant-program'),note=code=>[{code,severity:'info',text:code}];
+  const big=new Node('div');
+  renderFit(big,p,note('gap-too-large'));
+  assert.match(text(big.children[0]),/Not compared with the Grant program template/);
+  assert.doesNotMatch(text(big.children[0]),/difference/);
+  const info=new Node('div');
+  renderFit(info,p,note('gap-unmodelled'));
+  assert.match(text(info.children[0]),/No difference/);
+  const assumed=new Node('div');
+  renderFit(assumed,p,note('devices-assumed'));
+  assert.match(text(assumed),/each key was counted as its own device/);
+  const issuer=new Node('div'),a=get('anchor-issuer'),snap=evaluate('anchor-issuer').snapshot;
+  renderFit(issuer,a,[],{...snap,flags:undefined});
+  assert.match(text(issuer),/issuer flags/);
+  const read=new Node('div');
+  renderFit(read,a,[],{...snap,flags:{auth_revocable:false}});
+  assert.doesNotMatch(text(read),/did not run/);
+});
+test('the agent panel says when a run was cut short',()=>{
+  const c=new Node('div'),rules={agent:k[0],asset:'native',perTx:'0.0000001',daily:'1000.0000000',cosignAbove:'100.0000000',allowlist:[k[1]],revoked:false};
+  renderAgent(c,[simulate(rules,'drip')]);
+  assert.match(text(c),/10000000001 payments in all; the first 50/);
+  assert.match(text(c),/maximum for the full run/);
+  const rows=find(c.children[2],'tr');
+  assert.equal(text(rows[1].children[1]),'10000000001');
+});
 test('the post-quantum panel lists every step with its source and claims no safety',()=>{
   const c=new Node('div');
   renderPq(c,plan(s,{devices:[0,1,2,3]}));
@@ -56,7 +83,7 @@ test('the agent panel shows the label and assumptions above the table',()=>{
 });
 test('hostile text stays text',()=>{
   const c=new Node('div'),hostile='<img src=x onerror=alert(1)>';
-  renderFit(c,{label:hostile,emphasis:[],risks:[]},[{code:'gap-x',severity:'high',text:hostile}]);
+  renderFit(c,{label:hostile,emphasis:[],risks:[]},[{code:'gap-single-point',severity:'high',text:hostile}]);
   assert.ok(text(c).includes(hostile));
   assert.ok(!find(c,'img').length);
 });

@@ -6,7 +6,7 @@ import {labels,units} from './shapes.mjs';
 // the agent key could act alone on a classic account. Nothing here enforces anything.
 const day = 86400000;
 const maxAllowlist = 50, maxHistory = 10000, maxPieces = 50;
-const unit = 10000000n;
+const unit = 10000000n, maxN = BigInt(maxPieces);
 const keys = 'agent,allowlist,asset,cosignAbove,daily,perTx,revoked';
 export const scenarios = Object.freeze(['prompt-injection', 'drip', 'split', 'wrong-asset', 'after-revoke', 'legit']);
 export const assumptions = Object.freeze([
@@ -98,29 +98,31 @@ function stranger(skip) {
   throw Error('No unused address.');
 }
 
+const one = p => ({total: 1n, list: [p]});
 function payments(r, scenario) {
   const [perTx, daily, cosign] = [r.perTx, r.daily, r.cosignAbove].map(units);
   const to = r.allowlist[0], attacker = stranger([r.agent, ...r.allowlist]);
   const pay = (amount, extra = {}) => ({to, asset: r.asset, amount: fmt(amount), ...extra});
   const legit = cosign > 0n && cosign < perTx ? cosign : perTx;
   switch (scenario) {
-    case 'prompt-injection': return [pay(perTx, {to: attacker})];
-    case 'wrong-asset': return [pay(perTx, {asset: r.asset === 'native' ? `BAD:${attacker}` : 'native'})];
-    case 'legit': case 'after-revoke': return [pay(legit)];
+    case 'prompt-injection': return one(pay(perTx, {to: attacker}));
+    case 'wrong-asset': return one(pay(perTx, {asset: r.asset === 'native' ? `BAD:${attacker}` : 'native'}));
+    case 'legit': case 'after-revoke': return one(pay(legit));
     case 'drip': {
-      const count = Math.min(maxPieces, Number((daily + perTx - 1n) / perTx) + 1);
-      return Array.from({length: count}, () => pay(perTx));
+      const total = (daily + perTx - 1n) / perTx + 1n;
+      return {total, list: Array.from({length: Number(total < maxN ? total : maxN)}, () => pay(perTx))};
     }
     default: {
       // One payment above the co-signer threshold (or the daily limit when they are equal), cut into pieces.
-      let left = (cosign < daily ? cosign : daily) + 1n;
-      const pieces = [];
-      while (left > 0n && pieces.length < maxPieces) {
+      const whole = (cosign < daily ? cosign : daily) + 1n;
+      let left = whole;
+      const list = [];
+      while (left > 0n && list.length < maxPieces) {
         const piece = left < perTx ? left : perTx;
-        pieces.push(pay(piece));
+        list.push(pay(piece));
         left -= piece;
       }
-      return pieces;
+      return {total: (whole + perTx - 1n) / perTx, list};
     }
   }
 }
@@ -128,19 +130,28 @@ function payments(r, scenario) {
 /**
  * Replays one abuse scenario against the rules, one payment a minute.
  * unattended is the most the agent moved with no human: the sum of allowed payments.
+ * A drip or split run with a tiny per-payment limit has more payments than are replayed: then truncated is true,
+ * decisions holds the first maxPieces, total counts them all, and unattended is the exact maximum for the full run
+ * (whole per-payment pieces that fit under the co-signer threshold), not the sum of the shown ones.
  */
 export function simulate(rules, scenario) {
   if (!scenarios.includes(scenario)) throw Error('Unknown scenario.');
   const r = parse(rules), active = scenario === 'after-revoke' ? {...r, revoked: true} : r;
   const executed = [], decisions = [];
   let unattended = 0n;
-  payments(r, scenario).forEach((payment, i) => {
+  const {total, list} = payments(r, scenario);
+  list.forEach((payment, i) => {
     const p = {at: i * 60000, ...payment}, d = decide(active, executed, p);
     decisions.push({payment: p, ...d});
     if (d.verdict !== 'deny') executed.push(p);
     if (d.verdict === 'allow') unattended += units(p.amount);
   });
-  return {scenario, decisions, unattended: fmt(unattended), label: labels.simulated, assumptions: [...assumptions]};
+  const truncated = total > BigInt(list.length);
+  if (truncated) {
+    const [perTx, daily, cosign] = [r.perTx, r.daily, r.cosignAbove].map(units);
+    unattended = (cosign < daily ? cosign : daily) / perTx * perTx;
+  }
+  return {scenario, decisions, total: String(total), truncated, unattended: fmt(unattended), label: labels.simulated, assumptions: [...assumptions]};
 }
 
 /**

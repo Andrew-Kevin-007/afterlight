@@ -130,6 +130,21 @@ test('scenario: split always reaches a human (cosign, or deny at the daily wall)
     else assert.ok(decisions.some(d=>d.verdict==='deny'));
   }
 });
+test('a tiny per-payment limit is reported as truncated with the real maximum, not the replayed sum',()=>{
+  const r=rules({perTx:'0.0000001',daily:'1000.0000000',cosignAbove:'100.0000000'});
+  for(const x of ['drip','split']){
+    const sim=simulate(r,x);
+    assert.equal(sim.truncated,true,x);
+    assert.equal(sim.decisions.length,50);
+    assert.ok(BigInt(sim.total)>50n);
+    assert.equal(sim.unattended,'100.0000000',x);
+  }
+  const odd=simulate(rules({perTx:'0.0000003',daily:'1000.0000000',cosignAbove:'100.0000000'}),'split');
+  assert.equal(odd.unattended,'99.9999999');
+  const small=simulate(rules(),'drip');
+  assert.equal(small.truncated,false);
+  assert.equal(small.total,String(small.decisions.length));
+});
 test('scenarios: drip exhausts the daily limit and legit passes',()=>{
   const drip=simulate(rules(),'drip');
   assert.ok(drip.decisions.some(d=>d.verdict==='cosign'));

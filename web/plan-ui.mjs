@@ -1,5 +1,6 @@
 import {rank,labels} from './shapes.mjs';
 
+const differences = new Set(['gap-survives', 'gap-unreachable', 'gap-single-point', 'gap-attackers', 'issuer-flags']);
 const names = {critical: 'Critical', high: 'High', medium: 'Medium', info: 'Note'};
 const states = {done: 'Done', todo: 'To do', waiting: 'Waiting'};
 const make = (doc, tag, className, text) => {
@@ -33,13 +34,16 @@ export function renderPicker(container, presets, onPick) {
   }));
 }
 
-/** The preset's risks and emphasis, then the gaps fit() found for the account. */
-export function renderFit(container, preset, gaps) {
-  const doc = container.ownerDocument, gap = gaps.filter(f => f.code.startsWith('gap-') || f.code === 'issuer-flags');
+/** The preset's risks and emphasis, then the gaps fit() found for the account. baseline (optional) lets it say when issuer flags were not readable. */
+export function renderFit(container, preset, gaps, baseline) {
+  const doc = container.ownerDocument, gap = gaps.filter(f => differences.has(f.code)), skipped = gaps.some(f => f.code === 'gap-too-large'),
+    assumed = gaps.some(f => f.code === 'devices-assumed'), flagsUnread = preset.id === 'anchor-issuer' && baseline !== undefined && !baseline.flags;
   const head = make(doc, 'div', 'decision' + (gap.some(f => rank(f.severity) >= rank('high')) ? ' at-risk' : gap.length ? '' : ' both'));
   head.dataset.severity = gap[0]?.severity ?? 'none';
-  head.append(make(doc, 'strong', '', gap.length ? `${gap.length} difference${gap.length === 1 ? '' : 's'} from the ${preset.label} template.`
+  head.append(make(doc, 'strong', '', skipped ? `Not compared with the ${preset.label} template: more than 12 devices.` : gap.length ? `${gap.length} difference${gap.length === 1 ? '' : 's'} from the ${preset.label} template.`
     : `No difference from the ${preset.label} template.`),
+    ...(assumed ? [make(doc, 'p', 'small', 'No device map was given, so each key was counted as its own device.')] : []),
+    ...(flagsUnread ? [make(doc, 'p', 'small', 'The account has no issuer flags in this snapshot, so the revocable and clawback check did not run.')] : []),
     make(doc, 'p', 'small', `Shown first for this vertical: ${preset.emphasis.join(', ')}. The rubric points are unchanged. Nothing is signed or sent.`));
   container.replaceChildren(head, findings(doc, [...gaps, ...preset.risks]));
 }
@@ -94,9 +98,12 @@ export function renderAgent(container, runs) {
   table.append(row('th', ['Scenario', 'Payments', 'Allowed', 'Co-signer', 'Denied', 'Moved with no human']));
   for (const r of runs) {
     const count = v => String(r.decisions.filter(d => d.verdict === v).length);
-    table.append(row('td', [r.scenario, String(r.decisions.length), count('allow'), count('cosign'), count('deny'), r.unattended]));
+    table.append(row('td', [r.scenario, r.total, count('allow'), count('cosign'), count('deny'), r.unattended]));
   }
   const notes = make(doc, 'ul', 'small');
-  notes.append(...(runs[0]?.assumptions ?? []).map(a => make(doc, 'li', '', a)));
+  notes.append(...runs.filter(r => r.truncated).map(r => make(doc, 'li', '',
+    `${r.scenario}: ${r.total} payments in all; the first ${r.decisions.length} are replayed and counted above. ` +
+    'Moved with no human is the maximum for the full run, not the sum of the replayed payments.')),
+    ...(runs[0]?.assumptions ?? []).map(a => make(doc, 'li', '', a)));
   container.replaceChildren(make(doc, 'strong', '', runs[0]?.label ?? labels.simulated), notes, table);
 }

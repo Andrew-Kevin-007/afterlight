@@ -86,6 +86,23 @@ test('the browser freeze report has no successor, so it earns no rehearsal',()=>
     if(t.step==='Ordinary loss and early removal of second freeze')t.step='Simulated compromise and signer removal';});
   assert.equal(get(plan(s,{milestones:milestones(b)}),'rehearsed').status,'todo');
 });
+test('recoverable-now does not claim a verdict compile() did not give',()=>{
+  const keys=Array.from({length:13},(_,i)=>{
+    const bytes=[48,...Array(32).fill(i+1)];
+    let crc=0,bits=0,buffer=0,key='';
+    for(const x of bytes){crc^=x<<8;for(let n=0;n<8;n++)crc=((crc<<1)^(crc&0x8000?0x1021:0))&0xffff;}
+    bytes.push(crc&255,crc>>8);
+    for(const x of bytes){buffer=(buffer<<8)|x;bits+=8;while(bits>=5){bits-=5;key+='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[(buffer>>bits)&31];}buffer&=(1<<bits)-1;}
+    return {key,type:'ed25519_public_key',weight:1};
+  });
+  const big={address:keys[0].key,network:'sample',other:0,limits:{low_threshold:1,med_threshold:1,high_threshold:1},keys};
+  const r=get(plan(big,{devices:keys.map((_,i)=>i)}),'recoverable-now');
+  assert.equal(r.status,'todo');
+  assert.match(r.text,/More than 12 devices/);
+  assert.doesNotMatch(r.text,/does not survive/);
+  const unreachable=customPolicy([1,1],1,3,3);
+  assert.match(get(plan(unreachable,{devices:[0,1]}),'recoverable-now').text,/cannot be met/);
+});
 test('no step is done for classic post-quantum signers, whatever the input',()=>{
   const r=plan(s,{special:sp,milestones:recorded(),devices:[0,1,2,3],contractAccount:true});
   for(const id of ['classic-pq-signers','ed25519-retirement'])assert.equal(get(r,id).status,'waiting');
