@@ -122,7 +122,7 @@ async function exercise(client,origin){
     }
     if(path==='/docs/'){
       assert.equal(await js('[...document.querySelectorAll(\'a[href^="#"]\')].filter(a=>!document.getElementById(a.hash.slice(1))).length'),0,'Docs link to a missing anchor');
-      for(const id of ['concepts','compiler','fix-rules','firewall','transactions','drills','recovery','limits','standards'])
+      for(const id of ['concepts','compiler','fix-rules','firewall','transactions','drills','drift','attestation','organisation','evidence','recovery','limits','standards'])
         assert.ok(await js('!!document.getElementById('+JSON.stringify(id)+')'),'Docs section missing: '+id);
     }
     if(path==='/support'){
@@ -310,6 +310,108 @@ async function exercise(client,origin){
   await waitFor('document.getElementById("gate").dataset.verdict==="allow"');
   assert.match(await text('decoded'),/Operation 1 · setOptions · judged/);
   assert.equal(await js('localStorage.length+sessionStorage.length'),0);
+  // Tier B on the public read fixture: drift from a saved baseline, signer
+  // attestation, key holders and the evidence report. Each new page starts from
+  // the original fixture, so the drift is applied again after every navigation.
+  const added=Keypair.fromRawEd25519Seed(Buffer.alloc(32,77)),stranger=Keypair.fromRawEd25519Seed(Buffer.alloc(32,78));
+  const drift=`accountFixture.last_modified_ledger=200;accountFixture.home_domain='example.org';
+    accountFixture.thresholds={low_threshold:1,med_threshold:1,high_threshold:1};
+    accountFixture.signers.push({key:${JSON.stringify(added.publicKey())},weight:1,type:'ed25519_public_key'});
+    accountFixture.balances.push({asset_type:'credit_alphanum4',asset_code:'EURC',asset_issuer:${JSON.stringify(stranger.publicKey())},
+      balance:'0.0000000',limit:'10.0000000',is_authorized:true,is_authorized_to_maintain_liabilities:true,is_clawback_enabled:false})`;
+  const row=`[...document.querySelectorAll("#attestPanel .matrix-row")].find(r=>r.textContent.startsWith(${JSON.stringify(added.publicKey().slice(0,7))}))`;
+  const button=(scope,name)=>`[...document.querySelectorAll(${JSON.stringify(scope+' button')})].find(b=>b.textContent===${JSON.stringify(name)})`;
+  // Each call opens a new document: the wallet console first, then the review.
+  async function readCheck(path,changed){
+    await open(path);
+    if(changed)await js(drift);
+    await js('document.getElementById("address").value=accountFixture.account_id');
+    await click('read');
+    await waitFor('document.querySelectorAll("#tallies strong").length===3');
+  }
+  await readCheck('/dashboard',false);
+  assert.ok(await js('["attest","org","evidence"].every(id=>!document.getElementById(id).hidden)'));
+  assert.equal(await js('typeof StellarSdk'),'undefined','Signing SDK loaded before attestations were opened');
+  await click('save');
+  await click('keep');
+  const saved=JSON.parse(await js('localStorage.getItem("afterlight.public-baseline.v2")'));
+  assert.deepEqual([saved.format,saved.version,saved.assets.length],['afterlight-baseline',2,1]);
+  assert.doesNotMatch(JSON.stringify(saved),/125\.5|40\.0000000|1000\.0000000|balance/,'A baseline keeps settings, never amounts');
+  assert.match(await text('difference'),/No drift from the saved baseline/);
+  await js(drift);
+  await click('refresh');
+  await waitFor('document.getElementById("difference").textContent.includes("Worst: Critical")');
+  assert.ok(await js('document.querySelector("#difference .decision").classList.contains("at-risk")'));
+  for(const pattern of [/was added with weight 1/,/payments threshold fell from 2 to 1/,/Trustline to EURC/,/Home domain changed from none to example\.org/])
+    assert.match(await text('difference'),pattern);
+  assert.ok(await js('document.querySelectorAll("#difference li").length>=5&&[...document.querySelectorAll("#difference li details")].every(d=>!d.open)'));
+  assert.equal(await js('document.querySelector("#difference li").dataset.severity'),'critical');
+  // A signer proves it still holds its key by signing the challenge made here.
+  await click('openAttest');
+  await waitFor('document.querySelectorAll("#attestPanel .matrix-row").length===5');
+  assert.match(await js(row+'.textContent'),/Not attested/);
+  await js(row+'.querySelector("button").click()');
+  await waitFor('!!document.querySelector("#attestPanel textarea[readonly]")');
+  const challenge=await js('document.querySelector("#attestPanel textarea[readonly]").value');
+  assert.equal(challenge.split('\n').length,7);
+  assert.ok(challenge.startsWith('Afterlight signer attestation v1\nAccount '+fixture.account_id+'\nSigner '+added.publicKey()+'\nNetwork Public Global'));
+  const paste=signature=>js(`document.querySelectorAll("#attestPanel textarea")[1].value=${JSON.stringify(signature)};${button('#attestPanel','Record attestation')}.click()`);
+  await paste(Buffer.from(stranger.signMessage(challenge)).toString('base64'));
+  await waitFor('document.getElementById("attestPanel").textContent.includes("Invalid signature for this challenge")');
+  await paste(Buffer.from(added.signMessage(challenge)).toString('base64'));
+  await waitFor(row+'?.textContent.includes("Fresh · signed today")');
+  assert.equal(await js('document.querySelector("#attestPanel textarea")'),null,'The challenge is used once');
+  const reads=await js('readCount');
+  await click('refresh');
+  await waitFor('readCount>'+reads+'&&document.getElementById("message").textContent===""&&!!document.querySelector("#attestPanel .matrix-row")');
+  assert.ok(await js('document.getElementById("openAttest").hidden'),'A new read of the same account keeps the attestations open');
+  assert.match(await js(row+'.textContent'),/Fresh · signed today/);
+  // Key holders: the new signer sits with someone who has left.
+  await js(button('#orgPanel','Add person')+'.click()');
+  await waitFor('!!document.querySelector("#orgPanel select")');
+  await js('(s=>{s.value="departed";s.dispatchEvent(new Event("change"))})(document.querySelector("#orgPanel select"))');
+  await js(`(()=>{const holder=[...document.querySelectorAll("#orgPanel .tools")].find(r=>r.textContent.startsWith(${JSON.stringify(added.publicKey().slice(0,7))}));
+    const [person,device,place]=holder.querySelectorAll("select,input");person.value="p1";device.value="Laptop";place.value="Office";
+    place.dispatchEvent(new Event("change"));})()`);
+  await waitFor('document.getElementById("orgPanel").textContent.includes("Held by departed people")');
+  assert.match(await js('localStorage.getItem("afterlight.org.v1")'),/"departed"/);
+  // The evidence report scores what was gathered and hashes it.
+  await click('buildEvidence');
+  await waitFor('!!document.querySelector("#evidenceReport .evidence-score")');
+  assert.match(await js('document.querySelector("#evidenceReport .evidence-score").textContent'),/^\d{1,3} \/ 100$/);
+  assert.equal(await js('document.querySelectorAll("#evidenceReport .evidence-criterion").length'),9);
+  assert.deepEqual(await js('Array.from(document.querySelectorAll("#evidenceReport .evidence-criterion"),c=>c.dataset.status)'),
+    ['missing','met','missing','met','not-provided','partial','missing','missing','missing']);
+  await waitFor('document.querySelector("#evidenceReport [data-ok]")?.textContent==="The hash matches this content."');
+  assert.doesNotMatch(await text('evidenceReport'),/G[A-D][A-Z2-7]{54}|Laptop|Office|example\.org|EURC/,'Keys, labels and free text stay out of the report');
+  for(const width of [320,390,768,1440]){
+    await send('Emulation.setDeviceMetricsOverride',{width,height:850,mobile:false,deviceScaleFactor:1});
+    await js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))');
+    assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),'Tier B panels overflow at '+width);
+  }
+  await js('window.downloads=[];URL.createObjectURL=blob=>{downloads.push(blob);return "blob:afterlight"};HTMLAnchorElement.prototype.click=function(){downloads.push(this.download)}');
+  await js(button('#evidenceReport','Download badge (SVG)')+'.click()');
+  assert.equal(await js('downloads[1]'),'afterlight-readiness.svg');
+  assert.match(await js('downloads[0].text()'),/^<svg[^>]*>.*Self-assessed.*<\/svg>$/s);
+  await js(button('#attestPanel','Export attestations')+'.click()');
+  const exported=await js('downloads[2].text()');
+  assert.equal(JSON.parse(exported).length,1);
+  // Saved attestations survive a reload because each signature verifies again.
+  await readCheck('/review#check',true);
+  await click('openAttest');
+  await waitFor(row+'?.textContent.includes("Fresh · signed today")');
+  await waitFor('document.getElementById("orgPanel").textContent.includes("Held by departed people")');
+  // A teammate's export is shown as claimed: the signer chose its date.
+  await click('forgetAttest');
+  await waitFor(row+'?.textContent.includes("Not attested")');
+  await js(`(()=>{const input=document.querySelector("#attestPanel input[type=file]"),files=new DataTransfer();
+    files.items.add(new File([${JSON.stringify(exported)}],"team.json",{type:"application/json"}));input.files=files.files;input.dispatchEvent(new Event("change"));})()`);
+  await waitFor(row+'?.textContent.includes("Claimed, not verified")');
+  assert.match(await js(row+'.textContent'),/The signer chose this date/);
+  await click('forgetAttest');
+  await click('forgetOrg');
+  await click('forget');
+  assert.equal(await js('localStorage.length+sessionStorage.length'),0);
   await open('/drill#start-drill');
   await waitFor('document.querySelector("#newDrill").open');
   await click('cancel');
@@ -389,7 +491,7 @@ async function exercise(client,origin){
   await waitFor(movie+'.currentTime>0.1');
   assert.ok(await js('!document.querySelector("#drill [data-tour] button[data-blocked]")'));
   assert.deepEqual(errors,[],'Uncaught browser or network errors');
-  console.log('Passed six responsive pages, landing frames, landing engine examples, docs anchors, compiler worker, firewall block, unsigned fix preview, account assurance, drill schedule, wallet signature verification, muted autoplay, manual playback, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
+  console.log('Passed six responsive pages, landing frames, landing engine examples, docs anchors, compiler worker, firewall block, unsigned fix preview, account assurance, drift alerts, signer attestation, key holders, evidence report, drill schedule, wallet signature verification, muted autoplay, manual playback, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
 }
 
 await withPreview(exercise);
