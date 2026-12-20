@@ -20,6 +20,8 @@ export const meaning = Object.freeze({
   'remove-key': 'The remaining keys can change signers and the affected keys cannot, so remove them and repair the layout.',
 });
 const theft = new Set(['stolen-device', 'compromised-signer']);
+/** Shown instead of meaning['remove-key'] when the affected keys can change signers alone too. */
+const sharedControl = 'The remaining keys can change signers, and so can the affected keys on their own, so remove them first: until then whoever holds them can act too.';
 const base = Object.freeze([
   'Never paste a secret key or recovery phrase into this page, a chat or an email.',
   'Do not lower a threshold to get past a lockout without checking it in the signing firewall first.',
@@ -82,9 +84,9 @@ export function generate({snapshot, org, devices, availableKeys, incident}) {
   const names = gone.map(k => people.get(k) ?? short(k)).join(', ');
 
   step('assess', 'assess', `With ${plural(gone.length, 'key')} gone (${names}), the rest of the team can: ${can(team)}. ` +
-    `Whoever holds only those keys can: ${can(thief)}. ${meaning[action]}`, null, 'compiler');
+    `Whoever holds only those keys can: ${can(thief)}. ${action === 'remove-key' && thief.changes.canAuthorize ? sharedControl : meaning[action]}`, null, 'compiler');
   if (action === 'locked-out') add('locked-out', 'critical', meaning[action]);
-  if (theft.has(incident.kind) && thief.changes.canAuthorize && action !== 'locked-out') add('race', 'high', 'The affected keys alone can change signers. Every hour they stay on the account is a risk.');
+  if (thief.changes.canAuthorize && action !== 'locked-out') add('race', 'high', 'The affected keys alone can change signers. Every hour they stay on the account is a risk.');
   if (snapshot.other > 0) add('unmodelled', 'medium', `${plural(snapshot.other, 'signer')} of other kinds (hash, pre-authorized or signed payload) are not modelled.`);
 
   // The layout the repair starts from, and the compile() result the verify step reads.
@@ -95,7 +97,10 @@ export function generate({snapshot, org, devices, availableKeys, incident}) {
     return assess(next).signers.map(s => ids.indexOf(owner.get(s.key)));
   };
   if (action === 'locked-out') {
-    step('contain', 'contain', 'Nothing remaining can sign. No removal, repair or payment can be made from this account.', null, 'compiler');
+    const open = thief.payments.canAuthorize || thief.changes.canAuthorize;
+    if (open) add('affected-keys-still-act', 'high', 'The affected keys can still act on this account and nothing the team holds can stop them. It cannot be defended on chain.');
+    step('contain', 'contain', 'Nothing remaining can sign. No removal, repair or payment can be made from this account.' +
+      (open ? ' The affected keys can still act on it, so treat the funds as exposed.' : ''), null, 'compiler');
   } else if (action === 'move-funds') {
     add('signers-fixed', 'high', 'The remaining keys cannot change signers, so the affected keys stay on the account.');
     step('contain', 'contain', 'The remaining keys cannot meet the key-change threshold, so the affected keys cannot be removed.',

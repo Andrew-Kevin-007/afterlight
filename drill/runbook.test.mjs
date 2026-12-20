@@ -169,3 +169,31 @@ test('step ids change with the incident, so ticks never carry over to a differen
   const kindIds = kind => generate({snapshot: s, availableKeys: [k[1], k[2]], incident: {kind, keys: [k[0]]}}).steps.find(x => x.phase === 'record').id;
   assert.notEqual(kindIds('lost-key'), kindIds('stolen-device'));
 });
+
+test('a departed or lost key that alone controls the account is flagged as a race and never called unable to change signers', () => {
+  const {s, k} = layout([3, 1, 1, 1], 1, 2, 3);
+  for (const kind of ['lost-key', 'departed-signer']) {
+    const incident = kind === 'lost-key' ? {kind, keys: [k[0]]} : {kind, person: 'p0'};
+    const org = kind === 'lost-key' ? undefined : {...empty(s.address, 'test'), people: [{id: 'p0', label: 'Pat', role: '', status: 'departed'}], holdings: [{key: k[0], person: 'p0', device: 'D', location: 'L'}]};
+    const r = generate({snapshot: {...s, network: 'test'}, org, availableKeys: k.slice(1), incident});
+    assert.equal(r.action, 'remove-key');
+    assert.ok(r.findings.some(f => f.code === 'race'), kind);
+    assert.match(r.steps[0].text, /affected keys on their own/);
+    assert.doesNotMatch(r.steps[0].text, /affected keys cannot/);
+  }
+  const quiet = layout([1, 1, 1, 1], 1, 2, 3), plain = generate({snapshot: quiet.s, availableKeys: quiet.k.slice(1), incident: {kind: 'lost-key', keys: [quiet.k[0]]}});
+  assert.ok(!plain.findings.some(f => f.code === 'race'));
+  assert.match(plain.steps[0].text, /affected keys cannot/);
+});
+
+test('a locked-out theft says the affected keys can still act', () => {
+  const {s, k} = layout([1, 1, 1], 1, 2, 2);
+  const r = generate({snapshot: s, availableKeys: [k[2]], incident: {kind: 'compromised-signer', keys: [k[0], k[1]]}});
+  assert.equal(r.action, 'locked-out');
+  assert.ok(r.findings.some(f => f.code === 'affected-keys-still-act' && f.severity === 'high'));
+  assert.match(r.steps.find(x => x.phase === 'contain').text, /affected keys can still act/);
+  const dead = layout([1, 1, 1], 1, 3, 3), calm = generate({snapshot: dead.s, availableKeys: dead.k.slice(1), incident: {kind: 'lost-key', keys: [dead.k[0]]}});
+  assert.equal(calm.action, 'locked-out');
+  assert.ok(!calm.findings.some(f => f.code === 'affected-keys-still-act'));
+  assert.doesNotMatch(calm.steps.find(x => x.phase === 'contain').text, /can still act/);
+});
