@@ -76,3 +76,15 @@ export const severities=Object.freeze(['info','medium','high','critical']);
 export const rank=severity=>severities.indexOf(severity);
 /** Days after which an attestation counts as stale; the boundary itself is stale. */
 export const staleDays=90;
+
+// STAND-IN (Tier C day 0, integrator commits the real one): labels and units().
+/** Fixed label strings, so no module spells one differently. */
+export const labels=Object.freeze({simulated:'[SIMULATED CAPABILITY]',drill:'[DRILL KEY]',
+  committee:'[COMMITTEE]',reference:'[REFERENCE IMPLEMENTATION]'});
+/** Horizon amount form, 7 decimals, int64 range. @returns {bigint} stroops. Throws on any other form. */
+export function units(v){
+  if(typeof v!=='string'||!/^(?:0|[1-9]\d{0,11})\.\d{7}$/.test(v))throw Error('Invalid amount.');
+  const n=BigInt(v.replace('.',''));
+  if(n>2n**63n-1n)throw Error('Invalid amount.');
+  return n;
+}

@@ -39,7 +39,7 @@ function modelled(org,snapshot){
 
 // Union-find over the active keys: two keys share a domain when they share any tag.
 // Domains are numbered by first appearance, ordered like assess(snapshot).signers.
-function partition(keys,holder,tags){
+export function partition(keys,holder,tags){
   const parent=keys.map((_,i)=>i),first=new Map();
   const find=i=>parent[i]===i?i:(parent[i]=find(parent[i]));
   keys.forEach((key,i)=>{
