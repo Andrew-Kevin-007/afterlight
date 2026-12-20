@@ -241,7 +241,7 @@ Documentation
 
     <h2 id="evidence">Evidence report</h2>
     <p class="sub">One hashed document of what was checked.</p>
-    <p>Choose <b>Build evidence report</b> in a review of a real account. It gathers the signer structure from the current read, the compiler’s single points for the key-holder map (or, without one, the review’s device groups), up to three fixes in plain words, the last 20 checked changes, the drill log, attestation freshness, the drift report against the saved baseline and the key-holder counts.</p>
+    <p>Choose <b>Build evidence report</b> in a review of a real account. It gathers the signer structure from the current read, the compiler’s single points for the key-holder map once every signer key has a holder (otherwise the review’s device groups, if you set them), up to three fixes in plain words, the last 20 checked changes, the drill log, attestation freshness, the drift report against the saved baseline and the key-holder counts.</p>
     <table>
       <caption>Readiness rubric readiness-v1</caption>
       <thead><tr><th scope="col">Criterion</th><th scope="col">Points</th><th scope="col">Source</th></tr></thead>
@@ -250,14 +250,14 @@ Documentation
         <tr><th scope="row">The team survives losing any one device</th><td>15</td><td>Compiler</td></tr>
         <tr><th scope="row">The master key cannot change keys alone</th><td>5</td><td>Account</td></tr>
         <tr><th scope="row">Every signer is a modelled key</th><td>5</td><td>Account</td></tr>
-        <tr><th scope="row">A recovery drill passed within its schedule</th><td>15, or 5 if overdue</td><td>Drill log</td></tr>
+        <tr><th scope="row">A testnet recovery rehearsal passed within its schedule</th><td>15, or 5 if overdue. For a public-network account at most 5, and nothing once overdue: the rehearsal used disposable keys</td><td>Drill log</td></tr>
         <tr><th scope="row">Signers recently proved they hold their keys</th><td>Up to 15, by fresh signing weight</td><td>Attestations</td></tr>
         <tr><th scope="row">Every signer key has a named holder</th><td>5</td><td>Self-reported</td></tr>
-        <tr><th scope="row">No signer key sits with someone who left</th><td>5</td><td>Self-reported</td></tr>
-        <tr><th scope="row">No high or critical change since the saved baseline</th><td>10, or 5 if medium</td><td>Account</td></tr>
+        <tr><th scope="row">No signer key sits with someone who left</th><td>5, once every signer key has a holder</td><td>Self-reported</td></tr>
+        <tr><th scope="row">No high or critical change since the saved baseline</th><td>10 for a baseline at least 7 days old, or 5 if medium, newer or from before asset tracking</td><td>Account</td></tr>
       </tbody>
     </table>
-    <p>Missing input is marked not provided and earns nothing. Full attestation points need every active signing weight to be fresh. Signer keys appear as ordinals and the account address only if you include it. Person and device labels, amounts, asset names and alert wording are left out; alerts keep only their codes and severities.</p>
+    <p>Missing input is marked not provided and earns nothing. Full attestation points need every active signing weight to be fresh. Signer keys appear as ordinals, and the account address and ledger numbers only if you include the address. Signer count, weights and thresholds can still identify an account. Person and device labels, amounts, asset names and alert wording are left out; alerts keep only their codes and severities.</p>
     <p>The report carries a SHA-256 hash of its canonical JSON. The hash shows the export is unchanged; it does not show who made it. The badge and index entry can be downloaded once the hash matches. There is no registry and no server.</p>
     <p class="boundary"><b>Self-assessed rubric.</b> Not an audit, certification, insurance assessment or financial advice.</p>
 
