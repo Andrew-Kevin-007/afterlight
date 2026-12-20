@@ -147,3 +147,40 @@ test('property: every scenario equals the direct assess() call on 300 layouts', 
     assert.equal(mal.attacker.payments, chosen.some(k => ok(alone(k), 'payments')), ctx);
   }
 });
+
+test('server-down names no server when recovery already fails, and names every essential server otherwise', () => {
+  const already = simulate(account([1, 1, 1], [1, 3, 3]), [server(2, 'Alpha')], NOW);
+  assert.equal(byId(already, 'device-lost').rescued, false);
+  assert.equal(byId(already, 'server-down').rescued, false);
+  assert.doesNotMatch(byId(already, 'server-down').why, /Alpha/);
+  assert.match(byId(already, 'server-down').why, /already fails/);
+  assert.ok(already.findings.some(f => f.code === 'recovery-impossible'));
+  assert.ok(!already.findings.some(f => f.code === 'server-down-fragile'));
+  assert.ok(already.cannot.every(t => !/if one server is down/.test(t)));
+
+  const heavy = account([2, 1, 1, 1], [1, 3, 3]);
+  const all = simulate(heavy, [server(2, 'A'), server(3, 'B'), server(4, 'C')], NOW);
+  assert.match(byId(all, 'server-down').why, /any of A, B, C is also unavailable/);
+  assert.equal(all.findings.find(f => f.code === 'server-down-fragile').subject, 'A, B, C');
+  // Only one server is essential: only it is named.
+  const one = simulate(account([1, 1, 1, 1], [1, 2, 2]), [server(2, 'A'), server(3, 'B'), server(4, 'C')], NOW);
+  assert.equal(byId(one, 'server-down').rescued, true);
+  const solo = simulate(account([1, 2], [1, 2, 2]), [server(2, 'Only')], NOW);
+  assert.equal(byId(solo, 'server-down').rescued, false);
+  assert.match(byId(solo, 'server-down').why, /fails if Only is also unavailable/);
+});
+
+test('the worst servers are every server tied at the top, never the first in the list', () => {
+  const twin = account([1, 1, 1], [1, 1, 1]);
+  const both = simulate(twin, [server(2, 'X'), server(3, 'Y')], NOW);
+  assert.match(byId(both, 'server-malicious').why, /^X, Y each alone can change signers\.$/);
+  assert.equal(both.findings.find(f => f.code === 'server-alone-acts').subject, 'X, Y');
+  // Reversed order gives the same names for the same set.
+  const reversed = simulate(twin, [server(3, 'Y'), server(2, 'X')], NOW);
+  assert.match(byId(reversed, 'server-malicious').why, /^Y, X each alone/);
+  // No server can act alone: nobody is "the worst" when every score is equal, and a real difference is named.
+  const safe = simulate(trio, servers, NOW);
+  assert.equal(byId(safe, 'server-malicious').why, 'No single server can act alone.');
+  const mixed = simulate(account([1, 1, 1, 1], [1, 2, 3]), [server(2, 'P'), server(3, 'Q')], NOW);
+  assert.match(byId(mixed, 'server-malicious').why, /^No single server can act alone\./);
+});

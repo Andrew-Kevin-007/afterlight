@@ -52,17 +52,21 @@ export function simulate(snapshot, servers, now, staleDays = defaultStale) {
   const without = (...groups) => [...new Set(groups.flat())];
   const reach = (gone, action = 'changes') => assess(snapshot, gone)[action].canAuthorize;
   const nobody = {payments: false, changes: false};
-  const worst = (rows, score) => rows.reduce((a, b) => score(b) > score(a) ? b : a);
 
   const lostGone = without(deviceKeys, staleKeys);
   const lost = reach(lostGone);
   const downs = list.map(s => ({s, rescued: reach(without(lostGone, [s.key]))}));
-  const down = downs.find(d => !d.rescued) ?? downs[0];
+  // Every server whose outage breaks recovery, not just the first one found.
+  const fragile = downs.filter(d => !d.rescued).map(d => d.s.name), downOk = fragile.length === 0;
+  const names = list => list.join(', ');
   const evil = list.map(s => {
     const alone = without(keys.filter(k => k !== s.key));
     return {s, attacker: {payments: reach(alone, 'payments'), changes: reach(alone)}, rescued: reach([s.key])};
   });
-  const bad = worst(evil, e => e.attacker.changes * 4 + e.attacker.payments * 2 + !e.rescued);
+  // The worst servers are every server tied at the top score, so none is singled out by list order.
+  const score = e => e.attacker.changes * 4 + e.attacker.payments * 2 + !e.rescued;
+  const top = Math.max(...evil.map(score)), tied = evil.filter(e => score(e) === top);
+  const bad = tied[0], badNames = names(tied.map(e => e.s.name)), each = tied.length > 1 ? ' each' : '';
   const collude = {payments: reach(deviceKeys, 'payments'), changes: reach(deviceKeys)};
   const stolen = {payments: reach(serverKeys, 'payments'), changes: reach(serverKeys)};
   const dated = list.some(s => s.dated), staleNames = list.filter(s => s.stale).map(s => s.name);
@@ -71,17 +75,18 @@ export function simulate(snapshot, servers, now, staleDays = defaultStale) {
     {id: 'device-lost', rescued: lost, attacker: nobody,
       why: lost ? 'Without the device keys and any stale server, the rest reach the high threshold.'
         : 'Without the device keys and any stale server, the rest cannot reach the high threshold.'},
-    {id: 'server-down', rescued: down.rescued, attacker: nobody,
-      why: down.rescued ? 'Recovery still works with any one server also unavailable.'
-        : `Recovery fails if ${down.s.name} is also unavailable.`},
+    {id: 'server-down', rescued: downOk, attacker: nobody,
+      why: !lost ? 'Recovery already fails without a server outage, so no server being down changes that.'
+        : downOk ? 'Recovery still works with any one server also unavailable.'
+          : `Recovery fails if ${fragile.length > 1 ? 'any of ' : ''}${names(fragile)} is also unavailable.`},
     {id: 'identity-stale', rescued: dated ? reach(staleKeys) : null, attacker: nobody,
       why: !dated ? 'No identity dates were entered, so staleness was not checked.'
         : staleNames.length ? `Stale: ${staleNames.join(', ')}. The account is read without them.`
           : 'No server identity is stale.'},
     {id: 'server-malicious', rescued: bad.rescued, attacker: bad.attacker,
-      why: bad.attacker.changes ? `${bad.s.name} alone can change signers.`
-        : bad.attacker.payments ? `${bad.s.name} alone can make payments.`
-          : `No single server can act alone. Worst case: ${bad.s.name}.`},
+      why: bad.attacker.changes ? `${badNames}${each} alone can change signers.`
+        : bad.attacker.payments ? `${badNames}${each} alone can make payments.`
+          : `No single server can act alone.${tied.length < evil.length ? ` Worst case: ${badNames}.` : ''}`},
     {id: 'servers-collude', rescued: null, attacker: collude,
       why: collude.changes ? 'The servers together can change signers without your device.'
         : collude.payments ? 'The servers together can make payments without your device.'
@@ -99,9 +104,10 @@ export function simulate(snapshot, servers, now, staleDays = defaultStale) {
   (lost ? can : cannot).push(lost
     ? 'Recovery can add a new device key when the servers reach the high threshold.'
     : 'Recovery cannot add a new device key after a device loss: the servers do not reach the high threshold.');
-  (down.rescued ? can : cannot).push(down.rescued
+  (downOk ? can : cannot).push(downOk
     ? 'Recovery can still run with any one server down.'
-    : 'Recovery cannot run if one server is down.');
+    : !lost ? 'Recovery already cannot run, so a server being down changes nothing.'
+      : 'Recovery cannot run if one server is down.');
   (bad.attacker.changes ? cannot : can).push(bad.attacker.changes
     ? 'Recovery cannot protect against a single server that can change signers alone.'
     : 'A single server cannot change signers alone.');
@@ -109,10 +115,10 @@ export function simulate(snapshot, servers, now, staleDays = defaultStale) {
   const findings = [];
   const add = (code, severity, text, subject) => findings.push({code, severity, text, ...(subject && {subject})});
   if (stolen.changes || stolen.payments) add('device-alone-acts', stolen.changes ? 'critical' : 'high', scenarios[5].why, 'device');
-  if (bad.attacker.changes || bad.attacker.payments) add('server-alone-acts', bad.attacker.changes ? 'critical' : 'high', scenarios[3].why, bad.s.name);
+  if (bad.attacker.changes || bad.attacker.payments) add('server-alone-acts', bad.attacker.changes ? 'critical' : 'high', scenarios[3].why, badNames);
   if (collude.changes) add('servers-collude', 'medium', scenarios[4].why);
   if (!lost) add('recovery-impossible', 'high', scenarios[0].why);
-  else if (!down.rescued) add('server-down-fragile', 'medium', scenarios[1].why, down.s.name);
+  else if (!downOk) add('server-down-fragile', 'medium', scenarios[1].why, names(fragile));
   for (const name of staleNames) add('identity-stale', 'medium', `${name} has an identity at least ${staleDays} days old, so it is treated as unavailable.`, name);
   if (!dated) add('no-identity-dates', 'info', scenarios[2].why);
   findings.sort((a, b) => rank(b.severity) - rank(a.severity));
