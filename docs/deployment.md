@@ -93,6 +93,34 @@ The repository stays private until the maintainer decides otherwise. A Vercel de
 is public to anyone with the URL, so deploy only a build that has passed the
 steps above and contains no personal data.
 
+## Deploy to Cloudflare
+
+An alternative to Vercel, also untried. The build already writes a `_headers`
+file with the same seven headers, which Cloudflare reads for static assets, so
+no code or config change is needed. Nothing is deployed by the repository
+itself; the maintainer runs these steps.
+
+1. **Build and test first**, with the same five commands as step 1 under
+   [Deploy to Vercel](#deploy-to-vercel).
+2. **Create the project** in the Cloudflare dashboard (Workers & Pages, connect
+   the GitHub repository) or deploy the built folder with the CLI:
+   ```sh
+   npx wrangler pages deploy web/dist --project-name <name>
+   ```
+   Dashboard settings: build command
+   `npm ci --prefix drill --ignore-scripts --no-audit --no-fund && node drill/build-site.mjs`,
+   output directory `web/dist`, environment variable `NODE_VERSION` set to a
+   Node version the build image offers (the repository is developed on Node 26;
+   read the first build log), and no other variable or secret.
+3. **Check the deployed origin** with `node drill/release-check.mjs https://<origin>`.
+   If Cloudflare adds its own headers or rewrites a route, the check names the
+   difference. Cloudflare serves `/review` from `review/index.html` without a
+   redirect to a trailing slash; confirm the check agrees.
+4. Work through the acceptance and sign-off sections on that origin, and keep
+   the previous deployment to roll back to.
+
+Do not commit the `.wrangler/` folder the CLI creates.
+
 ## Verify the release
 
 From the same checkout as the build, run these offline checks.
