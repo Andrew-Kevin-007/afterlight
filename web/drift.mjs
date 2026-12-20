@@ -156,14 +156,16 @@ export function diff(baseline, current, devices) {
     alerts.push({code, severity, text, ...(subject !== undefined && {subject}), ...(before !== undefined && {before}), ...(after !== undefined && {after})});
 
   const effect = {before: assess(was), after: assess(now)};
-  const master = effect.after.signers.find(s => s.master);
+  const sole = which => effect[which].signers.find(s => s.master)?.alone.changes === true;
   for (const {key, before, after} of moved.signers) {
     const name = short(key);
     if (key === was.address) {
-      const sole = after !== null && master.alone.changes;
-      add('master-weight', sole ? 'critical' : 'high', sole
+      // Critical only when the change gave the master key sole control; a key that already had it stays high.
+      const gained = sole('after') && !sole('before');
+      add('master-weight', gained ? 'critical' : 'high', gained
         ? `The account's own key now has weight ${after} and can change keys alone.`
-        : `The account's own key weight changed from ${before ?? 0} to ${after ?? 0}.`, key, before, after);
+        : `The account's own key weight changed from ${before ?? 0} to ${after ?? 0}` +
+          (sole('after') ? ' and it can still change keys alone.' : '.'), key, before, after);
     } else if (before === null) add('signer-added', 'high', `Signer ${name} was added with weight ${after}.`, key, before, after);
     else if (after === null) add('signer-removed', 'high', `Signer ${name} was removed (weight was ${before}).`, key, before, after);
     else add('signer-weight', 'high', `Signer ${name} weight changed from ${before} to ${after}.`, key, before, after);
@@ -181,7 +183,9 @@ export function diff(baseline, current, devices) {
   if (was.version === undefined) {
     if (moved.other.before !== moved.other.after) {
       const more = moved.other.after > moved.other.before;
-      const keyed = now.special.some(s => keyless.has(s.type));
+      // A v1 baseline only counted special signers, so any of them may have been keyless already.
+      // Critical only when more keyless signers exist now than special signers of any kind before.
+      const keyed = now.special.filter(s => keyless.has(s.type)).length > moved.other.before;
       add(more ? 'special-added' : 'special-removed', more && keyed ? 'critical' : 'high',
         `${Math.abs(moved.other.after - moved.other.before)} ${more ? 'more' : 'fewer'} hash, pre-authorized or signed-payload signers than the baseline.`,
         undefined, moved.other.before, moved.other.after);

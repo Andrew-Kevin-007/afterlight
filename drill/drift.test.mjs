@@ -348,3 +348,25 @@ test('alert text never carries a balance or amount field', () => {
   assert.ok(r.alerts.length > 4);
   assert.ok(!/1234567|250000|balance/.test(JSON.stringify(r)));
 });
+
+test('the master key gaining weight is not critical when it could already change keys alone (B-1)', () => {
+  // Default account: master weight 1, every threshold 0 (counts as 1), so the master was always sole.
+  const b = make([1], [0, 0, 0]);
+  const r = diff(b, withKeys(b, k => k.map(s => s.key === b.address ? {...s, weight: 2} : s)));
+  const a = only(r, 'master-weight');
+  assert.equal(a.severity, 'high');
+  assert.match(a.text, /can still change keys alone/);
+  assert.equal(r.severity, 'high');
+  assert.equal(exitCode(r.severity), 3);
+});
+
+test('a v1 baseline rates a special signer addition critical only when a keyless one must be new (B-7)', () => {
+  const b = base();
+  const v1 = {address: b.address, network: 'test', ledger: 100, observed: T0, other: 1, limits: b.limits, keys: b.keys};
+  // The preauth signer may have been there already; the new one is key-bound.
+  const keyed = diff(v1, {...b, other: 2, special: [{type: 'preauth_tx', key: pre, weight: 1}, {type: 'ed25519_signed_payload', key: payload, weight: 1}]});
+  assert.equal(only(keyed, 'special-added').severity, 'high');
+  // Two keyless signers where at most one existed: at least one keyless signer was added.
+  const keyless = diff(v1, {...b, other: 2, special: [{type: 'preauth_tx', key: pre, weight: 1}, {type: 'sha256_hash', key: hash, weight: 1}]});
+  assert.equal(only(keyless, 'special-added').severity, 'critical');
+});
