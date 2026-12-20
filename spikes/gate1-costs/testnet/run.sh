@@ -3,10 +3,10 @@
 # Needs: the built Wasm, the public arguments written by the harness tests (G1_ARGS_DIR),
 # and a funded CLI identity named gate1. Usage: testnet/run.sh > testnet/hashes.tsv
 set -euo pipefail
-source /d/tools/lifeboat/env.sh
+source ${TOOLS_DIR:?set TOOLS_DIR to the toolchain folder}/env.sh
 cd "$(dirname "$0")/.."
-args=${G1_ARGS_DIR:-'D:\tools\lifeboat\tmp\gate1\args'}
-log=/d/tools/lifeboat/tmp/gate1/cli.log
+args=${G1_ARGS_DIR:-"$TOOLS_DIR/tmp/gate1/args"}
+log=${TOOLS_DIR:?set TOOLS_DIR to the toolchain folder}/tmp/gate1/cli.log
 net=(--source gate1 --network testnet)
 
 # Transaction hashes the CLI reported for the last command, oldest first.

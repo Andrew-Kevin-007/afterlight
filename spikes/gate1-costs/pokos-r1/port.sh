@@ -4,7 +4,7 @@
 set -euo pipefail
 commit=b86c9a2c86524e8c0c9f8e23f3acafb2061ac20b
 here=$(cd "$(dirname "$0")" && pwd)
-clone=${1:-/d/tools/lifeboat/src/g1-pokos}
+clone=${1:-${TOOLS_DIR:?set TOOLS_DIR to the toolchain folder}/src/g1-pokos}
 [ -d "$clone/.git" ] || git clone -q https://github.com/solana-program/ed25519-pokos-program "$clone"
 git -C "$clone" checkout -q "$commit"
 out=$clone/wasmverify

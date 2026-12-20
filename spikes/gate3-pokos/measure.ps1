@@ -2,10 +2,10 @@
 # Build first: cargo build --release. Proofs of the public test seed go to -Work.
 param(
     [int]$Runs = 3,
-    [string]$Work = 'D:\tools\lifeboat\tmp\gate3'
+    [string]$Work = (Join-Path $env:TOOLS_DIR 'tmp\gate3')
 )
 $ErrorActionPreference = 'Stop'
-. D:\tools\lifeboat\env.ps1
+. (Join-Path $env:TOOLS_DIR 'env.ps1')
 $exe = Join-Path $PSScriptRoot 'target\release\gate3-pokos.exe'
 New-Item -ItemType Directory -Force $Work | Out-Null
 $env:GATE3_HOLD_MS = '1500'
