@@ -2,13 +2,22 @@
 
 ## Public architecture
 
-The public app consists of eight static pages. JavaScript in the visitor’s browser
-reads public account data from Horizon, creates fresh testnet accounts for
-drills, and checks receipts. No operator wallet, database, API secret,
-shared worker or server-side session is required. A public account lookup
-never feeds an address to the transaction builder. The builder generates its
-own issuer, source, recipients and gate for each run. Only the testnet
-passphrase is used for signing.
+The public app has nine HTML routes. The Cloudflare Worker serves the wallet API on the same origin. A static-only build runs the Testnet exercises without authentication. The Mainnet wallet review requires the Worker and D1. Only disposable Testnet accounts can submit transactions. Connected wallets sign a login message only.
+
+### Wallet service
+
+Use the installed cf CLI. The database binding in `cloudflare.config.ts` points to the project database. For a fresh environment create an empty D1 database, update the binding and apply `service/schema.sql` using `cf d1 raw`. Build from the repository root in PowerShell after installing the existing drill dependencies.
+
+```powershell
+$env:CF_MODULES = (npm.cmd root -g)
+node drill/build-site.mjs
+node scripts/worker-build.mjs
+cf.cmd deploy --prebuilt --dry-run
+```
+
+For an authorized release run `cf.cmd deploy --prebuilt`. Verify the HTTPS origin, CSP, sign-in, address binding, review and logout. The isolated CLI build uses the config and build-output packages supplied with cf 1.1.0.
+
+The server issues a 90-second single-use challenge bound to a secure cookie and verifies the Stellar signed message with Ed25519. Successful login rotates the cookie and opens a 15-minute address-scoped session. Logout deletes the session. Expired entries become unusable immediately and are cleaned up on subsequent challenges. A per-minute IP hash limits writes. Successful reviews only contribute to `/api/usage` after explicit opt-in. The counter records a deterministic wallet hash, dates and review count. Hashes of public addresses are linkable. These numbers measure wallet activity and cannot establish unique human users.
 
 | Capability | Where it runs | What leaves the browser |
 | --- | --- | --- |
@@ -40,7 +49,7 @@ node drill/build-site.mjs
 
 Publish only **web/dist** at the origin root over HTTPS. Use the two commands
 above as one build command joined with `&&`, as `vercel.json` does. The output includes the SDK,
-fonts and art, eight HTML routes, the prover, public example JSON, licenses and a Pages
+fonts and art, nine HTML routes, the prover, public example JSON, licenses and a Pages
 headers file. Vercel settings are in `vercel.json`. No framework preset,
 SPA fallback, secrets or environment variables are needed. Keep deployment
 artifacts clean by building in a fresh working tree. Never publish the

@@ -3,7 +3,7 @@ import {browserProof} from './account-proof.mjs';
 import {dailyKey, digests, check, hex, issueGrants, network, random32, unit} from './account-keys.mjs';
 
 // One disposable session. None of the returned data can sign a request.
-export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent, onGrants} = {}) {
+export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent, onGrants, guard=false} = {}) {
   const events = [];
   const chain = accountTransport(sdk, (step,result) => {
     const event = Object.freeze({step,...result});
@@ -27,8 +27,8 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
     await validate(call('order',data),hash);
     return call('pay',data,bytes(await signer.sign('PAY',hash)));
   }
-  async function spendRequest(grant) {
-    const o = order(unit,0n), data = struct(o), hash = digest().order(o,grant.id);
+  async function spendRequest(grant,value=unit,nonce=0n) {
+    const o = order(value,nonce), data = struct(o), hash = digest().order(o,grant.id);
     await Promise.all([validate(call('permission',struct(grant.permission)),grant.id),
       validate(call('delegated',bytes(grant.id),data),hash)]);
     return call('spend',struct(grant.permission),bytes(grant.permit),data,
@@ -38,7 +38,8 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
     const pending = mode() === 'Pending' ? state.account.recovery[1] : null;
     return {next, ...identity, ledger:state.ledger, time:state.time, epoch:state.epoch,
       atRisk:state.managed, left:state.left, waiting:state.waiting, ready:state.ready, daily:state.daily,
-      balance:state.balance, settled, issued:grants.length, active:state.epoch === grantEpoch ? grants.length : 0,
+      balance:state.balance, settled, issued:grants.length, guard,
+      active:state.epoch === grantEpoch ? grants.length - Number(next==='otherApp'||next==='isolated') : 0,
       releaseAt:state.payments[0]?.ready_time, released, recoveryAt:pending?.ready_time, recovery:mode()};
   }
   async function refresh() {
@@ -53,7 +54,7 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
     async start() {
       daily = await dailyKey();
       emit('Creating a temporary account and setting the 100 XLM limit…');
-      identity = await chain.open(daily.key,sdk.hash(stop),60);
+      identity = await chain.open(daily.key,sdk.hash(stop),60,guard);
       emit('Checking the signer change and trying the original key…');
       await chain.freeze();
       await refresh();
@@ -69,22 +70,38 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
     },
     async grant() {
       grantEpoch = state.epoch;
-      grants = await issueGrants({daily,asset,count:1000,digest:digest(),epoch:grantEpoch,
+      const count=guard?3:1000;
+      grants = await issueGrants({daily,asset,count,digest:digest(),epoch:grantEpoch,
         expires:state.time + 3600n,onProgress:n=>{
           onGrants?.(n);
-          emit('Signed and checked ' + n + ' of 1,000 permissions…');
+          emit('Signed and checked ' + n + ' of '+count.toLocaleString('en-US')+' permissions…');
         }});
       await refresh();
       check(state.managed === 90n * unit && state.epoch === grantEpoch);
       next = 'spend';
     },
     async spend() {
-      await transaction('Key 1 of 1,000 paid 1 XLM',await spendRequest(grants[0]));
+      check(await transaction('App 1 paid 1 XLM',await spendRequest(grants[0]))===true);
       settled += unit;
       await refresh();
       const used = await inspect(call('used',bytes(grants[0].id)));
       check(used.nonce === 1n && used.spent === unit && state.managed === 89n * unit);
-      next = 'queue';
+      next = guard?'overCap':'queue';
+    },
+    async overCap() {
+      const paid=await transaction('App 1 disconnected · 0 XLM sent',await spendRequest(grants[0],6n*unit,1n));
+      check(paid===false);
+      await refresh();
+      const used=await inspect(call('used',bytes(grants[0].id)));
+      check(used.revoked && used.spent===unit && state.managed===89n*unit && state.epoch===grantEpoch);
+      next='otherApp';
+    },
+    async otherApp() {
+      check(await transaction('App 2 paid 1 XLM',await spendRequest(grants[1]))===true);
+      settled+=unit;
+      await refresh();
+      check(state.managed===88n*unit && state.epoch===grantEpoch);
+      next='isolated';
     },
     async queue() {
       waitingId = await transaction('Queue 300 XLM',await payRequest(300n * unit));
@@ -160,6 +177,11 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
     },
   };
   return {
+    activationTime(progress) {
+      check(next==='finish');
+      const pending=state.account.recovery[1];
+      return chain.waitFor(pending.ready_time,pending.ready_ledger,progress);
+    },
     async run(action) {
       check(!busy && Object.hasOwn(actions,action) && (action === next ||
         action === 'refuse' && next === 'finish' || action === 'release' && next === 'recover' && !released));
@@ -181,7 +203,7 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
     },
     receipt() {
       return JSON.parse(JSON.stringify({format:'afterlight-account-v1',network,...identity,
-        complete:next === 'done',transactions:events,snapshots},(_,v)=>typeof v==='bigint'?String(v):v));
+        complete:next === 'done'||next==='isolated',transactions:events,snapshots},(_,v)=>typeof v==='bigint'?String(v):v));
     },
   };
 }

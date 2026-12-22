@@ -96,7 +96,7 @@ Help center
         <li>Never signs or submits a transaction for your account. Drills sign only with disposable testnet keys they create and then discard.</li>
         <li>Never holds funds or changes a real account. Account checks only read public data.</li>
         <li>Never freezes or restores a real wallet.</li>
-        <li>No server login, user database or analytics script.</li>
+        <li>Public address checks work without signing in. Wallet sign-in is optional.</li>
       </ul>
     </details>
     <details id="limits">
@@ -140,7 +140,7 @@ Help center
     </details>
     <details id="privacy">
       <summary>What data leaves my device?</summary>
-      <p>Reading an account sends its public address to Stellar Horizon. The hosting provider can log ordinary page requests. Afterlight has no user database or analytics script. Device assignments and incident choices stay in the tab. Saving a baseline stores the public address and its settings in this browser: signers, thresholds, flags, home domain, sponsorship counts and trusted assets, without balances. Signer attestations and the key-holder map, including the names you type, also stay in this browser; each has its own Forget button. The drill log stores only public testnet receipts. Evidence reports leave the device only when you download them.</p>
+      <p>Reading an account sends its public address to Stellar Horizon. The hosting provider can log ordinary page requests. Signing in at /wallet sends your public address and a signed login message to Afterlight. We store the address in a session for up to 15 minutes of access and use a secure cookie. Expired rows are cleared on later sign-ins. We rate-limit requests using a short-lived hash of your IP and the current minute. If you opt in, we keep a hash of your address, first and latest review dates and a review count. Only aggregate totals are public. Device assignments and incident choices stay in the tab. Saving a baseline stores the public address and its settings in this browser: signers, thresholds, flags, home domain, sponsorship counts and trusted assets, without balances. Signer attestations and the key-holder map, including the names you type, also stay in this browser; each has its own Forget button. The drill log stores only public testnet receipts. Evidence reports leave the device only when you download them.</p>
       <p>Testnet runs contact Friendbot and Horizon. Transactions are public. A signer rehearsal uses fresh keys and the selected numbers. An unusual combination of weights may be recognizable. Browser test keys remain in memory. The local native runner writes public evidence under <code>out/</code>.</p>
       <p>Printed reviews can reveal account relationships and potential weaknesses. Check what is included before sharing any export.</p>
     </details>

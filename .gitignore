@@ -31,4 +31,5 @@ Thumbs.db
 CLAUDE.md
 AGENTS.md
 .wrangler/
+.cloudflare/
 .vercel/

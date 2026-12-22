@@ -118,7 +118,7 @@ Documentation
     <h3 id="verification">Verify a wallet</h3>
     <p>Open the <a href="/dashboard">wallet console</a> and choose the network matching your Varial (Freighter) extension. Select <b>Connect wallet</b>. Compare the public address and origin before choosing <b>Verify key</b>. Approve only the Afterlight message. Reject any transaction prompt.</p>
     <p>The browser verifies a <a href="https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md">Stellar signed message</a> bound to this site, address, network, a random nonce and a 90-second expiry. The signature stays in memory during the check. The result proves possession of the address key at the time shown. Even a disabled master key can sign a message. The account’s signing rules still determine authority.</p>
-    <p>Afterlight has no server login. Clear the review to discard its local result. Remove site permissions separately in the wallet. To use another wallet, skip verification and read a public address.</p>
+    <p>The public address checker works without signing in. The separate wallet review uses a 15-minute session. Clear the review to discard its local result. Remove site permissions separately in the wallet. To use another wallet, skip verification and read a public address.</p>
 
     <h3 id="guided-tour">Guided tour</h3>
     <p>On the practice review, choose <b>Take the 60-second tour</b>. Six steps use the real engine on the three-key example: the keys, a lost laptop, a stolen laptop, the attack paths, the top ranked fix and a risky threshold change. Each step sets the same controls you can use yourself and shows one short caption. The result named in a caption is read from the page, not written in advance.</p>

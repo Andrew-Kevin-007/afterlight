@@ -13,6 +13,8 @@
 .directive .lead{color:#545450;font-size:clamp(18px,1.5vw,21px);line-height:1.45;letter-spacing:-.025em;margin-bottom:32px;max-width:25em}
 .protection .primary{border-radius:32px;background:black;color:white;min-height:49px;padding:12px 25px;font-weight:560}
 .protection .primary:hover{background:#333}
+#guardMode{display:block;background:none;border:0;padding:10px 0;margin-top:8px;color:#166849;text-decoration:underline;text-underline-offset:4px}
+#go:disabled:not([aria-busy=true]){cursor:default;background:#ebefed;color:#305548;opacity:1}
 .protection button:disabled{opacity:.62;cursor:progress}
 .protection small{color:var(--muted);font-size:14px;display:block}
 #consent{max-width:32em;margin-top:22px;line-height:1.5}
@@ -30,7 +32,8 @@
 .bound{padding:26px 24px 0;text-align:center}
 #figure{font-size:clamp(44px,4.5vw,67px);letter-spacing:-.063em;font-weight:600;line-height:1.2}
 #figure span+span{font-size:.5em;letter-spacing:-.04em;color:#686864;font-weight:510}
-#branches{display:block;width:100%;height:clamp(105px,11vw,170px);margin:7px auto}
+#branches{display:block;width:100%;height:clamp(150px,14vw,205px);margin:7px auto;cursor:crosshair}
+#keyInfo{font-size:13px;margin:0 0 14px;color:#346552}
 .facts{padding:0 26px 17px}
 .facts div{justify-content:space-between;padding:11px 0;border-top:1px solid #ededeb;font-size:14px;color:var(--muted)}
 .facts b{color:var(--ink);font-weight:560;text-align:right}

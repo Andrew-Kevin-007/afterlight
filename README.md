@@ -4,7 +4,13 @@
 
 ![Afterlight landing page and recorded Stellar Testnet transaction log](docs/afterlight-banner.png)
 
+[Open Afterlight](https://afterlight-stellar.afterlight-stellar.workers.dev) · [Try the Testnet challenge](https://afterlight-stellar.afterlight-stellar.workers.dev/protect) · [Review a Mainnet wallet](https://afterlight-stellar.afterlight-stellar.workers.dev/wallet)
+
 ## How to run
+
+The public Worker serves a read-only Mainnet wallet review at `/wallet`. A one-use wallet signature starts a 15-minute session. The server checks the signed origin, address, consent and expiry. Opt-in totals at `/api/usage` count unique wallet addresses and successful reviews. They do not establish unique people. Local static previews lack the authentication backend. See [deployment](docs/deployment.md).
+
+For everyday app access, choose **Try automatic disconnect with 3 apps** at `/protect`. In the live Testnet run [app 1 paid](https://stellar.expert/explorer/testnet/tx/31a0bbec2acf4e112ab57cafab4ed757b0e089742119b6e331f52bd9e63b3d72), [a signed request above its cap disconnected it](https://stellar.expert/explorer/testnet/tx/c31b0cc62753582dd484004431e7ec3d7341b91454bfb13664c4b9755993eda1) and [app 2 paid in the next ledger](https://stellar.expert/explorer/testnet/tx/40d2109da368acb7d5ee09ae48685d539ac01eb62f3ca42ed5a7f49bb6c64757). Testnet recovery and Mainnet review are separate.
 
 Use Node.js 26 and npm from the repository root. No wallet, environment variables, private keys or paid services are required for the browser demos.
 
@@ -71,6 +77,7 @@ The browser checks require local Chromium, Edge or Chrome. Set `AFTERLIGHT_BROWS
 node scripts/live-account.mjs --testnet
 node drill/live-account.mjs --testnet
 node drill/live-account.mjs --testnet --release
+node drill/live-account.mjs --testnet --guard
 node drill/live-account.mjs --testnet --refuse
 node drill/renewals.mjs --testnet
 node drill/renewals.mjs --testnet --miss-first

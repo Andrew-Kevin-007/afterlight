@@ -12,7 +12,9 @@ Separate signers or pre-existing allowances require their own checks.
 - **Stop code.** While a recovery waits, a one-time code refuses it. The daily key keeps working
   and recovery by proof is switched off for good.
 
-Testnet only, unaudited. Interface version 1.
+Testnet only, unaudited. Interface version 2. Version 1 receipts remain readable.
+
+Automatic disconnect is opt-in at creation. Both signatures, the grant, the expiry and the next counter must pass validation. A single request above the full cap disconnects that permission only. A request within its original cap that exceeds the remaining balance of the grant, or exceeds the shared budget, fails without revoking access. Other grants to the same app are independent. Revocation needs the signed request to reach the ledger.
 
 ## What runs where
 
@@ -66,10 +68,10 @@ Anyone can submit them and pay the fee. What counts is the signature or proof in
 
 | Call | Who must approve | Effect |
 | --- | --- | --- |
-| `__constructor(owner: Address, key: BytesN<1952>, stop: BytesN<32>, limits: Vec<(Address, i128)>, live_until: u32, wait: u32, verifier: Address)` | `owner`, with its classic signature | Sets the rules and calls `approve(owner, contract, i128::MAX, live_until)` on every asset. |
+| `__constructor(owner: Address, key: BytesN<1952>, stop: BytesN<32>, limits: Vec<(Address, i128)>, live_until: u32, wait: u32, verifier: Address, auto_disconnect: bool)` | `owner`, with its classic signature | Sets the rules and calls `approve(owner, contract, i128::MAX, live_until)` on every asset. |
 | `pay(order: Order, signature: BytesN<3309>) -> Option<u32>` | daily key, tag `AFTERLIGHT/PAY/v1` | Within the limit: paid now, returns nothing. Above it: waits, returns its number. |
 | `release(asset: Address, id: u32)` | nobody | Pays a waiting payment whose time has come. Once. |
-| `spend(permission: Permission, permit: BytesN<3309>, order: Order, signature: BytesN<3309>)` | daily key signed `permit` (`AFTERLIGHT/PERMIT/v1`), the permission's key signed the order (`AFTERLIGHT/SPEND/v1`) | Pays now, from the shared limit and the permission's own cap. Never waits. |
+| `spend(permission: Permission, permit: BytesN<3309>, order: Order, signature: BytesN<3309>) -> bool` | daily key signed `permit` (`AFTERLIGHT/PERMIT/v1`), the permission's key signed the order (`AFTERLIGHT/SPEND/v1`) | True means paid. False commits revocation with no transfer. A failed transaction commits neither. |
 | `cancel(asset: Address, epoch: u32, nonce: u64, valid_until: u64, signature: BytesN<3309>)` | daily key, `AFTERLIGHT/CANCEL/v1` | Ends all waiting payments of one asset. |
 | `revoke(permission: BytesN<32>, epoch: u32, nonce: u64, valid_until: u64, signature: BytesN<3309>)` | daily key, `AFTERLIGHT/REVOKE/v1` | Ends one permission. |
 | `recover(proof: Bytes, key: BytesN<1952>, possession: BytesN<3309>) -> u64` | the secret of `owner` (proof) and the replacement key (`AFTERLIGHT/RECOVER/v1`) | Freezes the account, starts a new epoch, returns when `finish` is possible. |

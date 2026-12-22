@@ -5,8 +5,10 @@ export const web=new URL('../web/',import.meta.url);
 export const routes=new Map([['/','index.html'],['/demo','demo.html'],['/review','review.html'],['/dashboard','console-page.html'],['/drill','dashboard.html'],['/docs','docs.html'],['/support','support.html']]);
 const licensed=process.env.AFTERLIGHT_DIE_GROTESK==='1';
 routes.set('/protect','protect.html');
+routes.set('/wallet','onboard.html');
 const media=resolve(web);
 export const files=[...new Set([
+  'onboard.js','login-message.mjs',
   'protect.js','protect.css','account.mjs','account-transport.mjs','account-fees.mjs','account-keys.mjs','account-run.mjs',
   'exposure.mjs','account-proof.mjs','account-proof-worker.mjs','account-deployment.mjs','pokos_web.wasm','permissions.mjs','verify-account.mjs',
   'runs.mjs','navigation.js','console-tour.mp4','console-tour-phone.mp4',
@@ -30,14 +32,14 @@ const load=file=>readFileSync(new URL(file,web),'utf8');
 export function page(path,hosted=false){
   const name=routes.get(path);
   const [title,source]=load(name).trim().split(/\r?\n([\s\S]*)/);
-  if(path==='/'||path==='/demo'||path==='/dashboard'||path==='/protect'){
+  if(path==='/'||path==='/demo'||path==='/dashboard'||path==='/protect'||path==='/wallet'){
     return load('live.html').replace('@@mode@@',hosted?'static':'local')
       .replaceAll('@@title@@',()=>title).replace('@@body@@',()=>source)
       .replace('@@type@@',(path==='/'?'<script type="module" src="/landing.js"></script>':'')+(licensed?'<link rel="stylesheet" href="/die-grotesk.css">':'')+'<link rel="stylesheet" href="/landing.css">'+(path==='/protect'?'<link rel="stylesheet" href="/protect.css">':''))
       .replace('@@class@@',path==='/'?'landing':path==='/dashboard'?'console-page':'public-page')
       .replace('@@console@@',()=>path==='/dashboard'?load('console.html').replace('<h2>Transaction log</h2>','<h1>Transaction log</h1>'):load('console.html'))
       .replace(/@@icon:([a-z-]+)@@/g,(_,id)=>'<svg aria-hidden="true"><use href="/icons.svg#'+id+'"/></svg>')
-      .replace('@@script@@',path==='/demo'?'demo':path==='/protect'?'protect':'lookup');
+      .replace('@@script@@',path==='/demo'?'demo':path==='/protect'?'protect':path==='/wallet'?'onboard':'lookup');
   }
   const workspace=path==='/drill'||path==='/review';
   const layout=load(workspace?'workspace.html':'public.html');

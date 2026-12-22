@@ -38,6 +38,7 @@ enum Key {
     Book(Address),
     Payment(Address, u32),
     Used(BytesN<32>),
+    AutoDisconnect,
 }
 
 #[contract]
@@ -54,6 +55,7 @@ impl AfterlightAccount {
         live_until: u32,
         wait: u32,
         verifier: Address,
+        auto_disconnect: bool,
     ) -> Result<(), Failure> {
         let countable = 1..=MAX_ASSETS;
         if bind::classic(&owner).is_none()
@@ -63,6 +65,9 @@ impl AfterlightAccount {
             return Err(Failure::Setup);
         }
         owner.require_auth();
+        e.storage()
+            .instance()
+            .set(&Key::AutoDisconnect, &auto_disconnect);
         let mut assets = Vec::new(&e);
         for (asset, daily) in limits {
             if bind::contract(&asset).is_none()
@@ -169,7 +174,7 @@ impl AfterlightAccount {
         permit: BytesN<3309>,
         order: Order,
         signature: BytesN<3309>,
-    ) -> Result<(), Failure> {
+    ) -> Result<bool, Failure> {
         let mut account = Account::active(&e, order.epoch)?;
         account.check(&e, &order)?;
         if permission.epoch != account.epoch {
@@ -187,13 +192,6 @@ impl AfterlightAccount {
             return Err(Failure::Revoked);
         }
         in_turn(&e, used.nonce, order.nonce, order.valid_until)?;
-        if order.amount > permission.cap - used.spent {
-            return Err(Failure::OverCap);
-        }
-        let mut book = Book::load(&e, &account, &order.asset)?;
-        if order.amount > book.left() {
-            return Err(Failure::OverLimit);
-        }
         verify(&e, &account.key, PERMIT, &id, &permit);
         verify(
             &e,
@@ -202,6 +200,31 @@ impl AfterlightAccount {
             &account.delegated_digest(&e, &id, &order)?,
             &signature,
         );
+        // A contract error would roll back the disconnection. False commits the
+        // revocation and explicitly reports that no transfer was performed.
+        if order.amount > permission.cap - used.spent {
+            // Normal exhaustion of a cumulative allowance is not abuse.
+            if order.amount <= permission.cap {
+                return Err(Failure::OverCap);
+            }
+            if !e
+                .storage()
+                .instance()
+                .get::<_, bool>(&Key::AutoDisconnect)
+                .unwrap_or(false)
+            {
+                return Err(Failure::OverCap);
+            }
+            used.revoked = true;
+            e.storage().persistent().set(&Key::Used(id.clone()), &used);
+            account.save(&e);
+            Revoked { permission: id }.publish(&e);
+            return Ok(false);
+        }
+        let mut book = Book::load(&e, &account, &order.asset)?;
+        if order.amount > book.left() {
+            return Err(Failure::OverLimit);
+        }
 
         used.nonce += 1;
         used.spent += order.amount;
@@ -217,7 +240,7 @@ impl AfterlightAccount {
             permission: Some(id),
         }
         .publish(&e);
-        Ok(())
+        Ok(true)
     }
 
     /// Ends every waiting payment of one asset.

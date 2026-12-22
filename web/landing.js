@@ -70,7 +70,7 @@ function showStep(index) {
     : index===5 ? 'Both old requests failed. The new key paid from the same address.'
     : 'Each key shares the remaining budget. Adding keys didn’t raise the limit.';
   replay.querySelector('.phoneNote').textContent = index===1 ? el('clipCopy').textContent : '';
-  drawPermissions(plot,s.issued,s.issued > s.active);
+  drawPermissions(plot,s.issued,s.issued > s.active,index>=2);
 }
 function tick(now) {
   if (previous) elapsed += Math.min(100, now - previous);
@@ -176,7 +176,7 @@ new IntersectionObserver(([entry]) => {
 elapsed = playing ? cues[1] : duration;
 new ResizeObserver(() => {
   const s = timeline[step]?.[1] ?? observations[0];
-  drawPermissions(plot,s.issued,s.issued > s.active);
+  drawPermissions(plot,s.issued,s.issued > s.active,step>=2);
 }).observe(plot);
 showStep(1);
 sync();

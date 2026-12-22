@@ -1,5 +1,5 @@
 import {check, hex, network, unit} from './account-keys.mjs';
-import {accountHash,verifier} from './account-deployment.mjs';
+import {accountHash,legacyHash,verifier} from './account-deployment.mjs';
 import {wasRevoked} from './account-transport.mjs';
 
 export function validateAccountReceipt(report) {
@@ -7,13 +7,13 @@ export function validateAccountReceipt(report) {
   check([report.owner,report.to].every(a=>typeof a==='string' && /^G[A-Z2-7]{55}$/.test(a)) &&
     report.owner !== report.to && /^C[A-Z2-7]{55}$/.test(report.contract) && /^[a-f0-9]{64}$/.test(report.exitHash));
   const list = report.transactions;
-  check(Array.isArray(list) && [12,13].includes(list.length) && list[3].code==='tx_bad_auth' &&
+  check(Array.isArray(list) && [8,12,13].includes(list.length) && list[3].code==='tx_bad_auth' &&
     list[3].result==='rejected at submission' && !list[3].hash && !list[3].ledger);
   const hashes = new Set();
   let last=0;
   list.forEach((row,i)=>{
     if (i===3) return;
-    check(row.result === ([2,3].includes(list.length-i) ? 'failed on ledger' : 'success') &&
+    check(row.result === (list.length!==8 && [2,3].includes(list.length-i) ? 'failed on ledger' : 'success') &&
       typeof row.hash === 'string' && /^[0-9a-f]{64}$/.test(row.hash) && !hashes.has(row.hash) &&
       Number.isSafeInteger(row.ledger) && row.ledger>last);
     last=row.ledger;
@@ -50,8 +50,12 @@ export async function verifyAccountReceipt(input,sdk=globalThis.StellarSdk) {
   check(rows[0].ops.some(o=>o.type==='createAccount' && o.destination===r.owner));
   check(rows.slice(1).every(x=>x.ops.length===1));
   const setup=rows[1], args=setup.op.func.value.constructorArgs;
+  const guard=rows.length===7;
+  const wasm=hex(setup.op.func.value.executable.value.value);
+  check(wasm===legacyHash ? !guard&&args.length===7 :
+    wasm===accountHash&&args.length===8&&sdk.scValToNative(args[7])===guard);
   check(setup.source===r.owner && sdk.scValToNative(args[0])===r.owner &&
-    sdk.scValToNative(args[6])===verifier && hex(setup.op.func.value.executable.value.value)===accountHash &&
+    sdk.scValToNative(args[6])===verifier &&
     sdk.scValToNative(setup.tx.returnValue)===r.contract);
   const limits=sdk.scValToNative(args[3]);
   check(limits.length===1 && limits[0][0]===r.asset && limits[0][1]===100n*unit &&
@@ -60,8 +64,8 @@ export async function verifyAccountReceipt(input,sdk=globalThis.StellarSdk) {
   check(lock.type==='setOptions' && lock.source===r.owner && lock.masterWeight===0 &&
     [lock.lowThreshold,lock.medThreshold,lock.highThreshold,lock.signer.weight].every(n=>n===1) &&
     hex(lock.signer.preAuthTx)===r.exitHash);
-  const methods=['pay','spend','pay','recover','finish','pay','spend','pay'];
-  const events=['paid','paid','waiting','recovering','recovered',null,null,'paid'];
+  const methods=guard?['pay','spend','spend','spend']:['pay','spend','pay','recover','finish','pay','spend','pay'];
+  const events=guard?['paid','paid','revoked','paid']:['paid','paid','waiting','recovering','recovered',null,null,'paid'];
   if (rows.length===12) {
     methods.splice(3,0,'release');
     events.splice(3,0,'released');
@@ -72,6 +76,15 @@ export async function verifyAccountReceipt(input,sdk=globalThis.StellarSdk) {
       call.functionName.toString()===methods[i]);
     if (!events[i]) { check(wasRevoked(row.tx)); continue; }
     const logs=row.tx.resultMetaXdr.value.operations[0].events;
+    if(guard&&i>=1){
+      const permission=sdk.scValToNative(call.args[0]);
+      const first=sdk.scValToNative(rows[4].op.func.value.args[0]);
+      check(permission.cap===5n*unit&&permission.asset===r.asset&&
+        (hex(permission.key)===hex(first.key))===(i!==3));
+      if(i===2)check(sdk.scValToNative(row.tx.returnValue)===false &&
+        sdk.scValToNative(call.args[2]).amount===6n*unit &&
+        !logs.some(e=>e.body.value.topics[0]?.value?.toString()==='transfer'));
+    }
     check(logs.some(e=>e.contractId && sdk.StrKey.encodeContract(e.contractId.value)===r.contract &&
       e.body.value.topics[0].value.toString()===events[i]));
     if (events[i]==='paid' || events[i]==='released') {

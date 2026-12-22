@@ -12,14 +12,33 @@ const scenes = {
   grant:['10 XLM is gone.','There’s 90 XLM left in the instant budget. Can you get around it by giving 1,000 more keys permission to pay?','Create 1,000 keys'],
   spend:['1,000 keys. Still 90 XLM.','This tab signed 1,000 separate permissions. Each key can spend up to 5 XLM. Try the first one on Stellar.','Pay 1 XLM with key 1'],
   queue:['Try taking 300 XLM.','The app key used the same budget. Now use the daily key to request more than the remaining 89 XLM.','Request 300 XLM'],
-  recover:['Take back control.','You’re the owner now. One proof can stop every old permission and the unreleased payment. The 11 XLM already sent stays with the recipient.','Prove ownership'],
-  finish:['The old keys are out.','The proof closed all 1,000 permissions and the waiting payment together. The new key has to wait one minute before it can pay.','Activate the new key'],
+  recover:['Cut off the old keys.','Your browser creates a recovery proof using the original test secret.','Revoke 1,000 keys'],
+  finish:['1,000 keys revoked.','The 300 XLM request is cancelled. Spending is frozen. The delay gives you time to stop an unwanted recovery before the new key can pay.','Activate the new key'],
   retry:['Try the old keys again.','Two payments were prepared before recovery. Submit them now with the old daily key and app key 1,000, which has never spent.','Submit both payments'],
   restore:['Both payments failed.','Check both attempts in the ledger below. Now try the new key on the same account.','Pay 1 XLM with the new key'],
   done:['Same account, back in your hands.','The new key paid from the original address. The 300 XLM request was cancelled. The 11 XLM that left before recovery was never reversed.'],
   cancelled:['Recovery cancelled.','The old daily key works again. Old app keys are revoked and proof recovery is permanently disabled on this test account.'],
 };
 let action = 'start', session, state, running = false, refreshing = false, refresh;
+let guard=false;
+const focused={
+  start:['Disconnect one app.','Each of three test apps gets a 5 XLM cap. If one signs a single request above that cap, Stellar will block it and revoke just that permission.','Enable for this test account'],
+  grant:['Connect three apps.','Each app gets a separate permission. The three apps share your remaining 90 XLM.','Connect three apps'],
+  spend:['Make a normal payment.','App 1 has permission to spend up to 5 XLM. Its first payment is within that limit.','Pay 1 XLM with app 1'],
+  overCap:['What if app 1 asks for 6?','Its cap is 5 XLM. A signed request above that amount triggers automatic disconnection. Simply using up the remaining budget won’t disconnect it.','Request 6 XLM with app 1'],
+  otherApp:['App 1 disconnected.','No money left in that request. Both other apps still work. Try app 2 without a recovery proof or a waiting period.','Pay 1 XLM with app 2'],
+  isolated:['App 2 paid normally.','Only app 1 lost access. The account and the other two permissions stayed active. Review the blocked request and the next payment below.'],
+};
+el('guardMode').onclick=()=>{
+  guard=!guard;
+  const [title,prompt,button]=guard?focused.start:initial;
+  el('title').textContent=title;
+  el('prompt').textContent=prompt;
+  go.textContent=button;
+  el('guardMode').textContent=guard?'Back to the 1,000-key challenge':'Try automatic disconnect with 3 apps';
+  el('facts').lastElementChild.innerHTML=guard?'Automatic disconnect <b>Above 5 XLM per request</b>':'Recovery <b>Same address</b>';
+};
+const initial=[el('title').textContent,el('prompt').textContent,go.textContent];
 const status = text => { el('progress').textContent = text; };
 const animate = node => {
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -48,7 +67,7 @@ function eventRow(event) {
   animate(item);
 }
 function draw() {
-  drawPermissions(el('branches'),state?.issued ?? 0, Boolean(state?.issued && !state.active));
+  drawPermissions(el('branches'),state?.issued ?? 0, Boolean(state?.issued && !state.active),state?.settled>=110000000n,state?.active===2,state?.next==='isolated');
 }
 new ResizeObserver(draw).observe(el('branches'));
 function update(s) {
@@ -75,7 +94,7 @@ function update(s) {
   if (queued) {
     el('prompt').textContent = s.ready > 0n ?
       'The 300 XLM payment is ready. Anyone can release it. Recover now to cancel it before it leaves.' :
-      'You’re the owner now. The 300 XLM request is waiting. Use a proof to cancel it and cut off all 1,000 keys.';
+      'Cancel the waiting 300 XLM payment and revoke every app key. Your browser creates one proof using the original test secret. No password needed.';
     status(s.ready > 0n ? 'Releasing now sends 300 test XLM permanently.' :
       'Release opens in at least ' + (s.releaseAt > s.time ? s.releaseAt - s.time : 0n) + ' seconds at this ledger.');
   }
@@ -84,7 +103,7 @@ function update(s) {
 }
 function render(s) {
   action = s.next;
-  const [title,prompt,button] = scenes[action];
+  const [title,prompt,button] = (guard && focused[action]) || scenes[action];
   el('title').textContent = title;
   el('prompt').textContent = prompt;
   if (s.released) {
@@ -104,6 +123,24 @@ function render(s) {
   el('act').textContent = '· ' + short(s.owner);
   status('');
   update(s);
+  if(action==='finish'){
+    status('Checking when Stellar will allow the new key…');
+    session.activationTime((seconds,ledger)=>{
+      if(action!=='finish'||running)return;
+      go.textContent=seconds?'New key available in '+seconds+'s':'Checking ledger '+ledger+'…';
+      status('You can use your stop code until the new key is activated.');
+    }).then(()=>{
+      if(action!=='finish'||running)return;
+      go.disabled=false;
+      go.textContent='Activate the new key';
+      status('The wait is over. Activate the new key or cancel recovery.');
+    }).catch(()=>{
+      if(action!=='finish'||running)return;
+      go.disabled=false;
+      go.textContent='Check activation time';
+      status('Stellar time unavailable. Check again before activation.');
+    });
+  }
   animate(el('title'));
   if (action === 'recover' && !s.released) refresh = setInterval(async()=>{
     if (running || refreshing || document.hidden) return;
@@ -119,17 +156,23 @@ function render(s) {
 async function advance(step) {
   if (running) return;
   running = true;
+  el('guardMode').hidden=true;
   clearInterval(refresh);
   el('release').hidden = true;
   go.disabled = el('veto').disabled = el('cancelProof').disabled = true;
   go.setAttribute('aria-busy','true');
+  if(step==='recover'){
+    go.textContent='Submitting recovery…';
+    el('title').textContent='Revoking access…';
+    el('prompt').textContent='Your browser prepares the proof. The old keys still work until Stellar confirms it.';
+  }
   el('download').hidden = true;
   status('Checking Stellar Testnet…');
   try {
     while (refreshing) await new Promise(resolve=>setTimeout(resolve,80));
     if (!session) {
       await loadSdk();
-      session = createAccountRun({sdk:globalThis.StellarSdk,onProgress:status,onEvent:eventRow,
+      session = createAccountRun({sdk:globalThis.StellarSdk,guard,onProgress:status,onEvent:eventRow,
         onGrants:n=>{
           drawPermissions(el('branches'),n);
           el('grants').textContent=n.toLocaleString('en-US');
@@ -145,7 +188,8 @@ async function advance(step) {
     status(known.test(error.message) ? error.message : 'Could not confirm this step. Check the receipts before starting again. The number reflects the last confirmed ledger.');
   } finally {
     go.removeAttribute('aria-busy');
-    go.disabled = el('veto').disabled = el('cancelProof').disabled = running = false;
+    go.disabled = action==='finish';
+    el('veto').disabled = el('cancelProof').disabled = running = false;
   }
 }
 el('veto').onclick = () => {

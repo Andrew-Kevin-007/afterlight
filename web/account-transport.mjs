@@ -62,7 +62,7 @@ export function accountTransport(sdk, record) {
     const {values:[source]} = await entries([payer], last);
     return read(op,source);
   }
-  async function open(key, stop, wait) {
+  async function open(key, stop, wait, autoDisconnect=false) {
     check((await server.getNetwork()).passphrase === network && chain.network === network);
     const [wasm, checker] = await Promise.all([server.getContractWasmByHash(unhex(accountHash)),
       server.getContractWasmByContractId(verifier)]);
@@ -76,7 +76,7 @@ export function accountTransport(sdk, record) {
     const result = await invoke('Set the shared limit', Operation.createCustomContract({
       address:new Address(ownerId), wasmHash:unhex(accountHash), salt:random32(),
       constructorArgs:[address(ownerId),bytes(key),bytes(stop),vec([vec([address(asset),amount(daily)])]),
-        u32(expires),u32(wait),address(verifier)],
+        u32(expires),u32(wait),address(verifier),nativeToScVal(autoDisconnect)],
     }),owner);
     last = result.ledger;
     contract = new Contract(Address.fromScVal(result.returnValue).toString());

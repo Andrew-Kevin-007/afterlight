@@ -134,7 +134,8 @@ if (receiptForm) {
         const {loadSdk}=await import('./sdk.mjs');
         await loadSdk();
         const count=await verifyAccountReceipt(report);
-        output.textContent=count+' transaction records match. The same account paid after recovery. Both old requests failed with the revoked-permission code. Local grant counts and the pre-inclusion refusal cannot be verified from the ledger.';
+        output.textContent=count===7?'7 transactions match. App 1 was disconnected without a transfer. A different app then paid from the same address.':
+          count+' transaction records match. The same account paid after recovery. Both old requests failed with the revoked-permission code. Local grant counts and the pre-inclusion refusal cannot be verified from the ledger.';
         return;
       }
       report = validateHandover(input);

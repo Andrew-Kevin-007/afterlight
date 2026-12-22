@@ -97,7 +97,7 @@ async function run() {
   const setup = await submitContract(sdk,chain,owner,sponsor,Operation.createCustomContract({
     address:new Address(holder),wasmHash:Buffer.from(accountHash,'hex'),salt:random32(),
     constructorArgs:[address(holder),bytes(daily.key),bytes(sdk.hash(random32())),
-      vec([vec([address(asset),amount(100n*unit)])]),u32(expiry[0]),u32(60),address(verifier)],
+      vec([vec([address(asset),amount(100n*unit)])]),u32(expiry[0]),u32(60),address(verifier),nativeToScVal(false)],
   }),{limit:8000n*unit});
   record('Set the shared limit',{ledger:setup.ledger,hash:setup.txHash});
   const spender = Address.fromScVal(setup.returnValue).toString(), guard = new Contract(spender);

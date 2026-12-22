@@ -7,6 +7,7 @@ The 1,000-key challenge
       <h1 id="title">How much could a stolen key spend?</h1>
       <p class="lead" id="prompt">Try it on a fresh Stellar account. Spend with a copy of its key, give 1,000 more keys access, then take back control.</p>
       <button class="primary" id="go" disabled>Start the challenge →</button>
+      <button id="guardMode">Try automatic disconnect with 3 apps</button>
       <p id="progress" role="status"></p>
       <button id="release" hidden>Release 300 test XLM instead</button>
       <button id="veto" hidden>Cancel this recovery instead</button>
@@ -21,7 +22,8 @@ The 1,000-key challenge
         <div class="bound">
           <small id="scope">Starting limit</small>
           <div id="figure"><span id="value">100</span> <span>XLM</span></div>
-          <canvas id="branches" aria-hidden="true"></canvas>
+          <canvas id="branches" role="slider" aria-label="Inspect an app key" aria-valuemin="0" aria-valuenow="0" aria-valuemax="0"></canvas>
+          <small id="keyInfo">One daily key</small>
         </div>
         <div class="facts" id="facts">
           <div>Shared limit <b>100 XLM</b></div>
