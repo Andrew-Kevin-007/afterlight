@@ -1,6 +1,7 @@
 import {inspect} from './network.mjs';
 import {publicAddress} from './scenarios.mjs';
 import {runs} from './runs.mjs';
+import {accountRun} from './account-run.mjs';
 
 const form = document.querySelector('#lookup');
 const input = document.querySelector('#address');
@@ -43,7 +44,7 @@ form.addEventListener('submit', async event => {
     }
     if (!keys.some(key => key.key === address)) line('p', 'The original key has no weight.');
     if (other) line('p', other + ' special signer(s) excluded from this key check.');
-    line('small', 'Account last changed at ledger ' + ledger + '. This checks signing weight only.');
+    line('small', 'Account last changed at ledger ' + ledger + '. This checks signing weight only. Account total unknown. Earlier app approvals may still allow spending.');
   } catch {
     if (!signal.aborted) result.textContent = 'Could not read this account. Check the Testnet address and try again.';
   }
@@ -51,7 +52,8 @@ form.addEventListener('submit', async event => {
 
 
 const byId = id => document.getElementById(id);
-const tabs = ['switchLog','rescueLog'].map(byId);
+const tabs = ['switchLog','rescueLog','accountLog'].map(byId);
+const logs = [...runs,accountRun.transactions.map(t=>[t.step,t.ledger,t.hash,t.result])];
 const verify = byId('recheck');
 let current;
 function view(i) {
@@ -59,12 +61,13 @@ function view(i) {
   document.querySelector('.flow')?.classList.toggle('recovery', i === 1);
   tabs.forEach((tab, index) => tab.setAttribute('aria-pressed', String(i === index)));
   byId('match').textContent = '';
-  byId('ledgerRows').replaceChildren(...runs[i].map(([action,ledger,hash]) => {
+  byId('ledgerRows').replaceChildren(...logs[i].map(([action,ledger,hash,result]) => {
     const row = document.createElement('tr');
     row.insertCell().textContent = action;
     const state = document.createElement('span');
-    state.className = ledger ? 'confirmed' : 'refused';
-    state.textContent = ledger ? 'Confirmed' : 'Refused';
+    const success = ledger && result !== 'failed on ledger';
+    state.className = success ? 'confirmed' : 'refused';
+    state.textContent = success ? 'Confirmed' : 'Refused';
     row.insertCell().append(state);
     const cell = row.insertCell();
     if (ledger) {
@@ -77,15 +80,28 @@ function view(i) {
     } else cell.textContent = 'tx_bad_auth';
     return row;
   }));
-  byId('note').textContent = 'Stellar rejected the original key before inclusion. That attempt has no ledger entry.';
+  const proof = accountRun.transactions.find(t=>t.proofBytes);
+  byId('note').textContent = i===2 ?
+    '1,000 permissions signed locally. A ' + proof.proofBytes.toLocaleString('en-US') +
+    '-byte proof revoked them with one writable ledger entry. Both old requests failed on the ledger. The original key was refused before inclusion.' :
+    'Stellar rejected the original key before inclusion. That attempt has no ledger entry.';
 }
 tabs.forEach((tab,i) => tab.onclick = () => view(i));
-view(0);
+view(2);
 verify.onclick = async () => {
   const index = current;
   verify.disabled = true;
   byId('match').textContent = 'Reading Horizon...';
   try {
+    if (index===2) {
+      byId('match').textContent='Checking the contract calls and ledger events…';
+      const {loadSdk}=await import('./sdk.mjs');
+      const {verifyAccountReceipt}=await import('./verify-account.mjs');
+      await loadSdk();
+      const count=await verifyAccountReceipt(accountRun);
+      if(index===current)byId('match').textContent=count+' transactions match, including both revoked permissions.';
+      return;
+    }
     const {corroborate} = await import('./network.mjs');
     const transactions = runs[index].filter(row => row[1]).map(([,ledger,hash]) => ({ledger,hash,result:'success'}));
     const count = await corroborate({network:'Test SDF Network ; September 2015',transactions});
@@ -110,7 +126,18 @@ if (receiptForm) {
     try {
       if (!file || file.size > 16384) throw Error();
       const {verifyHandover, validateHandover} = await import('./verify-handover.mjs');
-      report = validateHandover(JSON.parse(await file.text()));
+      const input=JSON.parse(await file.text());
+      if(input.format==='afterlight-account-v1'){
+        const {verifyAccountReceipt,validateAccountReceipt}=await import('./verify-account.mjs');
+        report=validateAccountReceipt(input);
+        output.textContent='Checking the account, payments and recovery proof transaction…';
+        const {loadSdk}=await import('./sdk.mjs');
+        await loadSdk();
+        const count=await verifyAccountReceipt(report);
+        output.textContent=count+' transaction records match. The same account paid after recovery. Both old requests failed with the revoked-permission code. Local grant counts and the pre-inclusion refusal cannot be verified from the ledger.';
+        return;
+      }
+      report = validateHandover(input);
       output.textContent = 'Checking the signatures and payment records…';
       const {loadSdk} = await import('./sdk.mjs');
       await loadSdk();
@@ -124,7 +151,7 @@ if (receiptForm) {
     } catch {
       output.textContent = report
         ? 'Could not verify the receipt. Check the file and connection. Testnet history can expire.'
-        : 'Choose a complete Afterlight handover JSON file (up to 16 KB). No hashes were sent.';
+        : 'Choose a complete Afterlight receipt (up to 16 KB). No hashes were sent.';
     } finally {
       submit.disabled = picker.disabled = false;
     }

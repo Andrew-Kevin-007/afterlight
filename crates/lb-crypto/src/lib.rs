@@ -6,6 +6,8 @@
 //! the host function inside a contract, a library outside it.
 #![no_std]
 
+pub mod account;
+
 /// ML-DSA context string for account authorization signatures.
 pub const AUTH_CONTEXT: &[u8] = b"LIFEBOAT/AUTH/v1";
 /// ML-DSA context string for committee verdict signatures.

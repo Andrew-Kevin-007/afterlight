@@ -2,6 +2,7 @@ Documentation
 <div class="reading">
   <aside aria-label="Documentation">
     <b>Start</b>
+    <a href="#shared-limit">The 1,000-key challenge</a>
     <a href="#handover">Live key handover</a>
     <a href="#lifeboat">Post-quantum recovery</a>
     <a href="#concepts">Concepts</a>
@@ -43,7 +44,17 @@ Documentation
   </aside>
   <article class="book">
     <h1>How Afterlight works</h1>
-    <p class="lead">An account has an address and a list of keys allowed to act for it. Changing that list lets you keep the address when you retire a key.</p>
+    <p class="lead">See what can leave a Stellar account, who can spend it and how to keep the address when you need to take back control.</p>
+    <h2 id="shared-limit">The 1,000-key challenge</h2>
+    <p>Open the <a href="/protect">live challenge</a> in a browser with ML-DSA-65 support. It creates a fresh Testnet account. A Soroban contract gets a temporary allowance for test XLM. The original key loses its signing weight. A separate sponsor pays fees.</p>
+    <ol>
+      <li>Spend 10 XLM. The instant budget falls from 100 to 90. Your browser signs 1,000 app permissions. They share that same 90 XLM. Each has a 5 XLM cap, an expiry and its own payment counter.</li>
+      <li>Pay 1 XLM with the first app key. Request 300 XLM with the daily key. That request must wait for 60 seconds and six ledgers. When both have passed, the amount that could leave rises from 89 to 389 XLM. Release the payment or recover first.</li>
+      <li>Your browser uses the original secret to make a proof for this account and the replacement key. The contract checks it, freezes spending and changes the permission epoch. All earlier app permissions and unreleased payments expire together. Completed transfers stay with the recipient.</li>
+      <li>After the wait, activate the replacement. Submit two requests prepared under the old epoch. The console checks both failures for contract error 5. Pay 1 XLM from the same address. The new key inherits the remaining budget.</li>
+    </ol>
+    <p>The <a href="/dashboard">console</a> checks 11 included transactions in the recorded run. The <a href="https://stellar.expert/explorer/testnet/tx/53a5bab3195e11e8afbf17fcc7760b2b7cecefa68a30f740c163774aae9596b1">recovery transaction</a> carried a 96,957-byte proof and declared one writable entry. The ledger records the permissions exercised. It cannot independently count the 1,000 signatures created in the tab.</p>
+    <p class="boundary"><b>Testnet only.</b> The stop code can cancel a pending recovery. It restores the daily key and permanently disables proof recovery for this account. This exercise keeps all temporary credentials in one tab. Closing it discards access. Never import an existing secret. The spending figure covers this contract only. Separate approvals can survive and the contract allowance can expire.</p>
     <h2 id="handover">Live key handover</h2>
     <p>Start a disposable account on Stellar Testnet. The original key signs the setup. It approves a single future transaction by its hash. A separate trigger account supplies its sequence number so paying from the original account does not invalidate it. A signed payload gates the switch.</p>
     <p>When the switch lands, one SetOptions operation sets the master weight to zero and installs the backup at weight one. Compare the first payment with the old key’s next attempt and the backup payment. A refusal before inclusion has no ledger record. Recheck included transactions independently in the receipt.</p>

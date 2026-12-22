@@ -1,0 +1,174 @@
+import {check, hex, network, random32, unit} from './account-keys.mjs';
+import {transport} from './lifeboat-transport.mjs';
+import {exposureAt} from './exposure.mjs';
+import {submitContract} from './account-fees.mjs';
+import {accountHash, verifier, verifierHash} from './account-deployment.mjs';
+
+const unhex = s => Uint8Array.from(s.match(/../g), v => parseInt(v,16));
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+const threshold = {masterWeight:0, lowThreshold:1, medThreshold:1, highThreshold:1};
+
+// The address, endpoint, asset and recipients are generated here. No caller-supplied XDR or keys.
+export function accountTransport(sdk, record) {
+  const chain = transport(sdk);
+  const {server, entries, id, client, bytes, u32, build} = chain;
+  const {Address, Asset, Contract, Keypair, Operation, TransactionBuilder, Account, rpc,
+    scValToNative, nativeToScVal, xdr} = sdk;
+  const [payer, owner, recipient, exitKey, trial, unused] = Array.from({length:6}, () => Keypair.random());
+  const ownerId = id(owner), to = id(recipient);
+  const asset = Asset.native().contractId(network);
+  const address = value => new Address(value).toScVal();
+  const amount = value => nativeToScVal(value, {type:'i128'});
+  const vec = values => xdr.ScVal.scvVec(values);
+  const {classic, submit} = client(payer, record);
+  const daily = 100n * unit;
+  let contract, expires, lock, exit, last = 0;
+  const call = (method, ...args) => contract.call(method, ...args);
+  const struct = obj => {
+    const types = {epoch:'u32',nonce:'u64',valid_until:'u64',expires:'u64',serial:'u64',amount:'i128',cap:'i128'};
+    const values = {}, type = {};
+    for (const [key,value] of Object.entries(obj)) {
+      values[key] = key === 'to' || key === 'asset' ? new Address(value) : value;
+      type[key] = types[key] ? ['symbol',types[key]] : ['symbol'];
+    }
+    return nativeToScVal(values, {type});
+  };
+  async function invoke(name, op, source = payer) {
+    const res = await submitContract(sdk, chain, source, payer, op, {limit:8500n * unit});
+    last = res.ledger;
+    const metering = {feeStroops:String(res.resultXdr.feeCharged)};
+    if (name === 'Recover with one proof') {
+      const envelope = TransactionBuilder.fromXDR(res.envelopeXdr.toXdr('base64'),network);
+      const tx = envelope.innerTransaction ?? envelope;
+      const footprint = tx.toEnvelope().value.tx.ext.value.resources.footprint;
+      metering.proofBytes = scValToNative(tx.operations[0].func.value.args[0]).length;
+      metering.writable = footprint.readWrite.length;
+    }
+    record(name,{result:'success',hash:res.txHash,ledger:last,...metering});
+    return res;
+  }
+  async function transaction(name, op) {
+    const res = await invoke(name, op);
+    return res.returnValue && scValToNative(res.returnValue);
+  }
+  // Only read methods and diagnostics use RPC preflight. Record a payment only after inclusion.
+  async function read(op, source) {
+    const result = await server.simulateTransaction(build(payer, source.seqNum, [op]));
+    check(rpc.Api.isSimulationSuccess(result) && !rpc.Api.isSimulationRestore(result) &&
+      result.latestLedger >= last, 'The account read could not be confirmed. Refresh the ledger.');
+    return scValToNative(result.result.retval);
+  }
+  async function inspect(op) {
+    const {values:[source]} = await entries([payer], last);
+    return read(op,source);
+  }
+  async function open(key, stop, wait) {
+    check((await server.getNetwork()).passphrase === network && chain.network === network);
+    const [wasm, checker] = await Promise.all([server.getContractWasmByHash(unhex(accountHash)),
+      server.getContractWasmByContractId(verifier)]);
+    check(hex(sdk.hash(wasm)) === accountHash && hex(sdk.hash(checker)) === verifierHash,
+      'The Testnet contracts have changed. The account was not locked.');
+    await chain.fund(payer);
+    last = await classic('Create disposable accounts', [owner,recipient,trial,unused].map(k =>
+      Operation.createAccount({destination:id(k), startingBalance:k === owner ? '1000' : '10'})));
+    expires = last + 10000;
+    // The owner is the transaction source, including the constructor's nested SAC approval.
+    const result = await invoke('Set the shared limit', Operation.createCustomContract({
+      address:new Address(ownerId), wasmHash:unhex(accountHash), salt:random32(),
+      constructorArgs:[address(ownerId),bytes(key),bytes(stop),vec([vec([address(asset),amount(daily)])]),
+        u32(expires),u32(wait),address(verifier)],
+    }),owner);
+    last = result.ledger;
+    contract = new Contract(Address.fromScVal(result.returnValue).toString());
+    const {values:[a]} = await entries([owner], last);
+    check(a.signers.length === 0 && a.thresholds.value[0] === 1);
+    const state = (await inspect(call('state'))).account;
+    check(state.owner === ownerId && state.verifier === verifier && hex(state.key) === hex(key) &&
+      hex(state.stop) === hex(stop) && state.wait === wait && state.epoch === 0 &&
+      state.assets.length === 1 && state.assets[0] === asset);
+    const e = await inspect(call('exposure',address(asset)));
+    check(e.now === daily && e.daily === daily && e.waiting === 0n && e.ready === 0n && e.allowance >= e.balance);
+    // Only this exact independent exit can add the fresh local signer after expiry.
+    exit = new TransactionBuilder(new Account(ownerId, String(a.seqNum)), {fee:'10000',networkPassphrase:network})
+      .addOperation(Operation.setOptions({signer:{ed25519PublicKey:id(exitKey), weight:1}}))
+      .setLedgerbounds(expires + 1, 0).setTimeout(0).build();
+    lock = {seq:a.seqNum, hash:exit.hash()};
+    return {owner:ownerId, to, contract:contract.contractId(), asset, expires, exitHash:hex(lock.hash)};
+  }
+  function locked(a) {
+    const [signer] = a.signers;
+    check(hex(a.thresholds.value) === '00010101' && a.seqNum === lock.seq && a.signers.length === 1 &&
+      signer.weight === 1 && signer.key.type === 'signerKeyTypePreAuthTx' &&
+      hex(signer.key.preAuthTx.value) === hex(lock.hash), 'The signer state has changed.');
+  }
+  async function freeze() {
+    last = await classic('Disable the original key', [Operation.setOptions({source:ownerId,...threshold,
+      signer:{preAuthTx:lock.hash,weight:1}})], [owner]);
+    const {values:[a]} = await entries([owner],last);
+    locked(a);
+    const tx = build(owner,a.seqNum,[Operation.payment({destination:to,asset:Asset.native(),amount:'1'})]);
+    tx.sign(owner);
+    await submit('Try the disabled original key', tx, true);
+  }
+  async function snapshot() {
+    for (let retry = 0; retry < 8; retry++) {
+      const {values:[source,original],ledger} = await entries([payer,owner],last);
+      locked(original);
+      const [state,e] = await Promise.all([read(call('state'),source),read(call('exposure',address(asset)),source)]);
+      check(state.account.owner === ownerId && state.account.verifier === verifier && e.daily === daily);
+      if (e.at.ledger !== state.at.ledger || e.at.ledger < ledger) continue;
+      const pages = [];
+      check(e.next - e.first <= 10000, 'Queue too large to check in this browser.');
+      for (let n = e.first; n < e.next; n += 100) {
+        pages.push(await read(call('queue',address(asset),u32(n),u32(100)),source));
+      }
+      if (pages.some(p => p.at.ledger !== e.at.ledger || p.at.revision !== e.at.revision)) continue;
+      // Scope the figure to the contract. No general claim about pre-existing approvals.
+      const exposure = exposureAt({state,exposure:e,pages});
+      if (e.balance !== original.balance) continue;
+      return {...exposure, account:state.account};
+    }
+    throw Error('The ledger changed during the read. Check again.');
+  }
+  // Prepare a valid request on its own fee account before recovery. Submit it unchanged afterwards.
+  async function reserve(op,second = false) {
+    const source = second ? unused : trial;
+    const {values:[entry]} = await entries([source],last);
+    const tx = await server.prepareTransaction(new TransactionBuilder(
+      new Account(id(source),String(entry.seqNum)), {networkPassphrase:network,fee:'1000'})
+      .addOperation(op).setTimeout(1800).build());
+    check(tx.source === id(source) && tx.networkPassphrase === network && tx.operations.length === 1 &&
+      tx.operations[0].func.toXdr('hex') === op.body.value.hostFunction.toXdr('hex'));
+    tx.sign(source);
+    return async name => {
+      const result = await server.sendTransaction(tx);
+      check(result.status === 'PENDING' && result.hash === hex(tx.hash()),
+        'The retry did not reach a ledger. No refusal has been recorded.');
+      const done = await server.pollTransaction(result.hash,{attempts:30});
+      check(done.status === 'FAILED' && done.txHash === result.hash && done.ledger > last &&
+        done.resultXdr?.result?.type === 'txFailed' && wasRevoked(done),
+        'The retry did not confirm that the old permission was revoked.');
+      last = done.ledger;
+      record(name,{result:'failed on ledger',code:'Dead',hash:done.txHash,ledger:done.ledger});
+    };
+  }
+  async function waitFor(time, ledger, progress) {
+    for (let i=0;i<90;i++) {
+      const tip = await server.getLatestLedger();
+      const left = Math.max(0, Number(time) - Number(tip.closeTime));
+      progress?.(left,tip.sequence);
+      if (left === 0 && tip.sequence >= ledger) return;
+      await pause(2100);
+    }
+    throw Error('The ledger has not reached the release time. Check again.');
+  }
+  return {open,freeze,snapshot,reserve,transaction,inspect,waitFor,call,struct,bytes,
+    ownerId,to,asset,proofInput:()=>Uint8Array.from(owner.rawSecretKey()),
+    release:id=>call('release',address(asset),u32(id))};
+}
+
+// Require the contract's Dead error. A fee, timeout or resource failure proves nothing about access.
+export function wasRevoked(result) {
+  return result.diagnosticEventsXdr?.some(d => d.event.body.value.topics.some(t =>
+    t.type === 'scvError' && t.value.type === 'sceContract' && t.value.contractCode === 5)) === true;
+}

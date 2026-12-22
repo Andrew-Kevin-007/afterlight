@@ -18,9 +18,9 @@ node scripts/browser-test.mjs
 node drill/release-check.mjs
 ```
 
-The first chapter displays the completed handover from [the public transaction list](../web/runs.mjs) with shortened sender and recipient addresses. Update the addresses and amount in the page if the example changes. The second chapter plays the console recording. Both chapters are available from the dock. Live actions open a separate Testnet run.
+The first chapter replays [observations of the 1,000-key challenge](../web/account-run.mjs). The amount, address, ledger and number of issued permissions come from the same recorded session. Each dot represents a signed app permission. The second chapter plays the earlier console recording. Both chapters are available from the dock. Live actions open a separate Testnet run.
 
-The desktop and phone captures use silent VP9 video at 30 fps and WebP posters. The MP4 pass needs a Chromium browser with H.264 MediaRecorder support. The player retries the other encoding on a media error or stall. If neither plays, the handover remains available. Blocked autoplay can be resumed with the play control. Each section has independent motion controls. Reduced motion and data saver preferences start with the completed handover paused.
+The desktop and phone captures use silent VP9 video at 30 fps and WebP posters. The MP4 pass needs a Chromium browser with H.264 MediaRecorder support. The player retries the other encoding on a media error or stall. If neither plays, the recorded challenge remains available. Blocked autoplay can be resumed with the play control. Each section has independent motion controls. Reduced motion and data saver preferences start with the challenge paused.
 
 ## Comparison sources
 

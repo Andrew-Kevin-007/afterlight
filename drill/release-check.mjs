@@ -20,7 +20,7 @@ function checkHeaders(response,path){
 
 const types={html:'text/html',css:'text/css',mjs:'javascript',js:'javascript',
   json:'application/json',webm:'video/webm',mp4:'video/mp4',woff2:'font/woff2',svg:'image/svg+xml',webp:'image/webp',
-  png:'image/png',jpg:'image/jpeg'};
+  png:'image/png',jpg:'image/jpeg',wasm:'application/wasm'};
 
 // Below this rate (16 kB/s) a body fails even if every chunk beats the idle limit.
 const minimumRate=16;

@@ -1,0 +1,45 @@
+# The account contract is its own workspace, like `contracts/recovery`.
+[workspace]
+
+[package]
+name = "afterlight-account"
+description = "One spending limit for one Stellar account, and a way back that its thief cannot use"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.93"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+lb-crypto = { path = "../../crates/lb-crypto" }
+soroban-sdk = { version = "=30.0.0", features = ["hazmat-address"] }
+
+[dev-dependencies]
+ml-dsa = { version = "=0.1.3", default-features = false, features = ["alloc"] }
+soroban-sdk = { version = "=30.0.0", features = ["hazmat-address", "testutils"] }
+
+[lints.rust]
+# Soroban's native test registration macro emits a scoped allow. Wasm forbids it.
+unsafe_code = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+# The deployed constructor and its macro-generated clients share seven arguments plus Env.
+too_many_arguments = "allow"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
+
+# Signatures are slow without optimisation.
+[profile.test]
+opt-level = 2

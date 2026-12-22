@@ -8,6 +8,8 @@ Show the amount, the account and the ledger together. Let the visitor make a pay
 
 ## Ownership
 
+**Handoff update, Dec 22.** Both workstreams are now integrated on `feat/afterlight-exposure`. The original split below is historical. See the [account interface, build and measured limitations](../../../contracts/account/README.md) and [Testnet evidence](../../../README.md#what-the-ledger-proves). The browser experiment is scoped to a disposable native-asset account. The renewal and exit experiments run separately. No public website deployment or mainnet launch is part of this handoff.
+
 | Owner | Files | First delivery |
 | --- | --- | --- |
 | Opus • contract and proof | `contracts/account/**`, `contracts/stark-verifier/**`, prover sources under `contracts/`, `crates/lb-crypto/**` for shared layouts, root Cargo files if needed, `web/account-proof*.mjs`, `web/account-keys*.mjs` and their worker sources | Reproducible verifier build, public contract interface, one valid disposable browser proof and a rejection test. Deliver these before delegation. |

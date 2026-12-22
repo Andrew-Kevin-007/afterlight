@@ -3,6 +3,7 @@ Help center
   <aside aria-label="Help center">
     <b>Help center</b>
     <a href="#main">Browse topics</a>
+    <a href="#shared-limit">The 1,000-key challenge</a>
     <a href="#wallet-help">Wallet connection</a>
     <a href="#network">Network mismatch</a>
     <a href="#rejected">Rejected transactions</a>
@@ -48,6 +49,11 @@ Help center
     </section>
     <h2 id="questions">Questions and answers</h2>
     <p id="noMatch" role="status" hidden>No matching answer. Try “wallet”, “network” or “proof”.</p>
+    <details id="shared-limit">
+      <summary>What if I can’t start or finish the 1,000-key challenge?</summary>
+      <p>Use a recent browser with WebCrypto ML-DSA-65 and WebAssembly on HTTPS or localhost. The <a href="/demo">classic handover</a> works without ML-DSA. Testnet funding and ledger reads depend on public services. If a request times out, check your last transaction before starting again. A reload discards all temporary keys.</p>
+      <p>The receipt checker needs a completed payment after recovery. Interrupted or cancelled sessions have only partial logs. You can also inspect the <a href="/dashboard">recorded challenge</a> or <a href="/docs#shared-limit">read how recovery works</a>.</p>
+    </details>
     <details id="wallet-help">
       <summary>How do I connect my wallet?</summary>
       <p>Use the Varial (Freighter) browser extension, unlocked, in the same browser. Open the <a href="/dashboard">wallet console</a> directly, not inside another page, over HTTPS or on this computer. Choose the network your wallet uses, then <b>Connect wallet</b>.</p>

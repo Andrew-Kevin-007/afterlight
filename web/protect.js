@@ -1,0 +1,166 @@
+import {loadSdk} from './sdk.mjs';
+import {createAccountRun} from './account.mjs';
+import {xlm} from './exposure.mjs';
+import {drawPermissions} from './permissions.mjs';
+
+const el = id => document.getElementById(id);
+const explorer = 'https://stellar.expert/explorer/testnet/';
+const short = s => s.slice(0,6) + '…' + s.slice(-6);
+const go = el('go');
+const scenes = {
+  pay:['You have the daily key.','It can spend from the account. Try sending 10 XLM to a second test account.','Take 10 XLM'],
+  grant:['10 XLM is gone.','There’s 90 XLM left in the instant budget. Can you get around it by giving 1,000 more keys permission to pay?','Create 1,000 keys'],
+  spend:['1,000 keys. Still 90 XLM.','This tab signed 1,000 separate permissions. Each key can spend up to 5 XLM. Try the first one on Stellar.','Pay 1 XLM with key 1'],
+  queue:['Try taking 300 XLM.','The app key used the same budget. Now use the daily key to request more than the remaining 89 XLM.','Request 300 XLM'],
+  recover:['Take back control.','You’re the owner now. One proof can stop every old permission and the unreleased payment. The 11 XLM already sent stays with the recipient.','Prove ownership'],
+  finish:['The old keys are out.','The proof closed all 1,000 permissions and the waiting payment together. The new key has to wait one minute before it can pay.','Activate the new key'],
+  retry:['Try the old keys again.','Two payments were prepared before recovery. Submit them now with the old daily key and app key 1,000, which has never spent.','Submit both payments'],
+  restore:['Both payments failed.','Check both attempts in the ledger below. Now try the new key on the same account.','Pay 1 XLM with the new key'],
+  done:['Same account, back in your hands.','The new key paid from the original address. The 300 XLM request was cancelled. The 11 XLM that left before recovery was never reversed.'],
+  cancelled:['Recovery cancelled.','The old daily key works again. Old app keys are revoked and proof recovery is permanently disabled on this test account.'],
+};
+let action = 'start', session, state, running = false, refreshing = false, refresh;
+const status = text => { el('progress').textContent = text; };
+const animate = node => {
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    node.animate([{opacity:.2,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'});
+};
+function eventRow(event) {
+  const item = document.createElement('li');
+  const result = document.createElement(event.hash ? 'a':'span');
+  if (event.hash) {
+    result.href = explorer + 'tx/' + event.hash;
+    result.target = '_blank';
+    result.rel = 'noopener noreferrer';
+    result.textContent = 'Ledger ' + event.ledger + ' ↗';
+  } else result.textContent = event.code || 'Local';
+  if (event.result !== 'success') item.dataset.failed = '';
+  item.append(event.step,result);
+  el('activity').append(item);
+  if (event.proofBytes) {
+    const details = el('proofData');
+    details.textContent = 'The proof was ' + event.proofBytes.toLocaleString('en-US') + ' bytes. ' +
+      'Stellar charged the sponsor ' + xlm(BigInt(event.feeStroops)) + ' test XLM. ' +
+      (event.writable === 1 ? 'One writable ledger entry covered all 1,000 permissions.' :
+        'The transaction declared ' + event.writable + ' writable ledger entries.');
+    details.hidden = false;
+  }
+  animate(item);
+}
+function draw() {
+  drawPermissions(el('branches'),state?.issued ?? 0, Boolean(state?.issued && !state.active));
+}
+new ResizeObserver(draw).observe(el('branches'));
+function update(s) {
+  const moved = state?.atRisk !== s.atRisk;
+  state = s;
+  el('facts').hidden = true;
+  el('totals').hidden = el('origin').hidden = false;
+  el('scope').textContent = 'Can leave through Afterlight';
+  el('value').textContent = xlm(s.atRisk);
+  el('stamp').textContent = 'Ledger ' + s.ledger;
+  el('spent').textContent = xlm(s.settled) + ' XLM';
+  el('hold').textContent = xlm(s.waiting) + ' XLM';
+  el('ready').textContent = xlm(s.ready) + ' XLM';
+  el('epoch').textContent = s.epoch;
+  el('grants').textContent = s.active.toLocaleString('en-US') + (s.issued && !s.active ? ' of 1,000' : '');
+  for (const [id,kind,key] of [['sender','account',s.owner],['contractId','contract',s.contract]]) {
+    el(id).href = explorer + kind + '/' + key;
+    el(id).textContent = short(key) + ' ↗';
+    el(id).title = key;
+  }
+  el('info').textContent = 'Amounts are for this contract at the named ledger. App permissions are signed on this device. Only submitted transactions appear below.';
+  const queued = s.next === 'recover' && !s.released;
+  el('release').hidden = !queued || s.ready === 0n;
+  if (queued) {
+    el('prompt').textContent = s.ready > 0n ?
+      'The 300 XLM payment is ready. Anyone can release it. Recover now to cancel it before it leaves.' :
+      'You’re the owner now. The 300 XLM request is waiting. Use a proof to cancel it and cut off all 1,000 keys.';
+    status(s.ready > 0n ? 'Releasing now sends 300 test XLM permanently.' :
+      'Release opens in at least ' + (s.releaseAt > s.time ? s.releaseAt - s.time : 0n) + ' seconds at this ledger.');
+  }
+  if (moved) animate(el('figure'));
+  draw();
+}
+function render(s) {
+  action = s.next;
+  const [title,prompt,button] = scenes[action];
+  el('title').textContent = title;
+  el('prompt').textContent = prompt;
+  if (s.released) {
+    const outcomes = {
+      recover:'You let the 300 XLM payment through. It’s too late to cancel that transfer. Use your proof now to close the old keys.',
+      finish:'One proof closed all 1,000 permissions. The new key has to wait one minute before it can pay.',
+      done:'The new key paid from the original address. The 311 XLM sent before recovery stays with the recipient.',
+    };
+    if (outcomes[action]) el('prompt').textContent = outcomes[action];
+  }
+  go.hidden = !button;
+  go.textContent = button ?? '';
+  el('veto').hidden = action !== 'finish';
+  el('consequence').hidden = true;
+  el('restart').hidden = !!button;
+  el('download').hidden = false;
+  el('act').textContent = '· ' + short(s.owner);
+  status('');
+  update(s);
+  animate(el('title'));
+  if (action === 'recover' && !s.released) refresh = setInterval(async()=>{
+    if (running || refreshing || document.hidden) return;
+    refreshing = true;
+    try {
+      const current = await session.refresh();
+      if (!running && action === 'recover') update(current);
+    } catch {
+      status('The displayed ledger may be stale. Check your connection.');
+    } finally {refreshing=false;}
+  },5000);
+}
+async function advance(step) {
+  if (running) return;
+  running = true;
+  clearInterval(refresh);
+  el('release').hidden = true;
+  go.disabled = el('veto').disabled = el('cancelProof').disabled = true;
+  go.setAttribute('aria-busy','true');
+  el('download').hidden = true;
+  status('Checking Stellar Testnet…');
+  try {
+    while (refreshing) await new Promise(resolve=>setTimeout(resolve,80));
+    if (!session) {
+      await loadSdk();
+      session = createAccountRun({sdk:globalThis.StellarSdk,onProgress:status,onEvent:eventRow,
+        onGrants:n=>{
+          drawPermissions(el('branches'),n);
+          el('grants').textContent=n.toLocaleString('en-US');
+        }});
+    }
+    render(await session.run(step));
+  } catch (error) {
+    go.hidden = el('veto').hidden = el('consequence').hidden = true;
+    el('restart').hidden = false;
+    el('download').hidden = !session?.receipt().transactions.length;
+    el('progress').setAttribute('role','alert');
+    const known = /^(This browser cannot|This device could not|The verified Stellar|Preflight refused|Testnet quoted|The balance changed|The ledger changed|The contract and browser|Submission refused|The retry did not|Transaction failed on ledger)/;
+    status(known.test(error.message) ? error.message : 'Could not confirm this step. Check the receipts before starting again. The number reflects the last confirmed ledger.');
+  } finally {
+    go.removeAttribute('aria-busy');
+    go.disabled = el('veto').disabled = el('cancelProof').disabled = running = false;
+  }
+}
+el('veto').onclick = () => {
+  el('consequence').hidden = false;
+  el('consequence').open = true;
+  el('cancelProof').focus();
+};
+el('cancelProof').onclick = () => advance('refuse');
+el('release').onclick = () => advance('release');
+go.onclick = () => advance(action);
+go.disabled = false;
+el('download').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(session.receipt(),null,2)],{type:'application/json'}));
+  a.download = 'afterlight-testnet.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};

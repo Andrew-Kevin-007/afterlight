@@ -135,7 +135,7 @@ async function exercise(client,origin){
   for(const width of [390,1440]){
     await layout('initial page',width,width===390);
     await open('/');
-    assert.ok(await js('document.querySelectorAll(".evidence #ledgerRows a").length===4'),'Missing confirmed payment links');
+    assert.ok(await js('document.querySelectorAll(".evidence #ledgerRows a").length===11'),'Missing account transaction links');
     assert.ok(await js('document.querySelector("video").paused'));
     await js('document.querySelectorAll(".brands button")[2].click()');
     assert.equal(await text('toolName'),'Stellar Lab');
@@ -185,7 +185,7 @@ async function exercise(client,origin){
     await follow('/demo#lifeboat','',width===1440);
     await rescueReady();
   }
-  for(const path of ['/','/demo','/demo/#challenge','/demo/#lifeboat','/review/','/dashboard','/drill','/docs/','/support']){
+  for(const path of ['/','/protect','/demo','/demo/#challenge','/demo/#lifeboat','/review/','/dashboard','/drill','/docs/','/support']){
     await open(path);
     assert.ok(await js('document.fonts.load("16px Inter").then(faces=>faces.length>0)'),path+' missing fallback webfont');
     for(const width of [320,390,768,1024,1440])await layout(path,width);
@@ -196,6 +196,18 @@ async function exercise(client,origin){
       assert.match(await text('answer'),/Nothing was sent/);
       assert.equal(await js('document.getElementById("address").value'),'');
       await untouched('/#inspect');
+    }
+    if(path==='/protect'){
+      await waitFor('document.querySelector("#go:enabled")?.checkVisibility()');
+      assert.equal(await js('document.querySelector("#activity").children.length'),0);
+      assert.equal(await js('document.querySelector("#branches").dataset.grants'),'0');
+      for(const width of [320,390,768,1024,1440]){
+        await layout(path,width);
+        assert.equal(await js('document.querySelector(".path").scrollWidth <= document.querySelector(".path").clientWidth'),true);
+      }
+      await js('document.querySelector("#go").focus()');
+      assert.equal(await js('document.activeElement.id'),'go');
+      await untouched(path);
     }
     if(path==='/demo/#challenge'){
       await waitFor('document.querySelector("input#amount:enabled")?.checkVisibility()');
@@ -708,7 +720,7 @@ async function exercise(client,origin){
   await click('clearLog');
   assert.equal(await js('localStorage.length'),0);
   assert.deepEqual(errors,[],'Uncaught browser or network errors');
-  console.log('Passed seven responsive pages, offline demo navigation, challenge and Lifeboat consent, docs anchors, compiler worker, firewall block, unsigned fix preview, account assurance, drift alerts, signer attestation, key holders, Tier C models, Tier D rehearsal and imports, evidence report, drill schedule, wallet signature verification, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
+  console.log('Passed eight responsive pages, offline demo navigation, challenge and Lifeboat consent, docs anchors, compiler worker, firewall block, unsigned fix preview, account assurance, drift alerts, signer attestation, key holders, Tier C models, Tier D rehearsal and imports, evidence report, drill schedule, wallet signature verification, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
 }
 
 await withPreview(exercise);

@@ -4,8 +4,11 @@ import {resolve, published, render} from './frames.mjs';
 export const web=new URL('../web/',import.meta.url);
 export const routes=new Map([['/','index.html'],['/demo','demo.html'],['/review','review.html'],['/dashboard','console-page.html'],['/drill','dashboard.html'],['/docs','docs.html'],['/support','support.html']]);
 const licensed=process.env.AFTERLIGHT_DIE_GROTESK==='1';
+routes.set('/protect','protect.html');
 const media=resolve(web);
 export const files=[...new Set([
+  'protect.js','protect.css','account.mjs','account-transport.mjs','account-fees.mjs','account-keys.mjs','account-run.mjs',
+  'exposure.mjs','account-proof.mjs','account-proof-worker.mjs','account-deployment.mjs','pokos_web.wasm','permissions.mjs','verify-account.mjs',
   'runs.mjs','navigation.js','console-tour.mp4','console-tour-phone.mp4',
   'pond.png','lab.png','varial.png','vault.ico','landing.js','landing.css','console-tour.webp','console-tour-phone.webp','console-tour.webm','console-tour-phone.webm',
   'demo.js','handover.mjs','lookup.js','receipt.mjs',
@@ -22,19 +25,19 @@ export const files=[...new Set([
 ])];
 export const sdk=new URL('node_modules/@stellar/stellar-sdk/',import.meta.url);
 export const vendor=new Map([['stellar-sdk.js','dist/stellar-sdk.min.js'],['stellar-license.txt','LICENSE']]);
-export const policy="default-src 'self'; connect-src 'self' https://horizon-testnet.stellar.org https://friendbot.stellar.org https://horizon.stellar.org https://soroban-testnet.stellar.org; base-uri 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'none'";
+export const policy="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://horizon-testnet.stellar.org https://friendbot.stellar.org https://horizon.stellar.org https://soroban-testnet.stellar.org; base-uri 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'none'";
 const load=file=>readFileSync(new URL(file,web),'utf8');
 export function page(path,hosted=false){
   const name=routes.get(path);
   const [title,source]=load(name).trim().split(/\r?\n([\s\S]*)/);
-  if(path==='/'||path==='/demo'||path==='/dashboard'){
+  if(path==='/'||path==='/demo'||path==='/dashboard'||path==='/protect'){
     return load('live.html').replace('@@mode@@',hosted?'static':'local')
       .replaceAll('@@title@@',()=>title).replace('@@body@@',()=>source)
-      .replace('@@type@@',(path==='/'?'<script type="module" src="/landing.js"></script>':'')+(licensed?'<link rel="stylesheet" href="/die-grotesk.css">':'')+'<link rel="stylesheet" href="/landing.css">')
+      .replace('@@type@@',(path==='/'?'<script type="module" src="/landing.js"></script>':'')+(licensed?'<link rel="stylesheet" href="/die-grotesk.css">':'')+'<link rel="stylesheet" href="/landing.css">'+(path==='/protect'?'<link rel="stylesheet" href="/protect.css">':''))
       .replace('@@class@@',path==='/'?'landing':path==='/dashboard'?'console-page':'public-page')
       .replace('@@console@@',()=>path==='/dashboard'?load('console.html').replace('<h2>Transaction log</h2>','<h1>Transaction log</h1>'):load('console.html'))
       .replace(/@@icon:([a-z-]+)@@/g,(_,id)=>'<svg aria-hidden="true"><use href="/icons.svg#'+id+'"/></svg>')
-      .replace('@@script@@',path==='/demo'?'demo':'lookup');
+      .replace('@@script@@',path==='/demo'?'demo':path==='/protect'?'protect':'lookup');
   }
   const workspace=path==='/drill'||path==='/review';
   const layout=load(workspace?'workspace.html':'public.html');
@@ -55,6 +58,7 @@ export function page(path,hosted=false){
 }
 
 const mime={
+  wasm:'application/wasm',
   ico:'image/x-icon',html:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript',
   json:'application/json',svg:'image/svg+xml',txt:'text/plain',webp:'image/webp',
   woff2:'font/woff2',webm:'video/webm',mp4:'video/mp4',png:'image/png',jpg:'image/jpeg',

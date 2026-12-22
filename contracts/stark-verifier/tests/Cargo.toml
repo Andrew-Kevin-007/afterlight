@@ -1,0 +1,21 @@
+[package]
+name = "pokos-tests"
+description = "Native and metered tests of the on-chain ed25519-pokos verifier"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+pokos-common = { path = "../common" }
+pokos-periodic = { path = "../periodic" }
+pokos-constraints = { path = "../constraints" }
+pokos-verifier = { path = "../verifier" }
+
+[dev-dependencies]
+ed25519-pokos = { path = "../../stark-prover/prover" }
+sha2 = "0.11"
+
+[lints]
+workspace = true

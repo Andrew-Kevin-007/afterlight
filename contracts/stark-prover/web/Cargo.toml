@@ -1,0 +1,21 @@
+[package]
+name = "pokos-web"
+description = "The seed-knowledge prover as one Wasm module without imports"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+doctest = false
+
+[dependencies]
+dlmalloc = { version = "0.2", features = ["global"] }
+ed25519-pokos = { path = "../prover" }
+getrandom = "0.4"
+spin.workspace = true
+zeroize.workspace = true
+
+[lints]
+workspace = true

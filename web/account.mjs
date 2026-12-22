@@ -1,0 +1,187 @@
+import {accountTransport} from './account-transport.mjs';
+import {browserProof} from './account-proof.mjs';
+import {dailyKey, digests, check, hex, issueGrants, network, random32, unit} from './account-keys.mjs';
+
+// One disposable session. None of the returned data can sign a request.
+export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent, onGrants} = {}) {
+  const events = [];
+  const chain = accountTransport(sdk, (step,result) => {
+    const event = Object.freeze({step,...result});
+    events.push(event);
+    onEvent?.(event);
+  });
+  const {call,bytes,struct,to,asset,transaction,inspect} = chain;
+  const stop = random32();
+  let daily, replacement, grants = [], identity, state, waitingId, probes;
+  let busy = false, next = 'start', settled = 0n, grantEpoch, initial, released = false;
+  const snapshots = [];
+  const digest = () => digests(sdk,identity.contract,identity.owner,state.account.label);
+  const emit = (text) => onProgress?.(text);
+  const mode = () => state.account.recovery[0];
+  const order = (amount,nonce = state.account.nonce) =>
+    ({epoch:state.epoch,asset,to,amount,nonce,valid_until:state.time + 1800n});
+  const validate = async (op, local) => check(hex(await inspect(op)) === hex(local),
+    'The contract and browser disagree on the signed request.');
+  async function payRequest(value,signer = daily) {
+    const o = order(value), data = struct(o), hash = digest().order(o);
+    await validate(call('order',data),hash);
+    return call('pay',data,bytes(await signer.sign('PAY',hash)));
+  }
+  async function spendRequest(grant) {
+    const o = order(unit,0n), data = struct(o), hash = digest().order(o,grant.id);
+    await Promise.all([validate(call('permission',struct(grant.permission)),grant.id),
+      validate(call('delegated',bytes(grant.id),data),hash)]);
+    return call('spend',struct(grant.permission),bytes(grant.permit),data,
+      bytes(await grant.signer.sign('SPEND',hash)));
+  }
+  function view() {
+    const pending = mode() === 'Pending' ? state.account.recovery[1] : null;
+    return {next, ...identity, ledger:state.ledger, time:state.time, epoch:state.epoch,
+      atRisk:state.managed, left:state.left, waiting:state.waiting, ready:state.ready, daily:state.daily,
+      balance:state.balance, settled, issued:grants.length, active:state.epoch === grantEpoch ? grants.length : 0,
+      releaseAt:state.payments[0]?.ready_time, released, recoveryAt:pending?.ready_time, recovery:mode()};
+  }
+  async function refresh() {
+    const fresh = await chain.snapshot();
+    check(!state || fresh.ledger >= state.ledger && fresh.revision >= state.revision);
+    state = fresh;
+    initial ??= fresh.balance;
+    check(fresh.balance === initial - settled, 'The balance changed unexpectedly. Check the ledger before continuing.');
+    return view();
+  }
+  const actions = {
+    async start() {
+      daily = await dailyKey();
+      emit('Creating a temporary account and setting the 100 XLM limit…');
+      identity = await chain.open(daily.key,sdk.hash(stop),60);
+      emit('Checking the signer change and trying the original key…');
+      await chain.freeze();
+      await refresh();
+      check(state.managed === 100n * unit);
+      next = 'pay';
+    },
+    async pay() {
+      await transaction('Daily key paid 10 XLM',await payRequest(10n * unit));
+      settled += 10n * unit;
+      await refresh();
+      check(state.managed === 90n * unit);
+      next = 'grant';
+    },
+    async grant() {
+      grantEpoch = state.epoch;
+      grants = await issueGrants({daily,asset,count:1000,digest:digest(),epoch:grantEpoch,
+        expires:state.time + 3600n,onProgress:n=>{
+          onGrants?.(n);
+          emit('Signed and checked ' + n + ' of 1,000 permissions…');
+        }});
+      await refresh();
+      check(state.managed === 90n * unit && state.epoch === grantEpoch);
+      next = 'spend';
+    },
+    async spend() {
+      await transaction('Key 1 of 1,000 paid 1 XLM',await spendRequest(grants[0]));
+      settled += unit;
+      await refresh();
+      const used = await inspect(call('used',bytes(grants[0].id)));
+      check(used.nonce === 1n && used.spent === unit && state.managed === 89n * unit);
+      next = 'queue';
+    },
+    async queue() {
+      waitingId = await transaction('Queue 300 XLM',await payRequest(300n * unit));
+      await refresh();
+      check(state.payments.length === 1 && state.payments[0].id === waitingId &&
+        state.waiting + state.ready === 300n * unit);
+      next = 'recover';
+    },
+    async release() {
+      const payment = state.payments[0];
+      check(!released && payment?.id === waitingId && payment.amount === 300n*unit);
+      await chain.waitFor(payment.ready_time,payment.ready_ledger,n=>
+        emit(n ? 'The 300 XLM payment can leave in ' + n + ' seconds.' : 'Checking the release ledger…'));
+      await refresh();
+      check(state.ready === 300n*unit && state.managed === 389n*unit);
+      await transaction('Release 300 XLM',chain.release(waitingId));
+      released = true;
+      settled += payment.amount;
+      await refresh();
+      check(state.payments.length === 0 && state.managed === 89n*unit);
+    },
+    async recover() {
+      // A valid unused grant and a daily payment, on separate fee accounts, before the epoch changes.
+      emit('Checking two requests that the current keys can authorize…');
+      probes = await Promise.all([payRequest(unit).then(op=>chain.reserve(op)),
+        spendRequest(grants.at(-1)).then(op=>chain.reserve(op,true))]);
+      replacement = await dailyKey();
+      const context = digest().context(replacement.key);
+      await validate(call('context',bytes(replacement.key)),context);
+      emit('Making your recovery proof on this device…');
+      const envelope = await proof(chain.proofInput(),context);
+      check(hex(envelope.subarray(72,104)) === hex(sdk.StrKey.decodeEd25519PublicKey(identity.owner)));
+      const possession = await replacement.sign('RECOVER',context);
+      emit('Waiting for Stellar to verify the proof and close all old permissions…');
+      const ready = await transaction('Recover with one proof',call('recover',bytes(envelope),
+        bytes(replacement.key),bytes(possession)));
+      await refresh();
+      check(mode() === 'Pending' && state.account.recovery[1].ready_time === ready &&
+        state.epoch === grantEpoch+1 && state.managed === 0n && state.payments.length === 0);
+      next = 'finish';
+    },
+    async finish() {
+      const p = state.account.recovery[1];
+      await chain.waitFor(p.ready_time,p.ready_ledger,n=>emit(n ? 'Recovery opens in ' + n + ' seconds.' : 'Checking ledger time…'));
+      emit('Activating the replacement key…');
+      await transaction('Activate replacement key',call('finish'));
+      await refresh();
+      check(mode() === 'On' && hex(state.account.key) === hex(replacement.key) && state.left === 89n*unit);
+      next = 'retry';
+    },
+    async refuse() {
+      await transaction('Cancel recovery with the stop code',call('refuse',bytes(stop)));
+      stop.fill(0);
+      await refresh();
+      check(mode() === 'Off' && hex(state.account.key) === hex(daily.key) &&
+        state.epoch > grantEpoch && !state.payments.length);
+      next = 'cancelled';
+    },
+    async retry() {
+      await probes[0]('Old daily key refused');
+      await probes[1]('Unused key 1,000 refused');
+      await refresh();
+      check(state.epoch > grantEpoch && !state.payments.length && state.left === 89n*unit);
+      next = 'restore';
+    },
+    async restore() {
+      await transaction('Replacement key paid 1 XLM',await payRequest(unit,replacement));
+      settled += unit;
+      await refresh();
+      check(state.left === 88n*unit && state.account.owner === identity.owner);
+      next = 'done';
+      stop.fill(0);
+    },
+  };
+  return {
+    async run(action) {
+      check(!busy && Object.hasOwn(actions,action) && (action === next ||
+        action === 'refuse' && next === 'finish' || action === 'release' && next === 'recover' && !released));
+      busy = true;
+      try {
+        await actions[action]();
+        const snapshot = view();
+        snapshots.push({action,...snapshot});
+        return snapshot;
+      } catch (error) {
+        next = 'stopped';
+        throw error;
+      } finally {busy = false;}
+    },
+    async refresh() {
+      check(!busy && state && next !== 'stopped');
+      busy = true;
+      try { return await refresh(); } finally { busy = false; }
+    },
+    receipt() {
+      return JSON.parse(JSON.stringify({format:'afterlight-account-v1',network,...identity,
+        complete:next === 'done',transactions:events,snapshots},(_,v)=>typeof v==='bigint'?String(v):v));
+    },
+  };
+}
