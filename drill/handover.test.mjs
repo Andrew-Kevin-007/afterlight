@@ -126,6 +126,18 @@ test('accepts only bounded decimal strings before funding', t => {
   assert.equal(fetch.mock.callCount(), 0);
 });
 
+test('a failed local signature check stops the retired-key attempt before submission', async t => {
+  const state = setup(t);
+  const run = createHandover('1.25');
+  await run.start();
+  await run.pay();
+  await run.switchKey();
+  t.mock.method(Keypair.prototype, 'verify', () => false);
+  await assert.rejects(run.retryOld(), /signature locally/);
+  assert.equal(state.txs.length, 4);
+  await assert.rejects(run.payNew(), /unavailable/);
+});
+
 test('precommits a single gated signer change and proves spending before and after', async t => {
   const state = setup(t);
   const run = createHandover('1.25');

@@ -23,13 +23,23 @@ await withPreview(async (client, origin) => {
   await send('Page.navigate', {url:origin + '/demo#challenge'});
   await until('document.querySelector("#advance:enabled") && !document.getElementById("choice").hidden');
   await js('document.getElementById("amount").value = "2.75"');
+  await js('document.getElementById("amount").dispatchEvent(new Event("input"))');
+  assert.equal(await js('document.getElementById("planned").textContent'), '2.75');
   for (let i = 1; i <= 5; i++) {
     await js('document.getElementById("advance").click()');
     await until('!document.getElementById("advance").disabled');
     const status = await js('document.getElementById("status").textContent');
     console.log(status);
     assert.equal(await js('document.querySelectorAll("#events li").length'), i);
+    assert.equal(await js('document.querySelectorAll("#attempts .paid").length'), i === 5 ? 2 : Number(i >= 2));
+    assert.equal(await js('document.querySelectorAll("#attempts .denied").length'), Number(i >= 4));
+    assert.equal(await js('document.querySelector("#decision").checkVisibility()'), i === 4);
+    if (i === 3) assert.match(status, /hashes match/);
+    if (i === 4) assert.match(await js('document.querySelector("#decision").textContent'), /tx_bad_auth/);
   }
+  assert.ok(await js('document.querySelector(".direction #verify")?.checkVisibility()'));
+  assert.ok(await js('document.querySelector(".direction #save")?.checkVisibility()'));
+  assert.equal(await js('document.getElementById("nextMode").target'), '_blank');
   await js('document.getElementById("verify").click()');
   await until('!document.getElementById("verify").disabled');
   assert.match(await js('document.getElementById("checked").textContent'), /^4 handover records matched/);

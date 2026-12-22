@@ -180,6 +180,63 @@ section {scroll-margin-top:80px}
 .public-page .modes [aria-current=page] {border-color:#171717}
 .public-page .key.on {background:#e6f6ed;border-color:#bbe2c7}
 .public-page .account {background:#f7f7f6}
+.public-page .run {max-width:1120px}
+.public-page .stage {padding:52px 0;align-items:center}
+.public-page .network {color:#41413e;font-weight:510}
+.public-page #headline {font-size:clamp(40px,4.5vw,64px);line-height:1;letter-spacing:-.048em;margin:22px 0}
+.public-page .lead {text-wrap:pretty;max-width:470px}
+.public-page .direction .primary {text-decoration:none;min-height:48px;padding:12px 23px}
+#advance[aria-busy=true]::before {content:'';border:2px solid #fff7;border-top-color:white;width:14px;height:14px;border-radius:50%;animation:checking 1s linear infinite}
+@keyframes checking {to {rotate:360deg}}
+#canvas {background:#29644b url(/pond.png) center/cover;border-radius:20px;padding:clamp(24px,3.3vw,52px);min-width:0}
+#account {background:white;padding:clamp(18px,2.2vw,34px);border-radius:15px;box-shadow:0 9px 30px #0002,0 1px 2px #0001}
+#account .intro {text-align:left}
+.sheet-title,.plan,#decision>div {display:flex;align-items:center;gap:10px}
+.sheet-title {font-weight:640;font-size:17px;letter-spacing:-.04em;margin-bottom:26px}
+.sheet-title span,#decision span {margin-left:auto;color:#60605d;font-size:13px;font-weight:440;letter-spacing:-.01em}
+#account .money {margin:2px 0 22px;font-size:clamp(25px,2.65vw,38px);font-weight:610;letter-spacing:-.045em}
+#account .account-top b {font-size:14px;color:#666;font-weight:440}
+#account a {font-weight:470;font-variant-numeric:tabular-nums}
+.plan {border-top:1px solid var(--line);font-size:15px;font-weight:510;padding:13px 0}
+.plan svg,#account svg,#decision svg {width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.plan svg {color:#63635f}
+#account .intro small:last-child {margin-top:16px}
+#account .key {padding:11px 13px;gap:8px;transition:background-color .26s,color .26s,border-color .26s}
+#account .key b {margin-left:auto;font-weight:570;font-size:14px}
+#account .on {color:#126740}
+#account #explain {font-size:15px}
+#status {font-size:15px}
+#status small {margin-top:6px}
+#decision {max-width:410px;margin-top:16px}
+#decision>div {border-top:1px solid var(--line);padding:10px 0;font-weight:550;color:#177043;flex-wrap:wrap}
+#decision>div+div {color:#af3622}
+#restart {margin-top:12px;display:block;border-radius:30px}
+#receiptActions .secondary {border-radius:30px}
+#nextMode {display:inline-block;margin-top:16px;font-weight:550}
+#nextMode:not([hidden])+#restart {display:inline-block;margin-left:10px;padding:0;border:0;box-shadow:none;color:var(--muted);font-size:14px}
+#comparison {border-top:1px solid var(--line);padding:34px 0}
+#comparison h2 {font-size:clamp(26px,3vw,36px);font-weight:590}
+#route {margin:10px 0 24px;color:var(--muted);overflow-wrap:anywhere}
+#attempts {display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+#attempts>div {border-left:2px solid var(--line);padding-left:16px;color:#73736c;font-size:14px}
+#attempts strong {display:block;margin:4px 0;font-size:clamp(20px,2vw,26px);font-weight:570;letter-spacing:-.04em}
+#attempts .denied {color:#a13521;border-color:#e68975}
+#attempts .paid {color:#16673e;border-color:#76ba94}
+#attempts a {color:var(--muted)}
+.public-page #proof h2 {font-weight:590}
+@media(max-width:800px){
+  .public-page .stage {padding:26px 0;gap:20px}
+  .public-page #headline {margin:14px 0}
+  .public-page .lead {font-size:17px;margin:16px 0}
+  .public-page .fine {margin-top:12px;font-size:13px}
+  .public-page .modes {gap:6px 14px}
+  #attempts {grid-template-columns:1fr;gap:16px}
+  #attempts>div {display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;padding-left:10px}
+  #attempts strong {font-size:18px}
+  #attempts>div>:last-child {margin-left:auto}
+  #canvas {padding:16px}
+  #account .key {font-size:14px;padding:10px 8px}
+}
 .public-page #events li {animation:arrive .24s var(--snap)}
 @media(min-width:1300px){.stack {margin-right:calc((1252px - 100vw) / 2 + 10px)}}
 @media(max-width:1299px){.stack {margin-right:-24px}}
@@ -273,7 +330,7 @@ section {scroll-margin-top:80px}
 }
 @media(prefers-reduced-motion:reduce) {
   html {scroll-behavior:auto}
-  .brands button:nth-child(n),.running .latest span,.public-page #events li {animation:none}
+  .brands button:nth-child(n),.running .latest span,.public-page #events li,#advance[aria-busy=true]::before {animation:none}
   .brands {display:flex;gap:12px;justify-content:center}
   .brands button:nth-child(n) {position:static;translate:none;margin:0}
   .orbit {padding-bottom:36px}

@@ -6,7 +6,7 @@ Afterlight lets Stellar payment operators run two real Testnet experiments on di
 
 ## What to try
 
-1. Open the live demo. Send a payment, retire the original signer and try that key again while there is still enough money. Pay with the backup. Compare the sender address on both successful payments.
+1. Open the live demo. Send a payment, retire the original signer and try that key again while there is still enough money. The browser verifies the signature locally. Stellar refuses the payment because the key has zero weight. Pay with the backup and compare the three attempts.
 2. Open **Your challenge**. Choose an amount and repeat with fresh keys. Check the signed envelopes and committed transaction using the receipt verifier.
 3. Open **Post-quantum recovery** in a browser with WebCrypto ML-DSA-65. Freeze the account and use the contract to recover the approved 10 XLM to a new address. It started with 5 XLM. Send 8 XLM to prove the recovered money can move.
 

@@ -194,7 +194,12 @@ export function createHandover(amount) {
     const tx = build(account, currentSequence, [
       Operation.payment({destination:recipient, asset:Asset.native(), amount}),
     ]).addMemo(Memo.text(step)).setTimeout(180).build();
-    tx.sign(step === 'payNew' ? backup : owner);
+    const signer = step === 'payNew' ? backup : owner;
+    tx.sign(signer);
+    // Verify the actual payment signature locally, including the attempt
+    // expected to fail Stellar's separate signer-weight check.
+    check(tx.signatures.length === 1 && signer.verify(tx.hash(), tx.signatures[0].signature.value),
+      'Could not verify the payment signature locally. No payment was submitted.');
     const receipt = await submit(tx, reject);
     if (!reject) {
       check(receipt.ledger > currentLedger);
