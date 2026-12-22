@@ -348,7 +348,7 @@ Documentation
 
     <h2 id="recovery">Recovery evidence</h2>
     <p class="sub">What the browser shows, and what was recorded on testnet.</p>
-    <p>The browser demonstrates signer review and the freeze: it ends when the old key’s payment is refused. Successor-account recovery and the ML-DSA recovery proof are not performed in the browser. They are recorded testnet evidence from the native drill. In the <a href="/drill#proof">recorded recovery evidence</a>, a Soroban registry confirms control of a previously enrolled ML-DSA-65 key. A local verifier checks proof of seed knowledge. Two committee keys controlled by one operator attest to the result. The contract verifies their signatures.</p>
+    <p>The original freeze drill ends when Stellar refuses the old key’s payment. Its <a href="/drill#proof">recorded recovery evidence</a> comes from the native exercise. A Soroban registry confirms control of a previously enrolled ML-DSA-65 key, a local verifier checks proof of seed knowledge and two committee keys held by one operator attest to the result. The newer <a href="#shared-limit">1,000-key challenge</a> generates a proof in the browser and checks it on Soroban without the committee.</p>
     <p>Restoring spending authority is a local reference model. The protected test account stays locked. Afterlight cannot freeze or restore a real wallet.</p>
     <h3 id="technical">Run the native exercise</h3>
     <p>Use Node.js 26, npm and stable Rust with edition 2024 support. The compiled contract is included. Run these commands from the repository root.</p>
