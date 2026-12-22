@@ -109,3 +109,5 @@ verify.onclick = async () => {
     if (index === current) byId('match').textContent = 'Could not confirm every record. Testnet history can expire.';
   } finally { verify.disabled = false; }
 };
+
+if (document.querySelector('.cinema')) import('./landing.js');

@@ -1,32 +1,27 @@
 # Afterlight product media
 
-The navigation, application frame, type scale, and section spacing take cues from the [Notion product page](https://www.notion.com/) and [Help Center](https://www.notion.com/help). All screenshots and clips show Afterlight. No assets from those pages ship in the static build.
+The homepage uses the supplied [Notion homepage](https://www.notion.com/) references for the centered mark, two-line headline, pill actions, desktop frame and product comparisons. Afterlight uses its own mark, original pond artwork and recordings of the local console. No Notion video or font files are bundled.
 
-## Walkthroughs
+The default typeface is the bundled Inter under its [OFL](../web/inter-OFL.txt). The optional Die Grotesk build uses a licensed local file supplied by the operator. A production build must have distribution rights to any additional fonts.
 
-The hero shows a three-key example. The second recording follows the freeze and the attempted payment in the bundled report. Neither recording makes a live network request. The Mac-style title bar and dock belong to the marketing page. The working application has its own responsive sidebar.
+## Capture
 
-To refresh the recordings with a local Chromium browser, run from the repository root.
+Build the static site before recording. The existing browser helper opens an isolated Chromium profile with external HTTPS blocked. It captures the **completed** key handover and recovery records displayed in the console. Recording does not create new accounts or submit payments.
 
 ```sh
 node drill/build-site.mjs
-node scripts/record-tour.mjs
+node scripts/record-tour.mjs --console
 node drill/build-site.mjs
 node scripts/browser-test.mjs
+node drill/release-check.mjs
 ```
 
-Set `AFTERLIGHT_BROWSER` to the executable path if the browser is outside the usual locations. The recorder opens a temporary profile, blocks HTTPS traffic and steps the browser animation clock during real clicks and scrolling. It eases the camera from the selected key to its result, draws pointer feedback, encodes 60 fps VP9 in WebM and saves WebP posters for both screen sizes. The clips have no audio. They autoplay muted and inline on entry and pause offscreen. A manual pause survives scrolling. If the browser blocks autoplay, the control offers manual playback. Reduced motion and data saver start on a still frame with optional playback.
+The desktop and phone clips are silent 30 fps VP9 files. Update their WebP posters together. If the timing changes, recheck the overlay cue points in web/landing.js. The play control also controls logo motion. Reduced motion and data saver preferences start with a still. Live actions always open a separate testnet run.
 
-## Wallpaper
+## Comparison sources
 
-The built-in OpenAI image generation tool produced one original 1586 × 992 desktop wallpaper, encoded as `web/wallpaper.webp`. The following prompt generated it.
+Use the icons solely to identify the respective products. The comparison describes selected workflows. It implies no sponsorship, integration or exhaustive review.
 
-> Create a custom high-quality desktop wallpaper for a product screenshot. 16:10 landscape image. Fine-art abstract analog color photograph of soft luminous verdant emerald tide pools with diffuse milky turquoise and white reflections. Deep pine-green at the edges, bright jade streaks, flecks of forest green, motion-blurred shafts of pale sunlight on water, small splash of cinnabar orange at lower left, and a striking vermilion coral-orange blurred brush of light coming in from the upper center edge. A quiet, atmospheric abstract photograph as if the camera moved on a diagonal during the exposure. Subtle grain. Refined photographic texture. Rich painterly colors and high visual interest along the right and left vertical edges since the central portion will be obscured by a window on a screen. Fill the full rectangle edge-to-edge. Wallpaper scene only. No computer or window or dock, no icons, no UI, no text, no letters, no symbols, no logos, no creatures, no people, no borders.
-
-## Typography and icons
-
-The first choices are Die Grotesk and Die Grotesk VF, followed by a self-hosted copy of [Inter Variable](https://rsms.me/inter/) under the [SIL Open Font License](../web/inter-OFL.txt). The default build includes only Inter and needs no external font service. The hero uses optical size 30 on desktop and 18 on phones.
-
-To serve [Die Grotesk](https://klim.co.nz/fonts/die-grotesk/) to every visitor, supply a web-licensed Roman variable WOFF2 at `web/die-grotesk.woff2` outside Git. Set `AFTERLIGHT_DIE_GROTESK=1` for the build and preview in a clean checkout. Keep the font out of public repositories and check licensing for the deployment domain before publishing.
-
-The Afterlight mark, dock artwork and interface icons are SVG files. Stellar, Rust, and Node.js marks identify project dependencies. They imply no sponsorship.
+- [Varial](https://varialwallet.com/) supplies its [app icon](https://varialwallet.com/images/apple-touch-icon.png). See [signing with Varial](https://developers.stellar.org/docs/build/guides/freighter/sign-soroban-xdrs).
+- [Stellar Lab](https://lab.stellar.org/) supplies its [product icon](https://lab.stellar.org/icon1.png).
+- [LOBSTR Vault](https://vault.lobstr.co/) supplies its [favicon](https://vault.lobstr.co/assets/favicon.ico) and documents multisignature approvals.

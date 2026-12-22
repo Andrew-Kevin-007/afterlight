@@ -1,0 +1,87 @@
+body {font-family:"Die Grotesk",Inter,Arial,sans-serif}
+.mast {display:grid;grid-template-columns:1fr auto 1fr;position:sticky;top:0;background:white;z-index:5;max-width:none;padding:0 8%;height:76px;font-size:clamp(14px,1vw,18px);letter-spacing:-.025em;font-weight:490}
+.mast nav,.right {display:flex;align-items:center;gap:clamp(16px,2vw,38px);white-space:nowrap}
+.right {justify-content:flex-end}
+.center-logo {display:flex}
+.nav-action {margin:0;background:#f3f3f3;color:#101010;border-radius:40px;padding:8px 16px;font-weight:580}
+.nav-action:hover {background:#eee}
+section {scroll-margin-top:90px}
+.landing .wrap {width:min(85%,1564px)}
+.landing .hero {padding:clamp(55px,5.4vw,102px) 0 clamp(46px,3.8vw,70px)}
+.landing h1 {font-size:clamp(58px,5.52vw,102px);font-weight:590;letter-spacing:-.05em;line-height:.99;color:#0e0e0e}
+.landing .hero p {margin:1.55em auto 1.8em;max-width:100%;font-size:clamp(18px,1.27vw,24px);color:#222;letter-spacing:-.033em}
+.hero .actions a {border:0;border-radius:50px;background:#f5f5f5;color:#101010;font-size:clamp(16px,1.13vw,21px);padding:.65em 1.4em;min-width:10em;font-weight:560;letter-spacing:-.033em;box-shadow:none}
+.hero .actions .primary {background:black;color:white}
+.hero .actions a:hover {opacity:.8}
+.cinema,.cover {background:#336852 url(/pond.png) center/cover}
+.cinema {isolation:isolate;position:relative;border-radius:20px;overflow:hidden;padding:2.6% 8.5% 0}
+.film,.overlay {overflow:hidden;border-radius:16px;box-shadow:0 12px 40px #0003;background:white}
+.film {border-radius:16px 16px 0 0}
+.bar {display:flex;align-items:center;background:#f7f7f6;padding:0 18px;gap:8px;font-size:14px;height:42px}
+.bar b {font-weight:540;background:white;height:100%;padding:10px 28px}
+.bar i {width:13px;height:13px;border-radius:50%;background:#ff6059}
+.bar i+i {background:#ffbd44}
+.bar i+i+i {background:#24c840}
+.bar svg {width:18px;height:18px;stroke:#666;stroke-width:1.5;fill:none;margin:0 25px 0 8px}
+.bar span {margin-left:auto;color:#686863}
+video {width:100%;aspect-ratio:1104/656;display:block}
+.overlay {position:absolute;top:15%;left:3%;width:35%;max-width:480px;opacity:0;visibility:hidden;transform:translateY(22px);transition:.45s ease;padding-bottom:24px;font-size:clamp(14px,1.1vw,19px)}
+.overlay.shown {opacity:1;visibility:visible;transform:none}
+.overlay strong,.overlay p,.overlay a {display:block;margin:18px 24px 0}
+.overlay p {background:#f0f7fd;border-radius:14px;padding:15px}
+#motion {position:absolute;bottom:18px;right:16px;border:0;border-radius:50%;background:#fffe;width:40px;height:40px}
+.caption {display:flex;justify-content:center;gap:10px;color:#666;font-size:14px;margin-top:18px}
+.comparison,.evidence,.experiments {padding:clamp(70px,7vw,140px) 0;border-bottom:1px solid #e7e7e7}
+.landing h2 {font-size:clamp(38px,3.75vw,68px);font-weight:600;letter-spacing:-.05em}
+.comparison {text-align:center}
+.comparison>p {margin:16px auto 44px;color:#666;font-size:20px}
+.orbit {position:relative;max-width:880px;margin:auto}
+.sheet {margin:auto;border:1px solid #ddd;border-radius:20px;overflow:hidden;max-width:490px;width:58%;text-align:left;background:white}
+.cover {height:160px}
+.inside {padding:22px 30px 34px}
+.inside h3 {font-size:32px;display:flex;align-items:center;gap:12px;margin:0 0 18px}
+.inside img {width:34px}
+#task {display:inline-block;background:#f3f3f1;border-radius:20px;padding:5px 12px;font-weight:550;font-size:15px}
+.inside p {min-height:78px;color:#636363;margin:14px 0}
+.brands button {position:absolute;border:1px solid #e6e6e6;border-radius:22px;box-shadow:0 6px 20px #0001;background:white;padding:13px;top:15%;left:3%;rotate:-9deg}
+.brands button:nth-child(2) {left:auto;right:3%;top:23%;rotate:12deg;animation-delay:-2s}
+.brands button:nth-child(3) {top:68%;left:7%;rotate:7deg;animation-delay:-1s}
+.brands button:nth-child(4) {left:auto;right:5%;top:76%;rotate:-7deg;animation-delay:-3s}
+.brands img {display:block;width:48px;height:48px;border-radius:10px}
+.brands [aria-pressed=true] {border-color:#333}
+.moving .brands button {animation-name:drift;animation-duration:4.8s;animation-iteration-count:infinite;animation-timing-function:ease-in-out}
+@keyframes drift {50% {translate:0 -16px;transform:rotate(8deg)}}
+.benefits {display:grid;grid-template-columns:repeat(3,1fr);gap:4%;margin:42px auto 60px}
+.benefits h3 {font-weight:570;font-size:20px;letter-spacing:-.025em}
+.benefits p {font-size:19px;line-height:1.5;color:#707070;margin-top:18px}
+.evidence .desk {border:1px solid #ddd;border-radius:16px;overflow:hidden}
+.evidence h2:not(:first-child),.dochead h2 {font-size:36px}
+.stack {margin-top:48px;display:flex;isolation:isolate;overflow-x:auto;padding:18px 0}
+.stack a {width:32%;flex:none;padding:30px 26px 50px;border-radius:18px;color:#fff;text-decoration:none;background:#20362e url(/pond.png) left/cover;box-shadow:inset 0 0 0 500px #0005;transition:transform .25s;transform-origin:bottom}
+.stack a+a {margin-left:-9.4%}
+.stack a:nth-child(2) {background-position:top right;background-color:#95400d;background-blend-mode:luminosity}
+.stack a:nth-child(3) {background-color:#452584;background-blend-mode:luminosity}
+.stack a:nth-child(4) {background-color:#2a485f;background-blend-mode:luminosity}
+.stack a:is(:hover,:focus-visible) {z-index:1;transform:translateY(-12px)}
+.stack b,.stack span,.stack strong {display:block}
+.stack b {font-size:clamp(16px,1.5vw,26px);margin-bottom:35px}
+.stack span,.stack strong {background:white;color:#191919;padding:18px 16px 0;border-radius:12px 12px 0 0;width:72%}
+.stack strong {border-radius:0 0 12px 12px;padding:4px 16px 20px;font-size:clamp(20px,2vw,34px);letter-spacing:-.055em;margin-bottom:16px}
+.stack a {padding-right:10%;box-sizing:border-box}
+.stack a:last-child {padding-right:28px}
+.stack span,.stack strong {width:100%}
+@media(max-width:1100px){
+.mast{padding:0 4%;gap:12px}.mast nav a:nth-child(3),.right>a:first-child{display:none}
+.stack a {width:290px;padding:25px}.stack a+a {margin-left:12px}
+}
+@media(max-width:800px){
+.mast{height:60px;display:flex;justify-content:space-between}.mast nav {display:none}.center-logo img{width:32px;height:32px}
+.landing .wrap {width:92%}.landing h1{font-size:clamp(34px,9.6vw,60px)}.landing .hero p{font-size:17px;max-width:430px}
+.hero .actions a{min-width:0;padding:12px 17px;font-size:15px}
+.benefits{grid-template-columns:1fr;gap:18px}.benefits p{margin:8px 0;font-size:17px}
+.overlay{display:none}.cinema{padding:5% 5% 0}.bar{font-size:12px;padding:0 10px;gap:5px;height:32px}.bar b{padding:6px 10px}.bar svg{display:none}.bar i{width:9px;height:9px}
+.sheet{width:100%}.brands{display:flex;justify-content:center;gap:18px;margin-top:32px}.brands button:nth-child(n){position:static;padding:9px;border-radius:15px}.brands img{width:34px;height:34px}
+.caption{font-size:12px;gap:5px;flex-wrap:wrap}
+}
+@media(max-width:650px){video{aspect-ratio:392/696}.cinema{max-height:135vw}}
+@media(prefers-reduced-motion:reduce){.overlay,.stack a{transition:none}.moving .brands button{animation:none}}

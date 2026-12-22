@@ -2,47 +2,66 @@ Change the key. Keep the account.
 <div class="wrap">
   <section class="hero">
     <h1>Change the key.<br>Keep the account.</h1>
-    <p>Retire a compromised key and keep paying from the same Stellar account. Try it on Testnet without connecting a wallet.</p>
+    <p>Afterlight helps you retire a compromised key and keep paying on Stellar.</p>
     <div class="actions">
       <a class="primary" href="/demo">Try the live demo</a>
       <a class="secondary" href="/dashboard">Open console</a>
     </div>
   </section>
-  <div class="product">@@console@@</div>
-
-  <section id="how" class="explain">
-    <h2>One account. Two keys.</h2>
-    <p class="lead">A key can still sign a payment after it loses permission to spend. Try both sides of that decision.</p>
-    <ol class="story">
-      <li>
-        <svg viewBox="0 0 100 66" aria-hidden="true"><g transform="rotate(-25 48 34)"><path fill="#ffbe10" d="M41 26h47v20H77v-8h-8v6H58v-6H41"/><circle fill="#ffbe10" cx="27" cy="32" r="19"/><circle fill="#faf9f6" cx="24" cy="32" r="6"/></g><path d="M8 12l8 5m10-6-2-8M2 28l8-1"/></svg>
-        <h3>1. Pay with the original</h3>
-        <p>Make a payment with test XLM. Before you pay, the account approves one specific future change of keys.</p>
-        <details><summary>What did I approve?</summary><p>Stellar stores the fingerprint of the exact transaction that names your backup. A separate trigger signature is required to use it.</p></details>
-      </li>
-      <li>
-        <svg viewBox="0 0 100 66" aria-hidden="true"><path d="M7 23Q39 -1 82 18l-7-13m7 13-16 4M91 45Q53 69 15 49l6 12m-6-12 16-4"/><circle cx="32" cy="29" r="8" fill="#ffbe10"/><path d="M40 29h14v4"/><circle cx="68" cy="39" r="8" fill="white"/><path d="M60 39H46v3"/></svg>
-        <h3>2. Switch the keys</h3>
-        <p>Stellar removes the original key’s authority and gives it to the backup. The account and its funds stay in place.</p>
-        <details><summary>What changes on Stellar?</summary><p>One SetOptions operation sets the original key’s weight to zero and adds the backup at weight one. This account needs one to pay.</p></details>
-      </li>
-      <li>
-        <svg viewBox="0 0 100 66" aria-hidden="true"><path d="M18 8l54-4 5 52-13-4-8 7-9-5-9 7-7-5-9 6Z" fill="white"/><path d="M30 20l29-3m-28 13 15-2m-14 12 7-1"/><circle cx="70" cy="42" r="19" fill="#ffbe10"/><path d="m61 43 6 6 13-15"/></svg>
-        <h3>3. Try the same payment</h3>
-        <p>Try the old key, then the backup. Check the refusal and the successful payment against your own run.</p>
-        <details><summary>How can I check?</summary><p>Each confirmed payment links to its ledger record. A rejection before inclusion has a network response but no ledger entry.</p></details>
-      </li>
-    </ol>
-    <a href="/demo#challenge" class="inline-link">Choose your own test amount →</a>
-  </section>
-
-  <section class="lookup experiment">
-    <div>
-      <h2>Can you get money out of a frozen account?</h2>
-      <p class="lead">Give a contract permission to move just 10 test XLM. Freeze the original account, then recover that amount at a new address with a separate post-quantum key.</p>
-      <a class="inline-link" href="/demo#lifeboat">Try the recovery experiment →</a>
+  <section class="cinema" id="product" aria-label="Recorded product walkthrough">
+    <div class="film">
+      <div class="bar"><i></i><i></i><i></i>@@icon:panel@@<b>Afterlight</b><span>Stellar Testnet</span></div>
+      <video muted loop playsinline preload="none" aria-label="Recording of Afterlight switching between two completed Testnet runs" poster="/console-tour.webp">
+        <source media="(max-width:650px)" src="/console-tour-phone.webm" type="video/webm">
+        <source src="/console-tour.webm" type="video/webm">
+      </video>
     </div>
-    <div class="math"><b>5 XLM</b> starting balance<br><b>+ 10 XLM</b> recovered via ML-DSA-65<hr><b>15 XLM</b> before the final payment<br><a href="/demo#lifeboat">Make an 8 XLM payment &#8594;</a></div>
+    <aside class="overlay"><div class="bar"><i></i><i></i><i></i><b>Payment details</b></div>
+      <strong id="clipTitle">Key handover</strong><p id="clipCopy">The old key lost permission. The backup paid 2.75 XLM from the same address.</p>
+      <a id="clipLink" href="/dashboard">Inspect the records ↗</a>
+    </aside>
+    <button id="motion" aria-label="Play product film and motion">▶</button>
+  </section>
+  <div class="caption">Recorded on Stellar Testnet <span>·</span> <a href="/demo#challenge">Run your own test →</a></div>
+
+  <section class="comparison" id="compare">
+    <h2>What happens after a key leaks?</h2>
+    <p>Compare the jobs each Stellar tool helps you do.</p>
+    <div class="orbit">
+      <div class="sheet">
+        <div class="cover"></div>
+        <div class="inside">
+          <h3><img id="toolLogo" src="/mark.svg" alt=""> <span id="toolName">Afterlight</span></h3>
+          <div id="task">Test a recovery plan</div>
+          <p id="description">Retire a test key, check that Stellar refuses it and make a payment with the backup.</p>
+          <a id="toolLink" href="/demo">Try the live demo ↗</a>
+        </div>
+      </div>
+      <div class="brands" aria-label="Compare products">
+        <button aria-label="Afterlight" aria-pressed="true"><img src="/mark.svg" alt=""></button>
+        <button aria-label="Varial" aria-pressed="false"><img src="/varial.png" alt=""></button>
+        <button aria-label="Stellar Lab" aria-pressed="false"><img src="/lab.png" alt=""></button>
+        <button aria-label="LOBSTR Vault" aria-pressed="false"><img src="/vault.ico" alt=""></button>
+      </div>
+    </div>
+  </section>
+  <section id="how" class="evidence">
+    <h2>One account. Two keys.</h2>
+    <div class="benefits">
+      <div><h3>Approve the switch</h3><p>Set up one exact change in advance. Keep using your account until you need it.</p></div>
+      <div><h3>Retire the old key</h3><p>Activate the switch. The original key can still sign, but it has no weight left to spend.</p></div>
+      <div><h3>Make the next payment</h3><p>Pay the same recipient with the backup. Check the sender address on both transactions.</p></div>
+    </div>
+    @@console@@
+  </section>
+  <section class="experiments">
+    <h2>Put your recovery plan to the test.</h2>
+    <div class="stack">
+      <a href="/demo"><b>Key handover ↗</b><span>Same address</span><strong>1 XLM</strong>Pay before and after the switch.</a>
+      <a href="/demo#challenge"><b>Your challenge ↗</b><span>Custom payment</span><strong>1–5 XLM</strong>Pick an amount you can trace.</a>
+      <a href="/demo#lifeboat"><b>Frozen account ↗</b><span>Post-quantum recovery</span><strong>10 XLM</strong>Claim the approved amount at a new address. The rest stays locked.</a>
+      <a href="/dashboard"><b>Transaction log ↗</b><span>Independent checks</span><strong>Testnet</strong>Compare the included transactions with Horizon.</a>
+    </div>
   </section>
   <section id="inspect" class="lookup">
     <div>

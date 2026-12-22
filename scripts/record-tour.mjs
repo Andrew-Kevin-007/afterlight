@@ -5,7 +5,8 @@ import {writeFileSync} from 'node:fs';
 import {setTimeout as delay} from 'node:timers/promises';
 import {withPreview} from './browser.mjs';
 
-const fps=60;
+const consoleOnly=process.argv.includes('--console');
+const fps=consoleOnly?30:60;
 const save=(name,data)=>writeFileSync(new URL('../web/'+name,import.meta.url),data);
 const bytes=n=>Buffer.from(n.toString(16).padStart(Math.ceil(n.toString(16).length/2)*2,'0'),'hex');
 function element(id,...children){
@@ -131,14 +132,14 @@ async function record({send,attach,js,errors},origin){
   for(const phone of [false,true]){
     const [width,height,scale]=phone?[392,696,1.5]:[1104,656,1.5];
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:scale,mobile:false});
-    for(const [page,name] of [['/review/','access'],['/drill/#example','freeze']]){
+    for(const [page,name] of consoleOnly?[['/dashboard/','console-tour']]:[['/review/','access'],['/drill/#example','freeze']]){
       const file=name+(phone?'-phone':'');
       const signer=name==='access';
-      const startTop=phone?(signer?175:258):0;
+      const startTop=consoleOnly?0:phone?(signer?175:258):0;
       await send('Page.navigate',{url:origin+page});
       for(let i=0;i<100;i++){
         await delay(50);
-        if(await js('document.readyState==="complete"&&!!document.querySelector("#signers input,#steps button")'))break;
+        if(await js('document.readyState==="complete"&&!!document.querySelector("#signers input,#steps button,#ledgerRows tr")'))break;
       }
       await js('document.fonts.ready.then(()=>true)');
       await js('window.scrollTo(0,'+startTop+')');
@@ -213,6 +214,19 @@ async function record({send,attach,js,errors},origin){
       await settle();
       const poster=await send('Page.captureScreenshot',{format:'webp',quality:97});
       save(file+'.webp',Buffer.from(poster.data,'base64'));
+      if(consoleOnly){
+        await hold(1.3);
+        await travel([width*.61,height*.61],1.2,focus(.16,.7,.62));
+        await hold(1.2);
+        await click('#rescueLog',1.8,wide,focus(.15,.6,.58));
+        await travel([width*.59,height*.74],1.2,wide);
+        await click('#switchLog',1);
+        await travel(initial,.8);
+        const frames=await js('finishClip()');
+        save(file+'.webm',webm(width*scale,height*scale,frames));
+        console.log(file,frames.length);
+        continue;
+      }
       if(signer){
         await js('document.getElementById("reset").click()');
         await settle();
@@ -251,6 +265,7 @@ async function record({send,attach,js,errors},origin){
   }
   await send('Animation.setPlaybackRate',{playbackRate:1});
 
+  if(consoleOnly)return;
   // Phone stills use the same example pages. Account lookup stays empty.
   for(const [name,path,target] of [
     ['laptop','/review/#laptop','.keys'],

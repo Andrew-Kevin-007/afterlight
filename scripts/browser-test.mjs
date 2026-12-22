@@ -135,7 +135,13 @@ async function exercise(client,origin){
   for(const width of [390,1440]){
     await layout('initial page',width,width===390);
     await open('/');
-    assert.ok(await js('document.querySelectorAll(".product #ledgerRows a").length===4'),'Missing confirmed payment links');
+    assert.ok(await js('document.querySelectorAll(".evidence #ledgerRows a").length===4'),'Missing confirmed payment links');
+    assert.ok(await js('document.querySelector("video").paused'));
+    await js('document.querySelectorAll(".brands button")[2].click()');
+    assert.equal(await text('toolName'),'Stellar Lab');
+    await click('motion');
+    await waitFor('document.querySelector("video").currentTime > 0');
+    await click('motion');
     await untouched('/');
     await follow('/demo','Try the live demo',width===1440);
     assert.ok(await js('!!document.querySelector("#advance:enabled")?.checkVisibility()'));

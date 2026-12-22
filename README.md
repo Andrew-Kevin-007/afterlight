@@ -2,7 +2,7 @@
 
 **Change the key. Keep the account.** Afterlight lets a Stellar payment operator answer a concrete question. If someone copies the signing key, can we cut off that key and still make the next payment?
 
-![Afterlight showing a Stellar Testnet key change, the rejected key and a second successful payment](docs/afterlight-banner.png)
+![Afterlight landing page and recorded Stellar Testnet transaction log](docs/afterlight-banner.png)
 
 ## How to run
 
@@ -13,7 +13,7 @@ npm ci --prefix drill --ignore-scripts --no-audit --no-fund
 node drill/build-site.mjs && node drill/preview.mjs
 ```
 
-Open [Afterlight](http://127.0.0.1:4191/). The [console](http://127.0.0.1:4191/dashboard) shows two **completed Testnet runs**. Select a ledger to inspect the transaction or recheck the included hashes against Horizon. Use **New run** to create a fresh account. The public address check only reads Testnet.
+The [product film](docs/art-direction.md) shows past Testnet receipts. Open [Afterlight](http://127.0.0.1:4191/). The [console](http://127.0.0.1:4191/dashboard) shows two **completed Testnet runs**. Select a ledger to inspect the transaction or recheck the included hashes against Horizon. Use **New run** to create a fresh account. The public address check only reads Testnet.
 
 | Try | What to check |
 | --- | --- |
