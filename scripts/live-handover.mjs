@@ -1,0 +1,59 @@
+// Explicit opt-in only. Runs the actual page in a fresh browser profile.
+// Do not record request bodies, keys or raw browser logs.
+import {strict as assert} from 'node:assert';
+import {setTimeout as delay} from 'node:timers/promises';
+import {withPreview} from './browser.mjs';
+
+if (process.argv.length !== 3 || process.argv[2] !== '--testnet') {
+  throw Error('Pass --testnet to send disposable Stellar Testnet transactions.');
+}
+await withPreview(async (client, origin) => {
+  const {send, js} = client;
+  const until = async expression => {
+    for (let attempt = 0; attempt < 500; attempt++) {
+      if (await js(expression)) return;
+      await delay(200);
+    }
+    throw Error('Testnet step timed out.');
+  };
+  await client.attach();
+  // The ordinary browser suite blocks all HTTPS. Here the app's own CSP and
+  // its fixed testnet endpoints apply, without replacing any network response.
+  await send('Network.setBlockedURLs', {urls:[]});
+  await send('Page.navigate', {url:origin + '/demo#challenge'});
+  await until('document.querySelector("#advance:enabled") && !document.getElementById("choice").hidden');
+  await js('document.getElementById("amount").value = "2.75"');
+  for (let i = 1; i <= 5; i++) {
+    await js('document.getElementById("advance").click()');
+    await until('!document.getElementById("advance").disabled');
+    const status = await js('document.getElementById("status").textContent');
+    console.log(status);
+    assert.equal(await js('document.querySelectorAll("#events li").length'), i);
+  }
+  await js('document.getElementById("verify").click()');
+  await until('!document.getElementById("verify").disabled');
+  assert.match(await js('document.getElementById("checked").textContent'), /^4 handover records matched/);
+  // Read the public export directly from the download link, avoiding the
+  // browser's downloads folder. This does not change the transaction code.
+  await js(`const originalClick = HTMLAnchorElement.prototype.click;
+    const create = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = blob => {
+      window.receiptBlob = blob;
+      return create(blob);
+    };
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.download) window.receiptURL = this.href;
+      else originalClick.call(this);
+    };
+    document.getElementById('save').click();
+    URL.createObjectURL = create;
+    HTMLAnchorElement.prototype.click = originalClick`);
+  assert.equal(await js('window.receiptURL?.startsWith("blob:")'), true);
+  const receipt = await js('window.receiptBlob.text().then(JSON.parse)');
+  assert.equal(receipt.complete, true);
+  assert.equal(receipt.amount, '2.75');
+  assert.equal(receipt.transactions[2].hash, receipt.handoverHash);
+  assert.equal(receipt.transactions[3].code, 'tx_bad_auth');
+  assert.doesNotMatch(JSON.stringify(receipt), /\bS[A-Z2-7]{55}\b|secret|private|seed/i);
+  console.log(receipt.account, receipt.transactions.map(t => t.hash || t.code));
+}, 300000);

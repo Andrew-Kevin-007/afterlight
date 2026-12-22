@@ -16,6 +16,16 @@ const fixture={account_id:example.address,thresholds:example.limits,signers:exam
 function intercept(account){
   const real=window.fetch;
   window.readCount=0;
+  window.signingCalls=0;
+  if(location.pathname==='/demo'||location.pathname==='/demo/'){
+    for(const method of ['generateKey','sign']){
+      const original=crypto.subtle[method].bind(crypto.subtle);
+      crypto.subtle[method]=(...args)=>{
+        window.signingCalls++;
+        return original(...args);
+      };
+    }
+  }
   window.accountFixture=account;
   window.fetch=(input,options={})=>{
     const url=new URL(input,location.href);
@@ -70,56 +80,95 @@ async function exercise(client,origin){
     return [document.querySelector('h1').textContent,document.querySelector('.toolbar>span:not(.slash)').textContent,
       current.length,current[0]?.pathname.replace(/\\/$/,'')===location.pathname.replace(/\\/$/,'')];
   })()`).then(([h1,crumb,links,path])=>({same:h1===crumb,links,path})),{same:true,links:1,path:true},'Heading, breadcrumb and sidebar disagree');
+  async function ready(path){
+    await waitFor('location.href==='+JSON.stringify(origin+path)+'&&document.readyState==="complete"&&!!document.querySelector("h1")');
+    await js('document.fonts.ready.then(()=>true)');
+  }
   async function open(path){
     await send('Page.navigate',{url:origin+path});
-    await waitFor('location.href==='+JSON.stringify(origin+path)+'&&document.readyState==="complete"&&!!document.querySelector("footer")');
-    await js('document.fonts.ready.then(()=>true)');
+    await ready(path);
+  }
+  async function layout(path,width,mobile=false){
+    await send('Emulation.setDeviceMetricsOverride',{width,height:850,mobile,deviceScaleFactor:1});
+    await js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))');
+    assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),path+' overflows at '+width);
+  }
+  async function untouched(path){
+    assert.equal(await js('readCount'),0,'Unexpected outbound request from '+path);
+    assert.equal(await js('signingCalls'),0,'WebCrypto used for key generation or signing before consent');
+    assert.equal(await js('typeof StellarSdk'),'undefined','Signing SDK loaded before consent');
+    assert.equal(await js('localStorage.length+sessionStorage.length'),0,'Unexpected storage on '+path);
+  }
+  async function rescueReady(){
+    await waitFor('document.querySelector("#beginRescue:enabled")?.checkVisibility()');
+    assert.ok(await js('document.getElementById("continueRescue").hidden'));
+    assert.equal(await js('document.querySelectorAll("#rescueEvents li").length'),0);
+    assert.ok(await js('!document.querySelector("#rescue:is([data-state=done],[data-state=failed])")'));
+    await untouched('/demo#lifeboat');
+  }
+  // Never activate the live-run button or contact the testnet.
+  async function follow(path,label,keyboard){
+    const point=await js(`(()=>{
+      const link=[...document.links].find(a=>a.href===location.origin+${JSON.stringify(path)}&&
+        a.textContent.includes(${JSON.stringify(label)})&&a.checkVisibility());
+      if(!link)return null;
+      link.scrollIntoView({block:'center',behavior:'instant'});
+      if(${keyboard}){
+        link.focus();
+        if(link.tabIndex<0||document.activeElement!==link)return null;
+      }
+      const box=link.getBoundingClientRect(),x=box.x+box.width/2,y=box.y+box.height/2;
+      return link.contains(document.elementFromPoint(x,y))?{x,y}:null;
+    })()`);
+    assert.ok(point,'Missing or obstructed link to '+path);
+    if(keyboard){
+      for(const type of ['keyDown','keyUp'])
+        await send('Input.dispatchKeyEvent',{type,code:'Enter',key:'Enter',windowsVirtualKeyCode:13});
+    }else{
+      for(const type of ['mousePressed','mouseReleased'])
+        await send('Input.dispatchMouseEvent',{type,...point,button:'left',clickCount:1});
+    }
+    await ready(path);
   }
   await client.attach();
   await send('Page.addScriptToEvaluateOnNewDocument',{source:'('+intercept.toString()+')('+JSON.stringify(fixture)+')'});
-  for(const path of ['/','/review/','/dashboard','/drill','/docs/','/support']){
+  for(const width of [390,1440]){
+    await layout('initial page',width,width===390);
+    await open('/');
+    assert.ok(await js('document.querySelectorAll(".product #ledgerRows a").length===4'),'Missing confirmed payment links');
+    await untouched('/');
+    await follow('/demo','Try the live demo',width===1440);
+    assert.ok(await js('!!document.querySelector("#advance:enabled")?.checkVisibility()'));
+    assert.match(await text('advance'),/Start a live run/);
+    assert.ok(await js('!!document.querySelector("#proof #events:empty")'),'Expected an empty receipt before starting');
+    await untouched('/demo');
+    await follow('/demo#challenge','Your challenge',width===1440);
+    await waitFor('document.querySelector("input#amount:enabled")?.checkVisibility()');
+    await js('document.getElementById("amount").focus()');
+    assert.equal(await js('document.activeElement.id'),'amount');
+    await js('document.getElementById("amount").select()');
+    await send('Input.insertText',{text:'2.75'});
+    assert.equal(await js('document.getElementById("amount").value'),'2.75');
+    await untouched('/demo#challenge');
+    await follow('/demo#lifeboat','',width===1440);
+    await rescueReady();
+  }
+  for(const path of ['/','/demo','/demo/#challenge','/demo/#lifeboat','/review/','/dashboard','/drill','/docs/','/support']){
     await open(path);
     assert.ok(await js('document.fonts.load("16px Inter").then(faces=>faces.length>0)'),path+' missing fallback webfont');
-    for(const width of [320,390,768,1024,1440]){
-      await send('Emulation.setDeviceMetricsOverride',{width,height:850,mobile:false,deviceScaleFactor:1});
-      await js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))');
-      assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),path+' overflows at '+width);
-      if(path==='/'){
-        const lines=await js('(()=>{const h=document.querySelector("h1");return Math.round(h.clientHeight/parseFloat(getComputedStyle(h).lineHeight))})()');
-        assert.ok(lines<=(width<650?3:2),'Extra headline line at '+width);
-      }
-    }
-    assert.equal(await js('readCount'),0,'Unexpected outbound request from '+path);
-    assert.equal(await js('typeof StellarSdk'),'undefined','Signing SDK loaded before consent');
+    for(const width of [320,390,768,1024,1440])await layout(path,width);
+    await untouched(path);
     if(path==='/'){
-      assert.equal(await js('document.querySelectorAll("video").length'),1);
-      assert.equal(await js('document.querySelectorAll("video[src]").length'),0,'Reduced motion should leave the poster still');
-      assert.equal(await js('document.querySelectorAll("iframe,#runs,#signers").length'),0);
-      // Every frame without a file shows its placeholder at the frame's own size.
-      for(const id of ['hero','backdrop'])
-        assert.ok(await js('(s=>!!s&&s.getBoundingClientRect().height>40)(document.querySelector(\'[data-frame="'+id+'"]\'))'),'Frame '+id+' missing or collapsed');
-      await js('document.querySelector(".cases").scrollIntoView()');
-      await waitFor('[...document.querySelectorAll(".cases img")].every(i=>i.complete&&i.naturalWidth===588)&&document.querySelectorAll(".cases img").length===4');
-      assert.deepEqual(await js('[document.querySelectorAll(".matrix tbody tr").length,document.querySelectorAll(".matrix .us [data-v=yes]").length,document.querySelectorAll(".loop").length]'),[8,4,0]);
-      // The landing examples are computed by the engine as their section nears.
-      await js('document.getElementById("experiment").scrollIntoView()');
-      await waitFor('document.querySelectorAll("#figures dd").length===3');
-      assert.deepEqual(await js('Array.from(document.querySelectorAll("#figures dd"),d=>d.textContent)'),['0','1','1']);
-      assert.equal(await js('document.getElementById("bench").dataset.verdict'),'broken');
-      assert.deepEqual(await js('Array.from(document.querySelectorAll("#map li"),l=>l.dataset.tone??"")'),['bad','good','']);
-      await js('document.querySelector("input[name=key1][value=\'2\']").click()');
-      assert.equal(await js('document.getElementById("bench").dataset.verdict'),'holds');
-      assert.match(await text('verdict'),/No single point of failure/);
-      assert.ok(await js('document.querySelectorAll("#fix .ranked li").length>=1&&!!document.querySelector("#fix .tx dd")'));
-      assert.deepEqual(await js('Array.from(document.querySelectorAll("#gate li"),l=>l.dataset.verdict)'),['block','warn','warn','allow']);
-      await waitFor('!document.getElementById("receipts").hidden');
-      assert.deepEqual(await js('Array.from(document.querySelectorAll(".stats dd"),d=>d.textContent)'),['3,000','1,000','11']);
-      await click('dismiss');
-      assert.equal(await js('document.getElementById("notice").hidden'),true);
-      await js('document.querySelector("#drill [data-tour]").scrollIntoView()');
-      await js('document.querySelector("#drill [data-tour] button").click()');
-      await waitFor('document.getElementById("drillMovie").currentTime>0');
+      await js('document.getElementById("address").value="bad-address";document.getElementById("lookup").requestSubmit()');
+      await waitFor('document.getElementById("answer").textContent.trim().length>0');
+      assert.match(await text('answer'),/Nothing was sent/);
+      assert.equal(await js('document.getElementById("address").value'),'');
+      await untouched('/#inspect');
     }
+    if(path==='/demo/#challenge'){
+      await waitFor('document.querySelector("input#amount:enabled")?.checkVisibility()');
+    }
+    if(path==='/demo/#lifeboat')await rescueReady();
     if(path==='/docs/'){
       assert.equal(await js('[...document.querySelectorAll(\'a[href^="#"]\')].filter(a=>!document.getElementById(a.hash.slice(1))).length'),0,'Docs link to a missing anchor');
       for(const id of ['concepts','compiler','fix-rules','firewall','transactions','drills','drift','attestation','organisation','evidence','sdk','smart-accounts','sep30-recovery','key-assurance','post-quantum','presets','agent-guardrails','key-ceremony','incident-runbooks','training-mode','guardian-templates','import-multisig','recovery','limits','standards'])
@@ -131,14 +180,15 @@ async function exercise(client,origin){
       await js('location.hash="privacy"');
       await waitFor('document.getElementById("privacy").open&&!document.getElementById("privacy").hidden');
     }
-    if(path==='/dashboard'||path==='/review/'){
+    if(path==='/dashboard'||path==='/'){await click('rescueLog');await waitFor('document.querySelector("#ledgerRows").textContent.includes("10 XLM")');await click('switchLog');}
+    if(path==='/review/'){
       await click('hideNav');
       assert.ok(await js('document.getElementById("navigation").hidden'));
       await click('menu');
       assert.ok(await js('!document.getElementById("navigation").hidden'));
     }
   }
-  await open('/dashboard');
+  await open('/review#check');
   const key=Keypair.random();
   await js('('+walletBridge.toString()+')('+JSON.stringify(key.publicKey())+')');
   let previous;
@@ -369,13 +419,14 @@ async function exercise(client,origin){
   const button=(scope,name)=>`[...document.querySelectorAll(${JSON.stringify(scope+' button')})].find(b=>b.textContent===${JSON.stringify(name)})`;
   // Each call opens a new document: the wallet console first, then the review.
   async function readCheck(path,changed){
+    await open('/dashboard');
     await open(path);
     if(changed)await js(drift);
     await js('document.getElementById("address").value=accountFixture.account_id');
     await click('read');
     await waitFor('document.querySelectorAll("#tallies strong").length===3');
   }
-  await readCheck('/dashboard',false);
+  await readCheck('/review#check',false);
   assert.ok(await js('["attest","org","evidence"].every(id=>!document.getElementById(id).hidden)'));
   // Tier C models on the same read. They must label simulations, show hostile text as text and make no request.
   const modelReads=await js('readCount');
@@ -614,43 +665,8 @@ async function exercise(client,origin){
   await click('clearLog');
   await click('clearLog');
   assert.equal(await js('localStorage.length'),0);
-  // A fresh landing with motion: the drill film plays only in view and keeps a manual pause.
-  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
-  await open('/');
-  const movie='document.getElementById("drillMovie")',tour='document.querySelector("#drill [data-tour]")';
-  assert.equal(await js(movie+'.hasAttribute("src")'),false);
-  await js(tour+'.scrollIntoView({block:"center"})');
-  await waitFor(movie+'.currentTime>0.15');
-  assert.ok(await js(movie+'.autoplay&&'+movie+'.muted&&'+movie+'.playsInline&&'+movie+'.loop'));
-  await js('scrollTo(0,0)');
-  await waitFor(movie+'.paused');
-  await send('Emulation.setDeviceMetricsOverride',{width:390,height:850,mobile:false,deviceScaleFactor:1});
-  await js(tour+'.scrollIntoView({block:"center"})');
-  await waitFor(movie+'.currentSrc.endsWith('+movie+'.dataset.phone??'+movie+'.dataset.src)&&'+movie+'.currentTime>0.15');
-  await js('document.querySelector("#drill [data-tour] button").click()');
-  await js('scrollTo(0,0)');
-  await delay(150);
-  await js(tour+'.scrollIntoView({block:"center"})');
-  await delay(150);
-  assert.ok(await js(movie+'.paused'),'A manual pause must survive scrolling');
-  // Refuse autoplay until the visitor chooses Play, as a strict browser would.
-  await send('Page.addScriptToEvaluateOnNewDocument',{source:`
-    const nativePlay=HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play=function(){
-      if(window.allowPlay)return nativePlay.call(this);
-      this.autoplay=false;
-      return Promise.reject(new DOMException('Autoplay disabled','NotAllowedError'));
-    };
-  `});
-  await open('/');
-  await js(tour+'.scrollIntoView({block:"center"})');
-  await waitFor('!!document.querySelector("#drill [data-tour] button[data-blocked]")');
-  assert.ok(await js(movie+'.paused'));
-  await js('window.allowPlay=true;document.querySelector("#drill [data-tour] button").click()');
-  await waitFor(movie+'.currentTime>0.1');
-  assert.ok(await js('!document.querySelector("#drill [data-tour] button[data-blocked]")'));
   assert.deepEqual(errors,[],'Uncaught browser or network errors');
-  console.log('Passed six responsive pages, landing frames, landing engine examples, docs anchors, compiler worker, firewall block, unsigned fix preview, account assurance, drift alerts, signer attestation, key holders, Tier C models, Tier D rehearsal and imports, evidence report, drill schedule, wallet signature verification, muted autoplay, manual playback, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
+  console.log('Passed seven responsive pages, offline demo navigation, challenge and Lifeboat consent, docs anchors, compiler worker, firewall block, unsigned fix preview, account assurance, drift alerts, signer attestation, key holders, Tier C models, Tier D rehearsal and imports, evidence report, drill schedule, wallet signature verification, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
 }
 
 await withPreview(exercise);

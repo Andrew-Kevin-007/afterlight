@@ -1,184 +1,69 @@
 # Afterlight
 
-![Afterlight. Lose a key. Can you still pay?](docs/banner.png)
+**Change the key. Keep the account.** Afterlight lets a Stellar payment operator answer a concrete question. If someone copies the signing key, can we cut off that key and still make the next payment?
 
-**Signer assurance for Stellar.** Afterlight detects how a team's signer setup can fail, simulates every lost or stolen device, writes the smallest fix, blocks a signer change that would make things worse, rehearses the result on Stellar testnet, monitors for drift and exports evidence a reviewer can check.
-
-It is built for Stellar teams that hold real money behind multisig: protocol treasuries, grant programs, anchors and payment operators. Vaults hold the money. Afterlight checks whether the team can survive losing, leaking or replacing a signer. It holds no funds and never signs for your accounts.
-
-[Signer walkthrough](web/access.webm) · [Freeze walkthrough](web/freeze.webm) · [Hackathon pitch](docs/submission.md) · [SDK and CLI](docs/sdk.md) · [Security review](docs/security-review.md) · [Deploy the static app](docs/deployment.md) · [Pricing and funding hypothesis](docs/pricing-and-funding.md)
-
-## The decision
-
-Your finance lead loses a laptop. Three signers are listed on the account. Two signatures can approve payroll, but all three are needed to replace a signer. If the laptop held one key, payroll can still go out. If it held two, a thief may have enough weight to pay while the team cannot.
-
-Stellar records keys and weights. Your team knows which keys share a device. Afterlight combines both in a private scenario and checks each operation separately.
-
-## Try it in 90 seconds
-
-Use Node.js 26 and npm from the repository root. The browser version needs no Rust toolchain, funded account or environment variable.
-
-```sh
-npm ci --prefix drill --ignore-scripts --no-audit --no-fund
-node drill/build-site.mjs
-node drill/preview.mjs
-```
-
-The preview serves the built site on `http://127.0.0.1:4191`. Every link below exists in the current pages.
-
-| Open locally | Try this | Watch for |
-| --- | --- | --- |
-| [Landing page](http://127.0.0.1:4191/) | Move the three keys between devices in the compiler panel. | The tallies, attack paths and single points change with each move. |
-| [Lost laptop](http://127.0.0.1:4191/review#laptop) | Switch a shared key to **Exposed**. | Both keys on the laptop change together. The thief can authorize a payment. |
-| [Fix planner](http://127.0.0.1:4191/review#practice-000) | Open the practice layout and read the ranked fixes under the compiler results. | Each fix keeps the keys you hold at the high threshold. The transaction is unsigned. |
-| [Signer-change firewall](http://127.0.0.1:4191/review#firewall) | Paste an unsigned set-options envelope or edit a proposed layout. | A change that strands your keys is blocked, a doubtful one warns. |
-| [Wallet console](http://127.0.0.1:4191/dashboard) | Read a public G address, group keys by device, pick a loss or theft. | Both sides of the incident. Review the numbers before any testnet rehearsal. |
-| [Freeze drill, recorded](http://127.0.0.1:4191/drill#proof) | Play the timeline, then filter by [Rejected](http://127.0.0.1:4191/drill#rejected). | The protected account keeps its issuer-approved balance. The old key fails. |
-| [Guide](http://127.0.0.1:4191/docs) and [help](http://127.0.0.1:4191/support) | Read the limits and trust model. | What each result does and does not establish. |
-
-## What it does
-
-Each feature states what is real and what is a labelled model. `[SIMULATED CAPABILITY]` marks every output that is a model, not an observation.
-
-### Tier A: close the loop for one review
-- **Compiler** (`web/compiler.mjs`). Real engine. Checks every combination of lost and stolen devices (up to 12 devices, 4,096 combinations) against Stellar's signature rules for classic accounts and returns minimal attack paths, single points of failure and a proof when no threshold works. The device map is typed by you.
-- **Ranked fixes and unsigned transaction** (`web/remedy.mjs`). Real engine. Bounded search for the smallest repair, ordered so every intermediate state stays legal and keeps your held keys at the high threshold. Output is an unsigned envelope, a decoded preview and a SEP-7 link. No generated fix has been submitted on testnet. Afterlight never signs or submits it.
-- **Pre-signing firewall** (`web/firewall.mjs`). Real engine. Judges a proposed layout or a pasted set-options envelope as allow, warn or block. Other operations are listed as not judged.
-- **Account assurance** (`web/network.mjs`). Real reads from Horizon: trustlines, issuer flags, home domain, sponsorship and non-Ed25519 signers shown by type. No balances stored, no prices.
-- **Recurring drill schedule.** Local, public-only record in this browser.
-
-### Tier B: watch, attest, prove
-- **Drift monitoring** (`web/drift.mjs`, `drill/watch.mjs`). Real comparison of a saved baseline with the live account: signer, threshold, trustline and flag changes. The CLI can post to a Slack or Discord webhook you supply.
-- **Signer attestation** (`web/attest.mjs`). Real signature checks of SEP-53 messages. It proves one key signed a one-use challenge at that moment. It does not prove who holds the device.
-- **Organisation map** (`web/org.mjs`). People, devices and locations are labels you enter. They are not observed. Output is labelled `[SIMULATED CAPABILITY]`.
-- **Readiness evidence report** (`web/evidence.mjs`). A transparent rubric and a content hash. It is not insurance, an audit or a certification. The hash shows the file is unchanged, not who made it.
-
-### Tier C: model what comes next, embed what exists
-- **Smart-account policy, SEP-30 recovery servers, key custody, post-quantum migration, vertical presets and AI-agent guardrails** (`web/soroban.mjs`, `recovery30.mjs`, `assurance-keys.mjs`, `pq.mjs`, `presets.mjs`, `agent-guard.mjs`). Models only. Each carries its assumptions and the simulated label. None verifies a contract, a device or a server.
-- **SDK and CLI** (`drill/afterlight-sdk.mjs`, `drill/afterlight.mjs`). Real code over the same engine, for classic accounts. See [SDK and CLI](#sdk-and-cli).
-
-### Tier D: rehearse the people side
-- **Key ceremony, incident runbooks, training mode, guardian, inheritance and family-office templates, Safe and Squads import** (`web/ceremony.mjs`, `runbook.mjs`, `training.mjs`, `guardian.mjs`, `family-office.mjs`, `import-*.mjs`). Generated documentation and simulation. Nothing performs a ceremony, holds a key, signs or moves funds. Imports are one-way and list every feature that does not map.
-
-### Freeze drill and recovery exercise
-- **Browser freeze drill.** Real testnet transactions from fresh disposable accounts: an ordinary account, a protected account and an account whose attacker removed the freeze signer first.
-- **Native ML-DSA exercise** (Rust). Real testnet transactions and a real contract. The attacker keys are disposable `[DRILL KEY]`s, the break detector is `[SIMULATED CAPABILITY]`, the approvers are a `[COMMITTEE]` run by one operator, and spending restoration is a `[REFERENCE IMPLEMENTATION]`. **The protected account remains frozen.**
-
-## What happened on testnet
-
-On 18 December 2026 a browser review read a disposable account with three equal keys. We modeled losing one and rehearsed the resulting two-key group with a fresh account. Stellar confirmed the [one-stroop payment in ledger 6318898](https://stellar.expert/explorer/testnet/tx/d85dcc9096474ed732d28b17adbed3953fbf82974b8406881f453cbfe3b2602b). The signer-setting operation returned `op_bad_auth`. A rejected submission has no confirmation ledger. These two receipts are the builder's record and are not archived as files in this repository.
-
-![Freeze console comparing the ordinary, protected and attacker-first accounts](docs/console.png)
-
-The recorded freeze drill gives three accounts 1,000 LFUND each. The issuer must approve each trustline. Timing determines whether the original address keeps the balance.
-
-| Account | Incident | LFUND left |
-| --- | --- | ---: |
-| Ordinary | A compromised key transfers all tokens back to the issuer | 0 |
-| Protected | The trigger permits the freeze and Stellar rejects the old key | 1,000 |
-| Attacker first | The compromised key removes the freeze signer before the trigger | 0 |
-
-## Wallet and data boundaries
-
-- **Read a public address** to check signer weights without a wallet signature. Horizon receives the address. No real transaction is requested.
-- **Verify a key** with the Varial (Freighter) browser extension. Confirm the origin and address on a one-use [SEP-53 message](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md). Verification runs in this tab. It establishes possession of one key at that moment. It grants no session or spending authority.
-- **Rehearse on testnet** only after reviewing the numbers. The rehearsal recreates up to eight active Ed25519 weights with disposable keys. A separate payer isolates operation authorization. A distinctive policy may be recognizable. The original account and its signer addresses are excluded from the mirror.
-- **Keep records deliberately.** Device choices stay in the tab. Saving a baseline stores one public snapshot in this browser until removed. Printed reviews may reveal signer relationships. Never enter a seed or recovery phrase.
-
-## SDK and CLI
-
-`drill/afterlight-sdk.mjs` answers the review's questions from a script or a wallet: `check`, `simulate`, `fix`, `prepare`, `firewall`, `guardSignerChange`, `drift`, `evidence`, `verifyEvidence`, `fromHorizon` and `exitCode`. It does not sign, send, fetch or store anything. It is one file in this repository, not a published package and not a hosted API. Full reference: [docs/sdk.md](docs/sdk.md).
-
-Run the wallet flow offline (no network):
-
-```sh
-node examples/check-before-signer-change.mjs
-```
-
-It reads a saved Horizon record, builds an unsigned change that raises the high threshold above the total weight, and prints `block`. Check a saved baseline from the command line, also with no network:
-
-```sh
-node drill/afterlight.mjs check --file drill/fixtures/sdk/baseline.json --org drill/fixtures/sdk/org-shared.json
-```
-
-Exit codes: 0 none or info, 2 medium, 3 high, 4 critical, 1 bad arguments, 5 could not check. The example above exits 3 because the shared device is a single point. Pass `--devices` or `--org` in CI, otherwise every key is assumed to be on its own device. With `--account G... --network test|public` the command makes one Horizon read.
-
-Drift check for a cron job, one Horizon read:
-
-```sh
-node drill/watch.mjs --account G... --network test --baseline baseline.json
-```
-
-Webhook URLs are secrets: pass them as `AFTERLIGHT_SLACK_URL` or `AFTERLIGHT_DISCORD_URL` in the environment, not on the command line.
+![Afterlight showing a Stellar Testnet key change, the rejected key and a second successful payment](docs/afterlight-banner.png)
 
 ## How to run
 
-Use current stable Rust (2024 edition), Node.js 26 and npm from the repository root. The recorded build used Rust 1.100.1 and Stellar CLI 30.0.1. The compiled contract is included. No Stellar CLI, API tokens, environment variables, mainnet funds or user keys are required. Environment variables are optional: `AFTERLIGHT_BROWSER` points the browser test at a local Chromium, Brave or Edge, and `AFTERLIGHT_DIE_GROTESK=1` selects a licensed font file you supply.
+Use Node.js 26 and npm from the repository root. No wallet, environment variables, private keys or paid services are required for the browser demos.
 
 ```sh
 npm ci --prefix drill --ignore-scripts --no-audit --no-fund
-cargo build --release --locked -p lb-cli
-node drill/server.mjs
+node drill/build-site.mjs && node drill/preview.mjs
 ```
 
-Open [the freeze console](http://127.0.0.1:4180/drill). Select **New testnet drill**, enable **Include the local registry and seed proof**, and select **Start drill**. Keep the server running while the worker requests free test funds, deploys the contract and reports events. Use **Recovery** to inspect the result. **Verify locally** checks report evidence and any archived transactions. **Export JSON** saves a copy of the selected report.
+Open [Afterlight](http://127.0.0.1:4191/). The [console](http://127.0.0.1:4191/dashboard) shows two **completed Testnet runs**. Select a ledger to inspect the transaction or recheck the included hashes against Horizon. Use **New run** to create a fresh account. The public address check only reads Testnet.
 
-The local server binds to IPv4 loopback. Use the exact address above. Do not expose this single-user development server through a public proxy. It accepts one drill at a time with a minute between starts and a 15-minute timeout. Closing the tab leaves the worker running. Finished and interrupted reports live under `out/<run-id>/`. A testnet outage may require a fresh run. Press Ctrl+C after the drill to stop the server.
+| Try | What to check |
+| --- | --- |
+| [Part 1 · Guided handover](http://127.0.0.1:4191/demo) | Send 1 XLM. Switch keys. The original key loses permission while the account still has funds. Pay from the same address with the backup. |
+| [Part 2 · Your challenge](http://127.0.0.1:4191/demo#challenge) | Pick 1 to 5 XLM. Compare both payments and check the preapproved transaction hash against the actual switch. Download the public receipt. |
+| [Post-quantum recovery](http://127.0.0.1:4191/demo#lifeboat) | Try the separate Soroban experiment with a browser supporting WebCrypto ML-DSA-65. Freeze the account, recover the approved 10 XLM at a new address and spend 8 XLM from it. |
 
-**CLI alternative** after setup
+All three flows submit actual Stellar Testnet transactions after consent. Test XLM has no monetary value. Signing keys are disposable and live in one tab. **Never send funds here.** Reloading abandons the keys. A network failure stops the flow. Check the last confirmed transaction before starting over.
 
-```sh
-cargo run --release --locked -p lb-cli -- drill --network testnet
-```
+## What the ledger proves
 
-The runner obtains Friendbot funds, deploys a fresh registry, issues LFUND, enrolls a successor, arms two accounts and executes the incident. It saves public evidence and an interactive report under `out/<run-id>/`. An interrupted run keeps its partial JSON. Run again with new accounts after a service outage. The exercise intentionally discards disposable keys. Never use real funds.
+### Same address, different signer
 
-[SIMULATED CAPABILITY] [DRILL KEY] The runner uses disposable signing keys to represent a future compromise. The transfers, freeze and successor confirmation are real Stellar testnet operations. A controlled drill key releases the trigger. A public cryptographic break detector is outside this implementation.
+In a browser run, [the account approved a specific change](https://stellar.expert/explorer/testnet/tx/d57177882ebced21e94ba26e958d9f3978a866b709b08157de49dab40c51bfca), [paid 2.75 XLM](https://stellar.expert/explorer/testnet/tx/7ba66a1e6322e57b8f1fb0970bedbf59a884c279fdde23ff7ca5170d4bd7e746), [switched keys](https://stellar.expert/explorer/testnet/tx/934b02b986db216c8a6a5167f8877094b55927975c4e236ac98b561fc8f287f2) and [paid another 2.75 XLM](https://stellar.expert/explorer/testnet/tx/977c73d3bf8ac07a2f9f9daa6c70ecfb518ab7e17826e9fa6b908a912a3d0c8b). Compare the sender, recipient and signatures. The old key’s intervening attempt received `tx_bad_auth` before ledger inclusion. That response has no explorer record.
 
-The native proof of seed knowledge uses two worker threads. It needs 6 GiB of free memory. On Windows the runner checks for 6 GiB of commit headroom and at least 4.5 GiB of physical memory available, allowing paging. On smaller machines the enrollment exercise still runs and reports the skipped proof explicitly. See [verification and trust](docs/verification.md) and the [security review notes](docs/security-review.md).
+The [handover](web/handover.mjs) preauthorizes one SetOptions transaction with a signed-payload condition. A separate trigger account supplies the sequence number, leaving the payment account free to transact. A single operation retires the master key and installs the selected backup. Both are classic Ed25519 keys. An attacker who acts first can still spend or remove the authorization.
 
-## Check a release
+Verify a completed download independently using `node drill/verify-handover.mjs path/to/receipt.json`. The [verifier](web/verify-handover.mjs) decodes transaction envelopes, checks signatures, amounts, account identities and the committed switch, and relies on Horizon for inclusion. The refusal cannot be independently authenticated from the file.
+
+### Recovery to a new address
+
+The [experimental contract](spikes/gate4-lifeboat/contract/src/lib.rs) and [browser and Node protocol](web/lifeboat.mjs) give the contract a bounded allowance through the native Stellar Asset Contract. A separate HashX-gated freeze disables spending. The contract checks ML-DSA-65 signatures for activation and for the destination-bound claim. The allowance, freeze, transfer and claim are separate steps. Interruption or expiry can leave funds locked.
+
+In the [Gate 4 receipt](drill/lifeboat-gate.receipt.json), the [freeze](https://stellar.expert/explorer/testnet/tx/c32a070c8e0bce071ca104cea64aa705874206172324341297fc1b89e3135db7) left 16.9993170 XLM. The [contract received 10 XLM](https://stellar.expert/explorer/testnet/tx/4c54cb90d23929b417b8060adba02306e9991f8b6ecf483138a5a2547e1e76fa), leaving **6.9993170 XLM locked**. The [claim](https://stellar.expert/explorer/testnet/tx/7522d52705f7a079a196a63c39c2542885047d9ce67d4c769fd3d502c6b14ae1) increased the new account from 5 to 15 XLM. It [sent 8 XLM](https://stellar.expert/explorer/testnet/tx/bc3d55b0ab76f475554a3a53f633e9f91b157fce3fb09c55e15b4fad5211d7b9), more than it initially held. The additional CLI replay check was an RPC preflight only. The destination uses ordinary Stellar signing.
+
+The browser verifies the deployed Wasm against the pinned SHA-256 digest. Testnet history and contract data can expire. The experiment requires a secure context and compatible browser. No mainnet custody, independent device isolation, automatic protection or security audit is claimed.
+
+## Check the build
 
 ```sh
 node --test drill/*.test.mjs
-node drill/acceptance.mjs
 node drill/release-check.mjs
-cargo test --locked --workspace
+node scripts/browser-test.mjs
+cargo fmt --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
 ```
 
-On 20 December 2026 the 643 Node tests passed, the 12 local policy cases passed, the release check verified all 6 routes and every shipped asset (headers, video ranges, 404 handling), and the Rust workspace tests passed. `node scripts/browser-test.mjs` (a real browser, which needs a local Chromium, Brave or Edge) also passed. See [deployment checks](docs/deployment.md) for the live testnet batch (`node drill/acceptance.mjs --testnet`) and the HTTPS and wallet sign-off steps.
-
-## Verify the evidence
+The browser checks require local Chromium, Edge or Chrome. Set `AFTERLIGHT_BROWSER` for a custom path. These additional commands **write public Testnet transactions** using fresh disposable accounts.
 
 ```sh
-node drill/verify.mjs
-node drill/model.mjs
-node drill/verify.mjs out/example/report.json --ledger
+node scripts/live-handover.mjs --testnet
+node scripts/live-lifeboat.mjs --testnet
+node drill/lifeboat-gate.mjs --testnet ef825470f78ac7adae3e69d29aea29f2ae0204922582c14d1392be1185b9b3d1
 ```
 
-The first command checks signatures and transaction contents offline. The second prints the proposed post-retirement authority and surviving holdings. The last queries Horizon for ledger inclusion while history remains available. For a fresh run, pass its JSON path to `node drill/archive.mjs` once to store public XDR, then use `node drill/verify.mjs` with that path.
+For the contract build use Stellar CLI 30.0.1 and Rust 1.100.1 with wasm32v1-none. Run `stellar contract build --manifest-path spikes/gate4-lifeboat/contract/Cargo.toml --locked`. After a Testnet reset an authorized operator can append `--upload-built` to the gate command to upload the matching module.
 
-### Recorded testnet run, 17 December 2026
+## Architecture and prior work
 
-Run `1c32abb0-dac8-4772-9f65-abbad7bd76a2`, report status `complete`: 17 recorded steps, of which 11 are confirmed transactions, 2 were rejected at submission and 4 were refused in simulation (simulations have no hash). The files under [out/example](out/example) are the copies the site ships.
+[Implementation and review plan](docs/superpowers/plans/2026-12-21-live-handover.md) · [Static deployment](docs/deployment.md) · [Signer analysis SDK](docs/sdk.md) · [Original freeze and committee evidence](docs/verification.md)
 
-- Registry contract [CCSZHMS53O4F6XHIEU5SEUXCFHIRL23Z57NXFERXFMIEOB3KKKTBIKA5](https://stellar.expert/explorer/testnet/contract/CCSZHMS53O4F6XHIEU5SEUXCFHIRL23Z57NXFERXFMIEOB3KKKTBIKA5)
-- Owner enrollment [2062300a…8e162](https://stellar.expert/explorer/testnet/tx/2062300a6d29fb9134c4c65127330f59cbc7b4d9b184442f43f8618c6068e162)
-- Freeze [31edbf4f…f5943](https://stellar.expert/explorer/testnet/tx/31edbf4fc0b5de404e43e815a6fa6d61930a9f39fa45885745d79bde4c3f5943)
-- ML-DSA confirmation [41c0b7a1…8ca54](https://stellar.expert/explorer/testnet/tx/41c0b7a139c07c8efd08b48fde2244db304028bcbedc448dea2b1ee534c8ca54)
-- Committee quorum receipt [82da74bf…a46](https://stellar.expert/explorer/testnet/tx/82da74bf6efb1fb2e38ade51611c34b6538e8d2daa9871cbc8a539112e722a46)
-- [Public report](out/example/report.json) · [Eleven envelopes and results](out/example/transactions.json) · [Offline report](out/example/index.html) · [Contract source](contracts/recovery/src/lib.rs) · [Silent walkthrough](docs/afterlight.webm)
-
-The native proof in that run is a 65,433-byte seed-knowledge proof with two ML-DSA-65 attestations. The same operator ran both committee members. The contract verified their signatures. The native verifier checked the proof. Explorer links need a connection and testnet history can expire; the offline checks above do not.
-
-The earlier feasibility experiment remains available through `cargo run --locked -p lb-cli -- replay`. Its transaction is separate from the exercise above.
-
-## Trust assumptions and limitations
-
-- **Committee.** `[COMMITTEE]` One operator ran both approving members in the recorded run. Committee dishonesty or unavailability can defeat the recovery path. The contract checks signatures and quorum. It does not verify the seed proof itself.
-- **Self-reported maps.** Device, people and location maps are typed by the user. A wrong map gives a wrong answer. The model covers ordinary Ed25519 signers. Hash, pre-authorized and signed-payload signers are counted and flagged, never modelled.
-- **Silent attackers.** An attacker who removes the freeze signer before anyone triggers it defeats the freeze. The recorded attacker-first account shows this.
-- **Frozen accounts wait for protocol recovery.** After a freeze the account cannot spend. Restoring spending authority is a local `[REFERENCE IMPLEMENTATION]`. It needs an independent security review and a protocol change before anyone relies on it.
-- **Authorization is not success.** Fees, sequence numbers, reserves, sponsorships and timing can still stop an operation.
-- **No independent review yet.** The [security review notes](docs/security-review.md) are the builder's own.
-- **Scope.** No mainnet signing, no custody, no seed import. Anything labelled `[SIMULATED CAPABILITY]` is a model.
+The earlier policy tools at `/review` include explicitly labelled models. The archived exercise at `/drill` left the original funds locked. Neither supplies outcomes to the live handover or recovery paths. The [original recovery plan](docs/superpowers/plans/2026-12-17-afterlight.md) documents the native Rust CLI, historical checkpoint and committee evidence.

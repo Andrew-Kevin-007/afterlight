@@ -1,0 +1,81 @@
+Live key handover
+<div class="run wrap">
+  <nav aria-label="Run type" class="modes">
+    <a href="/demo" id="guided">Part 1 · Guided run</a>
+    <a href="/demo#challenge" id="custom">Part 2 · Your challenge</a>
+    <a href="/demo#lifeboat" id="pq">Post-quantum recovery</a>
+  </nav>
+  <div id="classic">
+  <section class="stage">
+    <div class="direction">
+      <div class="network"><img src="/stellar.svg" width="17" height="17" alt="">Stellar Testnet <span>·</span> <span id="step">Step 1 of 5</span></div>
+      <h1 id="headline">Can the old key still pay?</h1>
+      <p class="lead" id="instruction">Start with a temporary account. Pay once, change the key and try the same payment again.</p>
+      <div id="choice" hidden>
+        <label for="amount">Amount per payment in test XLM</label>
+        <input id="amount" inputmode="decimal" value="2.50" maxlength="4" aria-describedby="bounds" autocomplete="off">
+        <small id="bounds">Choose 1 to 5 XLM, up to two decimal places.</small>
+      </div>
+      <button id="advance" class="primary" disabled>Start a live run</button>
+      <noscript>Enable JavaScript to run the live transactions.</noscript>
+      <p id="status" role="status"></p>
+      <button class="secondary" id="restart" hidden>Start over with fresh keys</button>
+      <p class="fine">Only disposable test funds. Both keys live in this tab. Refreshing loses access. Never send funds here.</p>
+    </div>
+    <div class="account" id="account">
+      <div class="intro" id="intro">
+        <h2>One rule to remember</h2>
+        <p>A signature identifies a key. Stellar checks whether that key has enough weight to spend.</p>
+      </div>
+      <div id="state" hidden>
+        <div class="account-top"><b>Same Stellar account</b><a id="identity" target="_blank" rel="noopener noreferrer"></a></div>
+        <div class="money"><span id="balance"></span> <span>XLM</span></div>
+        <div class="key" id="original"><span>Original key</span><b></b></div>
+        <div class="key" id="backup"><span>Backup key</span><b></b></div>
+        <p id="explain"></p>
+        <details><summary>See the public keys</summary><dl id="keys"></dl></details>
+      </div>
+    </div>
+  </section>
+  <section id="proof">
+    <h2>Check the evidence</h2>
+    <p id="scope">Your receipts appear here as Stellar responds. Open a confirmed transaction to check it independently.</p>
+    <ol id="events"></ol>
+    <div class="actions">
+      <button class="secondary" id="verify" hidden>Check ledger records</button>
+      <button class="secondary" id="save" hidden>Download receipt ↓</button>
+    </div>
+    <p role="status" id="checked"></p>
+  </section>
+  <section class="questions">
+    <h2>How the switch works</h2>
+    <details><summary>Why can the backup take over?</summary><p>The original key approves one exact change ahead of time. A separate account and a signed trigger activate it, even after the original account makes a payment. Compare the approved fingerprint in the first receipt with the switch transaction.</p></details>
+    <details><summary>Can anyone with my old key still get in first?</summary><p>Yes. A copied key can still spend or remove the approved change before it runs. After the switch its weight is zero. Both keys here are classic Ed25519 keys, generated in one browser for this demonstration.</p></details>
+  </section>
+  </div>
+  <div id="rescue" hidden>
+    <section class="stage">
+      <div class="direction">
+        <div class="network"><img src="/stellar.svg" width="17" height="17" alt="">Stellar Testnet · Experimental</div>
+        <p id="rescueText" class="lead">Approve 10 test XLM for recovery. Freeze the account, then use a separate post-quantum key to move that amount to a new address.</p>
+        <button id="beginRescue" class="primary">Start live recovery</button>
+        <button id="continueRescue" class="primary" hidden></button>
+        <p id="rescueStatus" role="status"></p>
+        <button id="again" class="secondary" hidden>Start a fresh run</button>
+        <p class="fine">Requires browser support for ML-DSA-65. All keys are disposable. Stay in this tab. The original account will stay frozen with its remaining test XLM.</p>
+      </div>
+      <div class="account">
+        <h2 id="milestone">Follow the money</h2>
+        <p id="mechanism">A freeze can stop a thief and lock you out too. An allowance gives one contract permission to rescue a limited amount.</p>
+        <details><summary>What is ML-DSA-65?</summary><p>A post-quantum signature scheme. The contract checks this separate key before opening the rescue route and again before paying out. The new account itself uses a regular Stellar key.</p></details>
+        <dl id="rescueIds"></dl>
+      </div>
+    </section>
+    <section class="trail">
+      <h2>Follow the transactions</h2>
+      <p>Only confirmed transactions link to a ledger. A submission refusal is shown separately.</p>
+      <ol id="rescueEvents"></ol>
+      <button class="secondary" id="saveRescue" hidden>Download recovery receipt ↓</button>
+    </section>
+  </div>
+</div>

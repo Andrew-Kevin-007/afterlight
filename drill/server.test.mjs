@@ -13,9 +13,9 @@ test('only a same-origin console request can launch a single fixed drill',async 
   const get=path=>fetch(origin+path);
   const run=(headers,body)=>fetch(origin+'/api/run',{method:'POST',headers,body});
   const headers={origin,'x-afterlight':'drill'};
-  for(const path of ['/','/docs','/support','/review','/review/','/review.js','/review.css','/rehearsal.mjs','/policy.mjs','/dashboard','/drill','/drill/','/wallet.mjs','/style.css','/mark.svg','/desk.js','/tour.js','/icons.svg','/freeze.webp','/workspace.css']) {
+  for(const path of ['/','/demo','/demo/','/demo.js','/docs','/support','/review','/review/','/review.js','/review.css','/rehearsal.mjs','/policy.mjs','/dashboard','/drill','/drill/','/wallet.mjs','/style.css','/mark.svg','/desk.js','/icons.svg','/freeze.webp','/workspace.css']) {
     const res=await get(path);
-    assert.equal(res.status,200);
+    assert.equal(res.status,200,path);
     assert.match(res.headers.get('content-security-policy'),/frame-ancestors 'none'/);
   }
   const range=value=>fetch(origin+'/freeze.webm',{headers:{Range:value}});
@@ -37,8 +37,8 @@ test('only a same-origin console request can launch a single fixed drill',async 
   const landing=await (await get('/')).text();
   const total=accounts=>accounts.reduce((sum,a)=>sum+Number(a.LFUND),0);
   const values=[total(example.before),total(example.after),example.transactions.filter(t=>t.result==='success').length];
-  assert.deepEqual([...landing.matchAll(/<dd data-report="\w+">([\d,]+)<\/dd>/g)].map(m=>m[1]),values.map(n=>n.toLocaleString('en-US')));
-  assert.ok(landing.includes('href="/dashboard"'));
+  assert.deepEqual(values,[3000,1000,11]);
+  assert.ok(landing.includes('href="/demo"'));
   assert.doesNotMatch(landing,/desk\.js|<iframe|class="preview"/);
   assert.equal((await get('/api/report/..%2Fpackage.json')).status,404);
   assert.equal((await get('/.git/config')).status,404);

@@ -1,171 +1,70 @@
-Signer assurance for Stellar
+Change the key. Keep the account.
 <div class="wrap">
   <section class="hero">
-    <h1><span>Lose a key.</span> <span>Keep the treasury.</span></h1>
-    <p>Afterlight maps every way your Stellar signer setup can fail, writes the smallest fix, and proves recovery before an incident does.</p>
+    <h1>Change the key.<br>Keep the account.</h1>
+    <p>Retire a compromised key and keep paying from the same Stellar account. Try it on Testnet without connecting a wallet.</p>
     <div class="actions">
-      <a class="primary" href="/dashboard">Check an account</a>
-      <a class="primary phone-drill" href="/drill">Run a freeze drill</a>
-      <a class="secondary" href="/review#laptop">Break a sample treasury</a>
+      <a class="primary" href="/demo">Try the live demo</a>
+      <a class="secondary" href="/dashboard">Open console</a>
     </div>
   </section>
-  <figure class="desktop" data-tour>
-    @@frame:backdrop@@
-    <div class="mac">
-      <div class="titlebar" aria-hidden="true">
-        <i></i><i></i><i></i>@@icon:panel@@@@icon:history@@@@icon:file@@
-        <span>Signer review</span>@@icon:plus@@
-      </div>
-      <div class="screen">@@frame:hero@@</div>
+  <div class="product">@@console@@</div>
+
+  <section id="how" class="explain">
+    <h2>One account. Two keys.</h2>
+    <p class="lead">A key can still sign a payment after it loses permission to spend. Try both sides of that decision.</p>
+    <ol class="story">
+      <li>
+        <svg viewBox="0 0 100 66" aria-hidden="true"><g transform="rotate(-25 48 34)"><path fill="#ffbe10" d="M41 26h47v20H77v-8h-8v6H58v-6H41"/><circle fill="#ffbe10" cx="27" cy="32" r="19"/><circle fill="#faf9f6" cx="24" cy="32" r="6"/></g><path d="M8 12l8 5m10-6-2-8M2 28l8-1"/></svg>
+        <h3>1. Pay with the original</h3>
+        <p>Make a payment with test XLM. Before you pay, the account approves one specific future change of keys.</p>
+        <details><summary>What did I approve?</summary><p>Stellar stores the fingerprint of the exact transaction that names your backup. A separate trigger signature is required to use it.</p></details>
+      </li>
+      <li>
+        <svg viewBox="0 0 100 66" aria-hidden="true"><path d="M7 23Q39 -1 82 18l-7-13m7 13-16 4M91 45Q53 69 15 49l6 12m-6-12 16-4"/><circle cx="32" cy="29" r="8" fill="#ffbe10"/><path d="M40 29h14v4"/><circle cx="68" cy="39" r="8" fill="white"/><path d="M60 39H46v3"/></svg>
+        <h3>2. Switch the keys</h3>
+        <p>Stellar removes the original key’s authority and gives it to the backup. The account and its funds stay in place.</p>
+        <details><summary>What changes on Stellar?</summary><p>One SetOptions operation sets the original key’s weight to zero and adds the backup at weight one. This account needs one to pay.</p></details>
+      </li>
+      <li>
+        <svg viewBox="0 0 100 66" aria-hidden="true"><path d="M18 8l54-4 5 52-13-4-8 7-9-5-9 7-7-5-9 6Z" fill="white"/><path d="M30 20l29-3m-28 13 15-2m-14 12 7-1"/><circle cx="70" cy="42" r="19" fill="#ffbe10"/><path d="m61 43 6 6 13-15"/></svg>
+        <h3>3. Try the same payment</h3>
+        <p>Try the old key, then the backup. Check the refusal and the successful payment against your own run.</p>
+        <details><summary>How can I check?</summary><p>Each confirmed payment links to its ledger record. A rejection before inclusion has a network response but no ledger entry.</p></details>
+      </li>
+    </ol>
+    <a href="/demo#challenge" class="inline-link">Choose your own test amount →</a>
+  </section>
+
+  <section class="lookup experiment">
+    <div>
+      <h2>Can you get money out of a frozen account?</h2>
+      <p class="lead">Give a contract permission to move just 10 test XLM. Freeze the original account, then recover that amount at a new address with a separate post-quantum key.</p>
+      <a class="inline-link" href="/demo#lifeboat">Try the recovery experiment →</a>
     </div>
-    <div class="dock" aria-hidden="true"><img src="/dock.svg" width="344" height="70" alt=""></div>
-  </figure>
-
-  <section id="experiment" class="chapter" aria-labelledby="computedTitle">
-    <header class="head">
-      <h2 id="computedTitle">Every failure, computed.</h2>
-      <p class="lede">Afterlight checks every combination of lost and stolen devices, up to <span data-engine="limit">4,096</span> per layout, and returns the minimal attack paths, the single points of failure, and a proof when no threshold can work.</p>
-    </header>
-    <div class="bench" id="bench" data-verdict="pending">
-      <form class="layout" id="layout" aria-describedby="layoutHint">
-        <p id="layoutHint" class="hint">Move three keys between devices and watch the result change.</p>
-        <div class="map" id="map"></div>
-      </form>
-      <div class="result">
-        <p class="verdict" aria-live="polite"><i aria-hidden="true"></i><span id="verdict">Loading the compiler…</span></p>
-        <dl class="figures" id="figures"></dl>
-        <div class="rail" id="rail"></div>
-        <p class="evidence" id="checked"></p>
-      </div>
+    <div class="math"><b>5 XLM</b> starting balance<br><b>+ 10 XLM</b> recovered via ML-DSA-65<hr><b>15 XLM</b> before the final payment<br><a href="/demo#lifeboat">Make an 8 XLM payment &#8594;</a></div>
+  </section>
+  <section id="inspect" class="lookup">
+    <div>
+      <h2>Who can sign for your account?</h2>
+      <p class="lead">Look up the keys and permissions on a Stellar Testnet account. This check is read-only.</p>
     </div>
-  </section>
-
-  <section class="chapter split" aria-labelledby="fixTitle">
-    <header class="head">
-      <h2 id="fixTitle">The fix, written for you.</h2>
-      <p class="lede">Ranked repairs that never strand the keys you hold, exported as an unsigned Stellar transaction you sign in your own wallet.</p>
-      <a class="textlink" href="/review#practice-000">Open the fix planner</a>
-    </header>
-    <div class="card fix" id="fix"></div>
-  </section>
-
-  <section class="chapter split" aria-labelledby="firewallTitle">
-    <header class="head">
-      <h2 id="firewallTitle">A firewall for signer changes.</h2>
-      <p class="lede">Paste any transaction. If it would strand your keys, lower your defences or open a payment attack, Afterlight blocks it before anyone signs.</p>
-      <a class="textlink" href="/review#firewall">Check a change</a>
-    </header>
-    <ol class="card gate" id="gate"></ol>
-  </section>
-
-  <section class="chapter proofs" id="drill" aria-labelledby="proofTitle">
-    <header class="head">
-      <h2 id="proofTitle">Proof, not promises.</h2>
-      <p class="lede">Recorded testnet drill: <span data-report="issued">3,000</span> LFUND issued, <span data-report="retained">1,000</span> retained and locked, <span data-report="confirmed">11</span> confirmed transactions, receipts checked against Horizon.</p>
-    </header>
-    <figure class="desktop" data-tour>
-      <div class="mac">
-        <div class="titlebar" aria-hidden="true">
-          <i></i><i></i><i></i>@@icon:panel@@@@icon:history@@@@icon:file@@
-          <span>Freeze console</span>@@icon:plus@@
+    <div>
+      <form id="lookup">
+        <label for="address">Public testnet address</label>
+        <div class="query">
+          <input id="address" autocomplete="off" spellcheck="false" required placeholder="G…" aria-describedby="privacy">
+          <button class="primary">Check</button>
         </div>
-        <div class="screen">@@frame:drill@@</div>
-      </div>
-    </figure>
-    <div class="line receipt-heading">
-      <h3>Recorded testnet drill · <span data-report="date">17 December 2026</span></h3>
-      <a class="textlink" id="report" href="@@report@@" download="afterlight-example.json">Download report</a>
-    </div>
-    <dl class="stats">
-      <div><dt>LFUND issued across three accounts</dt><dd data-report="issued">3,000</dd></div>
-      <div><dt>LFUND retained and locked</dt><dd data-report="retained">1,000</dd></div>
-      <div><dt>Transactions confirmed on testnet</dt><dd data-report="confirmed">11</dd></div>
-    </dl>
-    <details class="receipts" id="receipts" hidden>
-      <summary>Confirmed transactions</summary>
-      <ol></ol>
-    </details>
-  </section>
-
-  <section class="chapter" id="compare" aria-labelledby="fitTitle">
-    <header class="head">
-      <h2 id="fitTitle">Vaults hold the money. Afterlight proves you keep it.</h2>
-      <p class="lede">The tools Stellar teams already run, measured against the failures that actually empty a treasury.</p>
-    </header>
-    <div class="matrix" role="region" aria-labelledby="fitTitle" tabindex="0">
-      <table>
-        <caption class="sr-only">Signer-failure capabilities of Afterlight and the tools Stellar teams use today</caption>
-        <thead>
-          <tr><th scope="col">Product</th><th scope="col">Simulates lost and stolen devices</th><th scope="col">Writes the smallest fix</th><th scope="col">Blocks unsafe signer changes</th><th scope="col">Rehearses a freeze on testnet</th><th scope="col">Holds your funds</th></tr>
-        </thead>
-        <tbody>
-          <tr class="us"><th scope="row"><img src="/mark.svg" width="20" height="20" alt=""> Afterlight<small>Signer assurance</small></th><td data-v="yes">Every combination</td><td data-v="yes">Unsigned, for your wallet</td><td data-v="yes">Before anyone signs</td><td data-v="yes">Recorded receipts</td><td data-v="no">No, by design</td></tr>
-          <tr><th scope="row">Orion Safe<small>Soroban vault</small></th><td data-v="no">—</td><td data-v="no">—</td><td data-v="no">—</td><td data-v="no">—</td><td data-v="yes">Yes</td></tr>
-          <tr><th scope="row">StellarGuard<small>Co-signing with 2FA</small></th><td data-v="no">—</td><td data-v="no">—</td><td data-v="part">Approves each transaction</td><td data-v="no">—</td><td data-v="no">No</td></tr>
-          <tr><th scope="row">Refractor<small>Signature collection</small></th><td data-v="part">Threshold math only</td><td data-v="no">—</td><td data-v="no">—</td><td data-v="no">—</td><td data-v="no">No</td></tr>
-          <tr><th scope="row">Freighter, LOBSTR, xBull<small>Wallets</small></th><td data-v="no">—</td><td data-v="no">—</td><td data-v="no">—</td><td data-v="no">—</td><td data-v="no">Keys only</td></tr>
-          <tr><th scope="row">Range<small>Monitoring</small></th><td data-v="part">Proposal scans</td><td data-v="no">—</td><td data-v="part">Flags risk before signing</td><td data-v="no">—</td><td data-v="no">No</td></tr>
-          <tr><th scope="row">MPC custody<small>Fireblocks and peers</small></th><td data-v="no">—</td><td data-v="no">—</td><td data-v="part">Policy approvals</td><td data-v="part">Vendor incident process</td><td data-v="yes">Yes</td></tr>
-          <tr><th scope="row">Opsec audit firms<small>Human review</small></th><td data-v="part">Manual, point in time</td><td data-v="part">Written advice</td><td data-v="no">—</td><td data-v="part">Run by consultants</td><td data-v="no">No</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="footnote">— means no public evidence was found. From each product’s public documentation, reviewed December 2026. Afterlight works alongside these tools: it holds no funds and never signs for your accounts.</p>
-  </section>
-
-  <section class="chapter audience" aria-labelledby="teamsTitle">
-    <header class="head">
-      <h2 id="teamsTitle">Built for teams with real money in multisig.</h2>
-      <ul class="tags">
-        <li>Protocol treasuries</li><li>Grant programs</li><li>Anchors</li><li>Payment operators</li>
-      </ul>
-    </header>
-    <div class="pricing">
-      <div class="tiers">
-        <div><h3>Free</h3><p>Account check and simulator.</p></div>
-        <div><h3>Paid</h3><p>Continuous assurance and audit evidence, per treasury.</p></div>
-      </div>
-      <p class="note">Pricing is still being tested with early teams.</p>
+        <small id="privacy">Only a public G address is sent to Stellar Horizon. Never paste a private key.</small>
+      </form>
+      <div id="answer" role="status"></div>
     </div>
   </section>
-
-  <section class="chapter specs" aria-labelledby="standardsTitle">
-    <header class="head">
-      <h2 id="standardsTitle">Built on Stellar’s own standards.</h2>
-      <p class="lede">No proprietary formats. Fixes, key proofs and recovery checks use what Stellar wallets and validators already understand.</p>
-    </header>
-    <dl>
-      <div><dt><code>SEP-7</code></dt><dd><b>Signing links</b><span>Every fix opens in your own wallet as a web+stellar:tx link.</span></dd></div>
-      <div><dt><code>SEP-23</code></dt><dd><b>Key encoding</b><span>Every address and signer is validated before it is used.</span></dd></div>
-      <div><dt><code>SEP-53</code></dt><dd><b>Message proofs</b><span>Wallet checks prove key control without signing a transaction.</span></dd></div>
-      <div><dt><code>CAP-87</code></dt><dd><b>ML-DSA</b><span>Post-quantum signature verification in the recorded recovery.</span></dd></div>
-    </dl>
-  </section>
-
-  <section class="chapter scenarios">
-    <div class="line">
-      <h2>Pick a situation to rehearse.</h2>
-      <a class="primary" href="/docs">Read the guide</a>
-    </div>
-    <div class="cases">
-      <a href="/review#laptop"><h3>A missing laptop</h3><p>See what the backup key can still approve.</p>@@frame:case-laptop@@</a>
-      <a href="/drill#rejected"><h3>A stolen key</h3><p>Watch its next payment fail after the freeze.</p>@@frame:case-theft@@</a>
-      <a href="/review#firewall"><h3>An unsafe signer change</h3><p>Block it before anyone signs.</p>@@frame:case-firewall@@</a>
-      <a href="/drill#proof"><h3>A frozen account</h3><p>Check the evidence for the next signer.</p>@@frame:case-proof@@</a>
-    </div>
-  </section>
-
-  <section class="chapter closing" aria-labelledby="closeTitle">
-    <h2 id="closeTitle">Find the gap before a key goes missing.</h2>
-    <ul class="bounds">
-      <li>@@icon:lock@@ Afterlight never asks for your secret key and never signs for your accounts.</li>
-      <li>@@icon:search@@ Account checks are read-only.</li>
-      <li>@@icon:shield@@ Drills use disposable testnet accounts.</li>
-      <li>@@icon:file@@ Recovery is recorded native evidence.</li>
-    </ul>
-    <div class="actions">
-      <a class="primary" href="/review#laptop">Break a sample treasury</a>
-      <a class="secondary" href="/dashboard">Check an account</a>
-    </div>
+  <section class="questions">
+    <h2>Before you begin</h2>
+    <details><summary>Can I recover an account after losing my only key?</summary><p>This switch has to be authorized in advance. Someone with the original key could spend the funds or remove that authorization first. The demo creates a fresh test account to show exactly what a prepared handover does.</p></details>
+    <details><summary>Will the demo touch my wallet?</summary><p>No. Both keys are temporary and stay in this tab. The account uses test XLM with no monetary value. Closing or refreshing the page discards access. Never send funds to the demo account.</p></details>
+    <details><summary>Which path uses a post-quantum key?</summary><p>The live handover uses classic Stellar Ed25519 keys and keeps the same address. The <a href="/demo#lifeboat">recovery experiment</a> uses ML-DSA signatures on Soroban to release a limited amount to a different address. It needs a browser with ML-DSA-65 support.</p></details>
   </section>
 </div>

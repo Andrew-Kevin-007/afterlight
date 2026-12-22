@@ -1,0 +1,25 @@
+<div class="desk">
+  <aside>
+    <a class="wordmark" href="/"><img src="/mark.svg" width="22" height="22" alt="">Afterlight</a>
+    <strong>Workspace</strong>
+    <a class="selected" href="/dashboard">@@icon:table@@ Transaction log</a>
+    <a href="#inspect">@@icon:search@@ Account check</a>
+    <a href="/docs#handover">@@icon:book@@ Documentation</a>
+    <strong>New testnet run</strong>
+    <a href="/demo">@@icon:key@@ Key handover</a>
+    <a href="/demo#challenge">@@icon:play@@ Custom payment</a>
+    <a href="/demo#lifeboat">@@icon:shield@@ Recovery</a>
+  </aside>
+  <div class="document">
+    <div class="crumb">@@icon:panel@@ Workspace <span>/</span> Transaction log <a href="/dashboard" aria-label="Open full console">&#8599;</a></div>
+    <div class="pagebody">
+      <div class="dochead"><h2>Transaction log</h2><a class="primary" href="/demo">+ New run</a></div>
+      <p>Inspect a completed Stellar Testnet run or start your own.</p>
+      <div class="views"><button id="switchLog" aria-pressed="true">@@icon:key@@ Key handover</button><button id="rescueLog" aria-pressed="false">@@icon:shield@@ Recovery</button></div>
+      <table><thead><tr><th>Action</th><th>Result</th><th>Ledger</th></tr></thead><tbody id="ledgerRows"></tbody></table>
+      <p id="note"></p>
+      <button id="recheck">Check records with Stellar</button>
+      <small id="match" role="status"></small>
+    </div>
+  </div>
+</div>

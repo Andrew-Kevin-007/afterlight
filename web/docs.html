@@ -2,6 +2,8 @@ Documentation
 <div class="reading">
   <aside aria-label="Documentation">
     <b>Start</b>
+    <a href="#handover">Live key handover</a>
+    <a href="#lifeboat">Post-quantum recovery</a>
     <a href="#concepts">Concepts</a>
     <a href="#review">Signature rules</a>
     <a href="#read">Read an account</a>
@@ -41,10 +43,17 @@ Documentation
   </aside>
   <article class="book">
     <h1>How Afterlight works</h1>
-    <p class="lead">Afterlight maps every way your signer setup can fail, writes the smallest fix it can verify, and blocks unsafe changes before anyone signs. This guide states exactly what each step computes and where it stops.</p>
+    <p class="lead">An account has an address and a list of keys allowed to act for it. Changing that list lets you keep the address when you retire a key.</p>
+    <h2 id="handover">Live key handover</h2>
+    <p>Start a disposable account on Stellar Testnet. The original key signs the setup. It approves a single future transaction by its hash. A separate trigger account supplies its sequence number so paying from the original account does not invalidate it. A signed payload gates the switch.</p>
+    <p>When the switch lands, one SetOptions operation sets the master weight to zero and installs the backup at weight one. Compare the first payment with the old key’s next attempt and the backup payment. A refusal before inclusion has no ledger record. Recheck included transactions independently in the receipt.</p>
+    <p>This is classic Ed25519. An attacker who acts first can still spend or remove the authorization. Both disposable keys live in the same tab. Do not send funds to the addresses. The older audit tools, scenarios and recorded freeze exercise below are separate from this live run.</p>
+    <h2 id="lifeboat">Post-quantum recovery</h2>
+    <p>In the <a href="/demo#lifeboat">live experiment</a>, the account grants a contract a temporary 10 XLM allowance before the freeze. The original key can no longer pay, but the contract can still move that amount. A separate ML-DSA-65 key signs the activation and the claim to a new account. The new account starts with 5 XLM and sends 8 after the claim. Check both balances to see why the recovery mattered.</p>
+    <p>The original account remains locked. Each phase is a separate transaction. The allowance can expire. Stay in the tab, use only disposable funds and choose a browser with native ML-DSA-65 support. The older freeze exercise below uses a different contract.</p>
     <div class="actions">
-      <a class="primary" href="/review#laptop">Break a sample treasury</a>
-      <a class="secondary" href="/dashboard">Check an account</a>
+      <a class="primary" href="/demo">Try the live demo</a>
+      <a class="secondary" href="/#inspect">Check an account</a>
     </div>
     <nav class="loop" aria-label="The assurance loop">
       <ol>

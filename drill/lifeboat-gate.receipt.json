@@ -1,0 +1,103 @@
+{
+  "network": "Test SDF Network ; September 2015",
+  "label": "[DRILL KEY] Disposable testnet accounts",
+  "wasm": "ef825470f78ac7adae3e69d29aea29f2ae0204922582c14d1392be1185b9b3d1",
+  "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "owner": "GC4TILS37J5Y4PQLB536WAOMCWX7XUVPZBQQ4FWIG2BBA7KGSWQN4VUU",
+  "trigger": "GDD5RT6ACGU33ES4E2N44VGBUI6UJRQ6EQZRD6E76FDFKGOZQP23YEEK",
+  "destination": "GBUD5EYJRJVKED6OJDG6YPI5NCFH5ZTPFVKP3JVMB2FXFEEAIXNYEXV7",
+  "recipient": "GD7ZJ67XYM3OHLJKOIZY3D43TC3Y7MMUJFQ4TBCLFOEZ2P5P5PYNRE5T",
+  "limitStroops": "100000000",
+  "paymentStroops": "80000000",
+  "transactions": [
+    {
+      "step": "Upload gate4",
+      "result": "success",
+      "hash": "a99ee904539806f5f0796e487f9a99a91e17ea456a2a23c13978ef69901a0089",
+      "ledger": 6370039
+    },
+    {
+      "step": "Create accounts",
+      "result": "success",
+      "hash": "09c59d1ee7fe7fa06ee606c167cf5b96db320666718ae71634ddd2e7fc9417c2",
+      "ledger": 6370040
+    },
+    {
+      "step": "Create Lifeboat instance",
+      "result": "success",
+      "hash": "64542b07ef4aad90ac254f7dd1b95e208af29c3cc2ad9fcc867d8403480c7c19",
+      "ledger": 6370041
+    },
+    {
+      "step": "Approve 10 XLM",
+      "result": "success",
+      "hash": "1361e48639f8ae9e8b21a75c69f7729d7f245003f84e71f1ddac11c948163de9",
+      "ledger": 6370042
+    },
+    {
+      "step": "Arm freeze",
+      "result": "success",
+      "hash": "84bb46d2d7422aec498afb26a6b846518d4802740dd74bace975f152c5c35cb9",
+      "ledger": 6370043
+    },
+    {
+      "step": "Missing HashX preimage",
+      "result": "rejected at submission",
+      "code": "tx_bad_auth",
+      "attemptedHash": "c32a070c8e0bce071ca104cea64aa705874206172324341297fc1b89e3135db7"
+    },
+    {
+      "step": "Old key payment",
+      "result": "success",
+      "hash": "0b1534f09df200296cd5cb686290a3ef144fcd6705f2288515c163091b8f2afe",
+      "ledger": 6370044
+    },
+    {
+      "step": "Freeze",
+      "result": "success",
+      "hash": "c32a070c8e0bce071ca104cea64aa705874206172324341297fc1b89e3135db7",
+      "ledger": 6370045
+    },
+    {
+      "step": "Old key payment after freeze",
+      "result": "rejected at submission",
+      "code": "tx_bad_auth",
+      "attemptedHash": "f24c713a5a84ecce86985ac05064cf356e3d75f0c1f480eeab72804d8f568cd7"
+    },
+    {
+      "step": "ML-DSA pull",
+      "result": "success",
+      "hash": "5edb0ffe34f20d1666720fbea71edf1c9d3c06f91da864d1927e43fb31550b7a",
+      "ledger": 6370046
+    },
+    {
+      "step": "Sweep approved XLM",
+      "result": "success",
+      "hash": "4c54cb90d23929b417b8060adba02306e9991f8b6ecf483138a5a2547e1e76fa",
+      "ledger": 6370047
+    },
+    {
+      "step": "ML-DSA claim",
+      "result": "success",
+      "hash": "7522d52705f7a079a196a63c39c2542885047d9ce67d4c769fd3d502c6b14ae1",
+      "ledger": 6370049
+    },
+    {
+      "step": "Replay claim",
+      "result": "refused in simulation",
+      "code": 4
+    },
+    {
+      "step": "Destination payment",
+      "result": "success",
+      "hash": "bc3d55b0ab76f475554a3a53f633e9f91b157fce3fb09c55e15b4fad5211d7b9",
+      "ledger": 6370051
+    }
+  ],
+  "contract": "CB7ERTSRDRZ4E5EWD4G34HJKFKTUOOHSYZRLEYDR5PWQQCCMWFSQOIZS",
+  "expiresAtLedger": 6371041,
+  "frozenStroops": "169993170",
+  "remainingStroops": "69993170",
+  "destinationBeforeStroops": "50000000",
+  "destinationClaimedStroops": "150000000"
+}

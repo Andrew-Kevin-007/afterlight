@@ -67,7 +67,7 @@ export function manifest() {
     if (entries.has(name)) throw Error('Duplicate build path: '+name);
     entries.set(name, typeof value === 'string' ? Buffer.from(value.replaceAll('\r\n', '\n')) : value);
   }
-  for (const template of ['shell.html','public.html','workspace.html']) source(web, template);
+  for (const template of ['console.html','live.html','shell.html','public.html','workspace.html']) source(web, template);
   for (const [path, file] of routes) {
     source(web, file);
     add(path === '/' ? 'index.html' : path.slice(1)+'/index.html', page(path, true));

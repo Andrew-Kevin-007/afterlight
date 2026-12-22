@@ -5,10 +5,14 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import {files,page,policy,routes,vendor,web} from './site.mjs';
-import {frames} from './frames.mjs';
 
 test('hosted pages use only published assets, routes and anchors',()=>{
   for(const file of files)assert.ok(existsSync(new URL(file,web)),file);
+  for(const file of files.filter(name=>name.endsWith('.css'))){
+    const css=readFileSync(new URL(file,web),'utf8');
+    for(const [,asset] of css.matchAll(/url\(\s*['"]?\/([^'")\s]+)['"]?\s*\)/g))
+      assert.ok(files.includes(asset),file+' references unpublished '+asset);
+  }
   for(const path of routes.keys()){
     const html=page(path,true);
     assert.match(html,/data-mode="static"/);
@@ -19,6 +23,7 @@ test('hosted pages use only published assets, routes and anchors',()=>{
       const dest=url.pathname;
       const name=dest.slice(1);
       if(routes.has(dest)){
+        if(dest==='/demo'&&['#challenge','#lifeboat'].includes(url.hash))continue; // Demo modes exercised in scripts/browser-test.mjs.
         if(url.hash&&!['#example','#start-drill','#rejected','#practice-000'].includes(url.hash))
           assert.ok(page(dest,true).includes('id="'+url.hash.slice(1)+'"'),href);
       } else assert.ok(files.includes(name)||vendor.has(name)||name==='report.json',href);
@@ -26,9 +31,8 @@ test('hosted pages use only published assets, routes and anchors',()=>{
   }
   assert.ok(policy.includes("frame-ancestors 'none'"));
 });
-test('hosted code has no wallet connection, mainnet signing or storage of drill seeds',()=>{
+test('the freeze drill signs for testnet',()=>{
   const network=readFileSync(new URL('network.mjs',web),'utf8');
-  assert.doesNotMatch(network,/Networks\.PUBLIC|\.secret\(|\.rawSecretKey\(|localStorage|sessionStorage/);
   assert.match(network,/networkPassphrase:Networks.TESTNET/);
 });
 
@@ -36,19 +40,28 @@ test('public reads and sample pages avoid signing code and the lazy loader pins 
   const hash=createHash('sha384').update(readFileSync(new URL(vendor.get('stellar-sdk.js'),sdk))).digest('base64');
   assert.equal(integrity,'sha384-'+hash);
   for(const path of routes.keys())assert.doesNotMatch(page(path,true),/<script[^>]+src="\/stellar-sdk\.js"/);
-  for(const file of ['network.mjs','rehearsal.mjs','policy.mjs']){
+  for(const file of ['network.mjs','rehearsal.mjs','policy.mjs','lookup.js','demo.js','handover.mjs','receipt.mjs']){
     const code=readFileSync(new URL(file,web),'utf8');
     assert.doesNotMatch(code,/Networks\.PUBLIC|\.secret\(|\.rawSecretKey\(|localStorage|sessionStorage/);
   }
 });
 
-test('landing page fills every frame and publishes the films it plays',()=>{
+test('the landing page opens a dedicated demo with a challenge and proof',()=>{
   const home=page('/',true);
-  assert.doesNotMatch(home,/<iframe|<script[^>]+(?:desk|review)\.js|@@/);
-  for(const id of frames.keys())
-    assert.ok(home.includes('data-frame="'+id+'"')||home.includes('"/frames/'+id)||frames.get(id).fallback&&home.includes('"/'+frames.get(id).fallback.still+'"'),id+' is not on the page');
-  for(const [,src] of home.matchAll(/<img src="\/([^"]+)"/g))assert.ok(files.includes(src),src+' is not published');
-  for(const [,src] of home.matchAll(/data-(?:src|phone)="\/([^"]+)"/g)){
+  const demo=page('/demo',true);
+  for(const html of [home,demo]){
+    assert.equal([...html.matchAll(/<h1\b/g)].length,1);
+    assert.doesNotMatch(html,/<iframe|<script[^>]+(?:desk|review|tour)\.js|@@/);
+    assert.match(html,/testnet/i);
+  }
+  assert.match(home,/<a\b[^>]*href="\/demo"/);
+  assert.match(demo,/<button\b[^>]*id="advance"/);
+  assert.match(demo,/<a\b[^>]*href="\/demo#challenge"/);
+  assert.match(demo,/<a\b[^>]*href="\/demo#lifeboat"/);
+  assert.match(demo,/<button\b[^>]*id="beginRescue"/);
+  assert.match(demo,/<input\b[^>]*id="amount"/);
+  assert.match(demo,/id="proof"/);
+  for(const [,src] of (home+demo).matchAll(/data-(?:src|phone)="\/([^"]+)"/g)){
     assert.ok(files.includes(src),src+' is not published');
     const video=readFileSync(new URL(src,web));
     if(src.endsWith('.webm'))assert.equal(video.readUInt32BE(0),0x1a45dfa3);
@@ -61,23 +74,27 @@ test('wallet checks are message-only and independent from testnet signing',()=>{
   assert.ok(bridge.includes('verifyMessage(message,bytes)'));
   assert.ok(bridge.includes('event.origin!==location.origin'));
   assert.ok(bridge.includes('window.top!==window'));
-  for(const name of ['network.mjs','rehearsal.mjs']){
+  for(const name of ['network.mjs','rehearsal.mjs','demo.js','handover.mjs']){
     const code=readFileSync(new URL(name,web),'utf8');
     assert.doesNotMatch(code,/wallet\.mjs|window\.postMessage|signedBlob/);
   }
 });
 
 test('every module and worker a page script loads is published',()=>{
-  const seen=new Set(),queue=['review.js','desk.js','tour.js','site.js'];
+  const seen=new Set(),queue=[];
+  for(const path of routes.keys()){
+    for(const [,name] of page(path,true).matchAll(/<script\b[^>]*\bsrc="\/([^"]+)"/g))queue.push(name);
+  }
   while(queue.length){
     const name=queue.pop();
     if(seen.has(name))continue;
     seen.add(name);
     assert.ok(files.includes(name),name+' is not published');
     const code=readFileSync(new URL(name,web),'utf8');
-    for(const [,dep] of code.matchAll(/(?:from\s*|import\s*\(\s*|new Worker\(\s*new URL\(\s*)'\.\/([\w.-]+\.m?js)'/g))queue.push(dep);
+    for(const [,dep] of code.matchAll(/(?:from\s*|import\s*(?:\(\s*)?|new Worker\(\s*new URL\(\s*)['"]\.\/([\w.-]+\.m?js)['"]/g))queue.push(dep);
   }
-  assert.ok(seen.has('compiler-worker.mjs')&&seen.has('remedy.mjs')&&seen.has('drills.mjs'));
+  for(const name of ['lookup.js','demo.js','handover.mjs','receipt.mjs','compiler-worker.mjs','remedy.mjs','drills.mjs'])
+    assert.ok(seen.has(name),name+' is unreachable');
 });
 
 test('compiler worker answers each request by id with compile, fixes and firewall results',async()=>{

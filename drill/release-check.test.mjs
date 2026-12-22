@@ -14,6 +14,12 @@ test('release targets must be bare HTTPS origins',()=>{
 const origin='https://example.org';
 const pages=manifest();
 const html=(body,extra={})=>new Response(body,{headers:{...headers,'Content-Type':'text/html',...extra}});
+const servePage=url=>{
+  const path=new URL(url).pathname.replace(/\/$/,'');
+  const bytes=pages.get(path.slice(1)+(path?'/':'')+'index.html');
+  assert.ok(bytes,'Unexpected page '+path);
+  return html(bytes);
+};
 
 test('release checks fail on substituted HTML, lost headers or the wrong media type',async()=>{
   const home=pages.get('index.html');
@@ -31,15 +37,21 @@ test('the verifier only follows a same-origin trailing slash change',async()=>{
     const serve=async(url,options)=>{
       assert.equal(options.redirect,'manual');
       assert.equal(options.credentials,'omit');
-      if(url===origin+'/')return html(pages.get('index.html'));
       if(url===origin+'/review')return new Response(null,{status:308,headers:{Location:location}});
+      if(url!==origin+'/review/')return servePage(url);
       followed=true;
-      assert.equal(url,origin+'/review/');
       return new Response(null,{status:503});
     };
     const safe=location==='/review/';
     await assert.rejects(checkDeployment(origin,serve),safe?/503/:/Unexpected redirect/);
     assert.equal(followed,safe);
+  }
+});
+
+test('the release check rejects a home-page fallback on either demo URL',async()=>{
+  for(const path of ['/demo','/demo/']){
+    const serve=async url=>servePage(url===origin+path?origin+'/':url);
+    await assert.rejects(checkDeployment(origin,serve),error=>error.message==='Content mismatch on '+path);
   }
 });
 
@@ -57,7 +69,8 @@ const drip=(bytes,size,pause,stop=Infinity)=>{
 test('a slow body passes while it keeps sending, and a stalled one names its path',async()=>{
   const home=pages.get('index.html');
   const size=Math.ceil(home.length/6);
-  const slow=async url=>url===origin+'/'?html(drip(home,size,15)):new Response(null,{status:503});
+  const slow=async url=>url===origin+'/'?html(drip(home,size,15)):
+    url===origin+'/review'?new Response(null,{status:503}):servePage(url);
   // Six chunks 15 ms apart outlast the 40 ms idle limit in total, but never between chunks.
   await assert.rejects(checkDeployment(origin,slow,{idle:40}),/Expected HTTP 200 on \/review, got 503/);
   const stalled=async()=>html(drip(home,size,1,2));

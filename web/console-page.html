@@ -1,0 +1,20 @@
+Transaction log
+@@console@@
+<div class="wrap">  <section id="inspect" class="lookup">
+    <div>
+      <h2>Who can sign for your account?</h2>
+      <p class="lead">Look up the keys and permissions on a Stellar Testnet account. This check is read-only.</p>
+    </div>
+    <div>
+      <form id="lookup">
+        <label for="address">Public testnet address</label>
+        <div class="query">
+          <input id="address" autocomplete="off" spellcheck="false" required placeholder="G…" aria-describedby="privacy">
+          <button class="primary">Check</button>
+        </div>
+        <small id="privacy">Only a public G address is sent to Stellar Horizon. Never paste a private key.</small>
+      </form>
+      <div id="answer" role="status"></div>
+    </div>
+  </section>
+</div>

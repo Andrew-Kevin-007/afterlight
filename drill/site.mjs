@@ -2,10 +2,12 @@ import {readFileSync} from 'node:fs';
 import {resolve, published, render} from './frames.mjs';
 
 export const web=new URL('../web/',import.meta.url);
-export const routes=new Map([['/','index.html'],['/review','review.html'],['/dashboard','review.html'],['/drill','dashboard.html'],['/docs','docs.html'],['/support','support.html']]);
+export const routes=new Map([['/','index.html'],['/demo','demo.html'],['/review','review.html'],['/dashboard','console-page.html'],['/drill','dashboard.html'],['/docs','docs.html'],['/support','support.html']]);
 const licensed=process.env.AFTERLIGHT_DIE_GROTESK==='1';
 const media=resolve(web);
 export const files=[...new Set([
+  'demo.js','handover.mjs','lookup.js','receipt.mjs',
+  'lifeboat.mjs','lifeboat-transport.mjs','rescue.js','verify-handover.mjs',
   'style.css','workspace.css','home.css','guide.css','console.css','review.css',
   'wallet.mjs','sdk.mjs','timeline.mjs','review.js','guide-path.mjs','policy.mjs','rehearsal.mjs','tour.js','desk.js',
   'site.js','network.mjs','horizon-read.mjs','scenarios.mjs','compiler.mjs','compiler-worker.mjs','firewall.mjs','remedy.mjs',
@@ -18,19 +20,26 @@ export const files=[...new Set([
 ])];
 export const sdk=new URL('node_modules/@stellar/stellar-sdk/',import.meta.url);
 export const vendor=new Map([['stellar-sdk.js','dist/stellar-sdk.min.js'],['stellar-license.txt','LICENSE']]);
-export const policy="default-src 'self'; connect-src 'self' https://horizon-testnet.stellar.org https://friendbot.stellar.org https://horizon.stellar.org; base-uri 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'none'";
+export const policy="default-src 'self'; connect-src 'self' https://horizon-testnet.stellar.org https://friendbot.stellar.org https://horizon.stellar.org https://soroban-testnet.stellar.org; base-uri 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'none'";
 const load=file=>readFileSync(new URL(file,web),'utf8');
 export function page(path,hosted=false){
   const name=routes.get(path);
-  const workspace=path==='/drill'||path==='/review'||path==='/dashboard';
+  const [title,source]=load(name).trim().split(/\r?\n([\s\S]*)/);
+  if(path==='/'||path==='/demo'||path==='/dashboard'){
+    return load('live.html').replace('@@mode@@',hosted?'static':'local')
+      .replaceAll('@@title@@',()=>title).replace('@@body@@',()=>source)
+      .replace('@@class@@',path==='/dashboard'?'console-page':'public-page')
+      .replace('@@console@@',()=>path==='/dashboard'?load('console.html').replace('<h2>Transaction log</h2>','<h1>Transaction log</h1>'):load('console.html'))
+      .replace(/@@icon:([a-z-]+)@@/g,(_,id)=>'<svg aria-hidden="true"><use href="/icons.svg#'+id+'"/></svg>')
+      .replace('@@script@@',path==='/demo'?'demo':'lookup');
+  }
+  const workspace=path==='/drill'||path==='/review';
   const layout=load(workspace?'workspace.html':'public.html');
   const template=load('shell.html').replace('@@layout@@',()=>layout);
-  const styles=path==='/'?'home':path==='/drill'?'console':workspace?'review':'guide';
-  const script=path==='/drill'?'desk':workspace?'review':path==='/'?'tour':null;
-  const [title,source]=load(name).trim().split(/\r?\n([\s\S]*)/);
-  const body=path==='/dashboard'?source.replace('<h1>Signer review</h1>','<h1>Wallet console</h1>'):source;
-  return template.replaceAll('@@title@@',()=>path==='/dashboard'?'Wallet console':title).replace('@@mode@@',hosted?'static':'local')
-    .replace('@@class@@',name.split('.')[0]).replace('@@body@@',()=>body)
+  const styles=path==='/drill'?'console':workspace?'review':'guide';
+  const script=path==='/drill'?'desk':workspace?'review':null;
+  return template.replaceAll('@@title@@',()=>title).replace('@@mode@@',hosted?'static':'local')
+    .replace('@@class@@',name.split('.')[0]).replace('@@body@@',()=>source)
     .replace('@@font@@',licensed?'die-grotesk.woff2':'inter.woff2')
     .replace('@@styles@@',(licensed?'<link rel="stylesheet" href="/die-grotesk.css">\n':'')+
       (workspace?'<link rel="stylesheet" href="/workspace.css">\n':'')+
