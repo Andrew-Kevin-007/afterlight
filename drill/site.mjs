@@ -6,6 +6,7 @@ export const routes=new Map([['/','index.html'],['/demo','demo.html'],['/review'
 const licensed=process.env.AFTERLIGHT_DIE_GROTESK==='1';
 const media=resolve(web);
 export const files=[...new Set([
+  'runs.mjs','navigation.js','console-tour.mp4','console-tour-phone.mp4',
   'pond.png','lab.png','varial.png','vault.ico','landing.js','landing.css','console-tour.webp','console-tour-phone.webp','console-tour.webm','console-tour-phone.webm',
   'demo.js','handover.mjs','lookup.js','receipt.mjs',
   'lifeboat.mjs','lifeboat-transport.mjs','rescue.js','verify-handover.mjs',
@@ -29,7 +30,7 @@ export function page(path,hosted=false){
   if(path==='/'||path==='/demo'||path==='/dashboard'){
     return load('live.html').replace('@@mode@@',hosted?'static':'local')
       .replaceAll('@@title@@',()=>title).replace('@@body@@',()=>source)
-      .replace('@@type@@',(licensed?'<link rel="stylesheet" href="/die-grotesk.css">':'')+'<link rel="stylesheet" href="/landing.css">')
+      .replace('@@type@@',(path==='/'?'<script type="module" src="/landing.js"></script>':'')+(licensed?'<link rel="stylesheet" href="/die-grotesk.css">':'')+'<link rel="stylesheet" href="/landing.css">')
       .replace('@@class@@',path==='/'?'landing':path==='/dashboard'?'console-page':'public-page')
       .replace('@@console@@',()=>path==='/dashboard'?load('console.html').replace('<h2>Transaction log</h2>','<h1>Transaction log</h1>'):load('console.html'))
       .replace(/@@icon:([a-z-]+)@@/g,(_,id)=>'<svg aria-hidden="true"><use href="/icons.svg#'+id+'"/></svg>')

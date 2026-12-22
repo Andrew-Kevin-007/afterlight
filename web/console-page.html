@@ -1,6 +1,20 @@
 Transaction log
 @@console@@
-<div class="wrap">  <section id="inspect" class="lookup">
+<div class="wrap">
+  <section id="verifyReceipt" class="lookup">
+    <div>
+      <h2>Verify a handover receipt</h2>
+      <p class="lead">Bring the JSON file from a completed <a href="/demo#challenge">Testnet challenge</a>. Check the sender, signatures and approved key change against Stellar.</p>
+    </div>
+    <form id="receiptForm">
+      <label for="receiptFile">Public handover receipt</label>
+      <input type="file" id="receiptFile" accept=".json,application/json" aria-describedby="filePrivacy" required>
+      <small id="filePrivacy">Your file stays in this tab. Verification sends six transaction hashes to Stellar Horizon. Never choose a key file.</small>
+      <button class="primary">Verify with Stellar</button>
+      <div id="receiptResult" role="status"></div>
+    </form>
+  </section>
+  <section id="inspect" class="lookup">
     <div>
       <h2>Who can sign for your account?</h2>
       <p class="lead">Look up the keys and permissions on a Stellar Testnet account. This check is read-only.</p>

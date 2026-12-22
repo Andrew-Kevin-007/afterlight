@@ -2,47 +2,72 @@ Change the key. Keep the account.
 <div class="wrap">
   <section class="hero">
     <h1>Change the key.<br>Keep the account.</h1>
-    <p>Afterlight helps you retire a compromised key and keep paying on Stellar.</p>
+    <p>Retire a stolen key and keep paying from the same Stellar address.</p>
     <div class="actions">
       <a class="primary" href="/demo">Try the live demo</a>
       <a class="secondary" href="/dashboard">Open console</a>
     </div>
   </section>
-  <section class="cinema" id="product" aria-label="Recorded product walkthrough">
+  <section class="cinema" id="product" aria-label="Replay a completed Stellar Testnet run">
     <div class="film">
-      <div class="bar"><i></i><i></i><i></i>@@icon:panel@@<b>Afterlight</b><span>Stellar Testnet</span></div>
-      <video muted loop playsinline preload="none" aria-label="Recording of Afterlight switching between two completed Testnet runs" poster="/console-tour.webp">
-        <source media="(max-width:650px)" src="/console-tour-phone.webm" type="video/webm">
-        <source src="/console-tour.webm" type="video/webm">
-      </video>
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i>@@icon:panel@@@@icon:history@@@@icon:file@@<b><img src="/mark.svg" alt=""> Afterlight</b>@@icon:plus@@<span>Stellar Testnet replay</span></div>
+      <div class="replay">
+        <div class="crumb">@@icon:panel@@ Afterlight <span>/</span> Key handover</div>
+        <div class="paper">
+          <h2>One account, two payments.</h2>
+          <div class="sender"><img src="/stellar.svg" width="18" alt=""> GAO3AM…DQAEUH</div>
+          <div class="history" aria-hidden="true"></div>
+        </div>
+      </div>
+      <video muted playsinline preload="none" aria-label="Console recording of two completed Testnet runs" poster="/console-tour.webp" hidden></video>
     </div>
-    <aside class="overlay"><div class="bar"><i></i><i></i><i></i><b>Payment details</b></div>
-      <strong id="clipTitle">Key handover</strong><p id="clipCopy">The old key lost permission. The backup paid 2.75 XLM from the same address.</p>
-      <a id="clipLink" href="/dashboard">Inspect the records ↗</a>
+    <aside class="overlay" aria-hidden="true">
+      <div class="bar"><i></i><i></i><i></i><b><img src="/stellar.svg" alt=""> Payment details</b></div>
+      <div class="slip">
+        <span id="clipTitle"></span>
+        <strong>2.75 XLM</strong>
+        <p>From <b>GAO3AM…DQAEUH</b></p>
+        <p>To <b>GCKSOY…FVGCX2</b></p>
+        <p>Signing key <b id="signer"></b></p>
+        <div id="clipCopy"></div>
+      </div>
     </aside>
-    <button id="motion" aria-label="Play product film and motion">▶</button>
+    <div class="dock" role="group" aria-label="Playback chapters">
+      <button id="story" aria-pressed="true">@@icon:key@@ Handover</button>
+      <button id="recording" aria-pressed="false">@@icon:play@@ Console film</button>
+    </div>
+    <button id="motion" class="motion" aria-label="Play walkthrough" aria-pressed="false">@@icon:play@@@@icon:pause@@</button>
   </section>
-  <div class="caption">Recorded on Stellar Testnet <span>·</span> <a href="/demo#challenge">Run your own test →</a></div>
+  <div class="caption"><span id="clipStatus" role="status">Recorded on Stellar Testnet</span><a href="#how">Inspect the transactions →</a></div>
 
   <section class="comparison" id="compare">
     <h2>What happens after a key leaks?</h2>
-    <p>Compare the jobs each Stellar tool helps you do.</p>
     <div class="orbit">
       <div class="sheet">
         <div class="cover"></div>
         <div class="inside">
           <h3><img id="toolLogo" src="/mark.svg" alt=""> <span id="toolName">Afterlight</span></h3>
           <div id="task">Test a recovery plan</div>
-          <p id="description">Retire a test key, check that Stellar refuses it and make a payment with the backup.</p>
-          <a id="toolLink" href="/demo">Try the live demo ↗</a>
+          <ul aria-hidden="true" id="toolSteps"></ul>
         </div>
       </div>
-      <div class="brands" aria-label="Compare products">
+      <div class="brands" role="group" aria-label="Select a Stellar tool to compare its workflow">
         <button aria-label="Afterlight" aria-pressed="true"><img src="/mark.svg" alt=""></button>
         <button aria-label="Varial" aria-pressed="false"><img src="/varial.png" alt=""></button>
         <button aria-label="Stellar Lab" aria-pressed="false"><img src="/lab.png" alt=""></button>
         <button aria-label="LOBSTR Vault" aria-pressed="false"><img src="/vault.ico" alt=""></button>
       </div>
+      <div class="exchange">
+        <p id="toolQuestion">Can I retire a key and keep my address?</p>
+        <div><p id="description">Approve the change in advance, switch keys and check that only your backup can pay.</p>
+        <a id="toolLink" href="/demo">Try the live demo ↗</a></div>
+      </div>
+      <button class="motion" id="orbitMotion" aria-pressed="false" aria-label="Play comparison">@@icon:play@@@@icon:pause@@</button>
+    </div>
+    <div class="benefits">
+      <div><h3>Signing a payment</h3><p>A wallet like Varial lets you review and sign a transaction. Stellar checks whether that key still has permission.</p></div>
+      <div><h3>Sharing approval</h3><p>LOBSTR Vault helps add another signer. Configure how much approval a transaction needs before it can go through.</p></div>
+      <div><h3>Changing who can pay</h3><p>Stellar Lab lets you build a signer change by hand. Afterlight tests the whole switch, including the payment that should fail.</p></div>
     </div>
   </section>
   <section id="how" class="evidence">
@@ -52,16 +77,32 @@ Change the key. Keep the account.
       <div><h3>Retire the old key</h3><p>Activate the switch. The original key can still sign, but it has no weight left to spend.</p></div>
       <div><h3>Make the next payment</h3><p>Pay the same recipient with the backup. Check the sender address on both transactions.</p></div>
     </div>
-    @@console@@
+    <div class="flow">
+      <div class="sources" aria-hidden="true">
+        <div>@@icon:shield@@<span>Preapproved change<small>SetOptions</small></span></div>
+        <div>@@icon:key@@<span>Original key<small>Weight 1 → 0</small></span></div>
+        <div>@@icon:key@@<span>Backup key<small>Weight 0 → 1</small></span></div>
+        <div>@@icon:lock@@<span>Payment threshold<small>Weight 1</small></span></div>
+        <div>@@icon:table@@<span>Stellar Testnet<small>2.75 XLM per payment</small></span></div>
+      </div>
+      <div class="lines" aria-hidden="true">
+        <svg viewBox="0 0 300 500" preserveAspectRatio="none"><path d="M0 42L300 458M0 146L300 354M0 250H300M0 354L300 146M0 458L300 42"/></svg>
+        <i></i><i></i><i></i><i></i><i></i><img src="/mark.svg" alt="">
+      </div>
+      @@console@@
+    </div>
+    <button class="motion" id="flowMotion" aria-label="Play transaction paths" aria-pressed="false">@@icon:play@@@@icon:pause@@</button>
   </section>
   <section class="experiments">
-    <h2>Put your recovery plan to the test.</h2>
-    <div class="stack">
-      <a href="/demo"><b>Key handover ↗</b><span>Same address</span><strong>1 XLM</strong>Pay before and after the switch.</a>
-      <a href="/demo#challenge"><b>Your challenge ↗</b><span>Custom payment</span><strong>1–5 XLM</strong>Pick an amount you can trace.</a>
-      <a href="/demo#lifeboat"><b>Frozen account ↗</b><span>Post-quantum recovery</span><strong>10 XLM</strong>Claim the approved amount at a new address. The rest stays locked.</a>
-      <a href="/dashboard"><b>Transaction log ↗</b><span>Independent checks</span><strong>Testnet</strong>Compare the included transactions with Horizon.</a>
+    <div class="row"><h2>Try it on Stellar Testnet.</h2><a class="pill" href="/demo">Start a live run</a></div>
+    <div class="stack" aria-label="Explore Afterlight">
+      <a href="/demo"><b>Key handover</b><div><span>Guided run</span><strong>1 XLM</strong>Pay before and after the switch.<hr>@@icon:key@@ Original key<hr>@@icon:shield@@ Switch signer<hr>@@icon:key@@ Backup key</div></a>
+      <a href="/demo#challenge"><b>Your challenge</b><div><span>Custom payment</span><strong>1–5 XLM</strong>Choose an amount you can trace.<hr>@@icon:table@@ First payment<hr>@@icon:history@@ Retry old key<hr>@@icon:check@@ Compare payments</div></a>
+      <a href="/demo#lifeboat"><b>Frozen account</b><div><span>Post-quantum recovery</span><strong>10 XLM</strong>Claim the approved amount at a new address.<hr>@@icon:freeze@@ Freeze<hr>@@icon:shield@@ ML-DSA-65<hr>@@icon:check@@ Claim</div></a>
+      <a href="/dashboard"><b>Transaction log</b><div><span>Completed runs</span><strong>Testnet</strong>Trace each transaction on Stellar.<hr>@@icon:table@@ Key handover<hr>@@icon:shield@@ Recovery<hr>@@icon:search@@ Check records</div></a>
+      <a href="/dashboard#verifyReceipt"><b>Receipt check</b><div><span>Independent verification</span><strong>JSON</strong>Check a completed handover from another device.<hr>@@icon:file@@ Open receipt<hr>@@icon:key@@ Check signatures<hr>@@icon:check@@ Compare senders</div></a>
     </div>
+    <div class="pager"><button aria-label="Previous examples" disabled>←</button><button aria-label="Next examples">→</button></div>
   </section>
   <section id="inspect" class="lookup">
     <div>

@@ -140,8 +140,34 @@ async function exercise(client,origin){
     await js('document.querySelectorAll(".brands button")[2].click()');
     assert.equal(await text('toolName'),'Stellar Lab');
     await click('motion');
-    await waitFor('document.querySelector("video").currentTime > 0');
+    await waitFor('document.querySelectorAll(".history .seen").length === 2');
+    await click('recording');
+    await waitFor('document.querySelector("video").currentTime > .3 && document.querySelector("video").videoWidth > 0');
+    assert.ok(await js('document.querySelector("video").currentSrc.endsWith("console-tour'+(width===390?'-phone':'')+'.webm")'));
     await click('motion');
+    assert.ok(await js('document.querySelector("video").paused'));
+    await click('motion');
+    await waitFor('document.querySelector("video").currentTime > .8');
+    await click('motion');
+    // Force a second codec on the same page and require decoded frames.
+    await js('document.querySelector("video").canPlayType = type => type.endsWith("mp4") ? "probably" : ""');
+    await click('recording');
+    await waitFor('document.querySelector("video").currentTime > .35 && document.querySelector("video").videoWidth > 0');
+    assert.ok(await js('document.querySelector("video").currentSrc.endsWith(".mp4")'));
+    await click('story');
+    await js('document.querySelector("video").play = () => Promise.reject(new DOMException("blocked","NotAllowedError"))');
+    await click('recording');
+    await waitFor('document.querySelector("#clipStatus").textContent.includes("blocked")');
+    await js('delete document.querySelector("video").play');
+    await click('motion');
+    await waitFor('!document.querySelector("video").paused && document.querySelector("video").currentTime > .2');
+    await js('document.querySelector("video").canPlayType = () => ""');
+    await click('recording');
+    await waitFor('document.querySelector("#clipStatus").textContent.includes("unavailable")');
+    assert.ok(await js('document.querySelector(".replay").checkVisibility()'));
+    await js(`document.querySelector(".mast .${width===390?'hamburger':'resources'}").click()`);
+    assert.ok(await js('document.getElementById("resources").matches(":popover-open")'));
+    await js('document.getElementById("resources").hidePopover()');
     await untouched('/');
     await follow('/demo','Try the live demo',width===1440);
     assert.ok(await js('!!document.querySelector("#advance:enabled")?.checkVisibility()'));
@@ -175,6 +201,16 @@ async function exercise(client,origin){
       await waitFor('document.querySelector("input#amount:enabled")?.checkVisibility()');
     }
     if(path==='/demo/#lifeboat')await rescueReady();
+    if(path==='/dashboard'){
+      await js(`(() => {
+        const data = new DataTransfer();
+        data.items.add(new File(['{"complete":false}'], 'incomplete.json'));
+        document.querySelector('#receiptFile').files = data.files;
+        document.querySelector('#receiptForm').requestSubmit();
+      })()`);
+      await waitFor('document.querySelector("#receiptResult").textContent.includes("No hashes were sent")');
+      await untouched(path);
+    }
     if(path==='/docs/'){
       assert.equal(await js('[...document.querySelectorAll(\'a[href^="#"]\')].filter(a=>!document.getElementById(a.hash.slice(1))).length'),0,'Docs link to a missing anchor');
       for(const id of ['concepts','compiler','fix-rules','firewall','transactions','drills','drift','attestation','organisation','evidence','sdk','smart-accounts','sep30-recovery','key-assurance','post-quantum','presets','agent-guardrails','key-ceremony','incident-runbooks','training-mode','guardian-templates','import-multisig','recovery','limits','standards'])

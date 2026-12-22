@@ -17,7 +17,7 @@ function same(a, b) {
   return keys.length === Object.keys(b).length && keys.every(k => Object.hasOwn(b, k) && same(a[k], b[k]));
 }
 
-function validate(input) {
+export function validateHandover(input) {
   check(input?.complete === true && Array.isArray(input.transactions) && input.transactions.length === 5);
   const report = receipt(input.transactions.map(row => ({...input, ...row})));
   check(same(report, input) && report.transactions[4].ledger <= 0xffffffff);
@@ -76,7 +76,7 @@ function verifyGate(sdk, tx, account, ids) {
 // their two setup transactions are checkable. retryOld has no ledger entry.
 export async function verifyHandover(report, sdk = globalThis.StellarSdk) {
   const {account, recipient, trigger, replacement, handoverHash, amount, transactions,
-    fundingHash, creationHash, creationLedger} = validate(report);
+    fundingHash, creationHash, creationLedger} = validateHandover(report);
   check(sdk?.Networks?.TESTNET === network);
   const included = transactions.filter(t => t.result === 'success');
   const [funding, {tx:create}, {tx:arm}, {tx:pay}, {tx:change}, {tx:payNew}] = await Promise.all([

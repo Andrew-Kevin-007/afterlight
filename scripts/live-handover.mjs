@@ -55,5 +55,18 @@ await withPreview(async (client, origin) => {
   assert.equal(receipt.transactions[2].hash, receipt.handoverHash);
   assert.equal(receipt.transactions[3].code, 'tx_bad_auth');
   assert.doesNotMatch(JSON.stringify(receipt), /\bS[A-Z2-7]{55}\b|secret|private|seed/i);
+  assert.equal(await js('document.getElementById("nextMode").hash'), '#lifeboat');
+  await send('Page.navigate', {url:origin + '/dashboard#verifyReceipt'});
+  await until('document.querySelector("#receiptForm")?.onsubmit != null');
+  await js(`(() => {
+    const data = new DataTransfer();
+    data.items.add(new File([${JSON.stringify(JSON.stringify(receipt))}], 'handover.json'));
+    document.querySelector('#receiptFile').files = data.files;
+    document.querySelector('#receiptForm').requestSubmit();
+  })()`);
+  await until('!document.getElementById("receiptFile").disabled');
+  assert.equal(await js('document.querySelector("#receiptResult code")?.textContent'), receipt.account);
+  assert.equal(await js('document.querySelector("#receiptResult strong")?.textContent'), 'Both 2.75 XLM payments match.');
+  console.log('Downloaded receipt verified in a fresh page.');
   console.log(receipt.account, receipt.transactions.map(t => t.hash || t.code));
 }, 300000);

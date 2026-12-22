@@ -292,4 +292,51 @@ async function record({send,attach,js,errors},origin){
   assert.deepEqual(errors,[]);
 }
 
-await withPreview(record,900000);
+// Produce an H.264 alternative for browsers without VP9. Capture a single
+// pass, at normal speed, from the built WebM using the local browser codecs.
+async function transcode(src) {
+  const video = document.createElement('video');
+  video.muted = true;
+  video.playsInline = true;
+  video.src = src;
+  document.body.replaceChildren(video);
+  await new Promise((resolve,reject) => {
+    video.onloadeddata = resolve;
+    video.onerror = () => reject(Error('Cannot read ' + src));
+  });
+  const stream = video.captureStream();
+  const recorder = new MediaRecorder(stream, {
+    mimeType:'video/mp4;codecs=avc1.42002a', videoBitsPerSecond:3600000,
+  });
+  const chunks = [];
+  recorder.ondataavailable = e => chunks.push(e.data);
+  const done = new Promise((resolve,reject) => {
+    recorder.onstop = resolve;
+    recorder.onerror = e => reject(e.error);
+  });
+  recorder.start();
+  await video.play();
+  await done;
+  if (!video.ended || video.getVideoPlaybackQuality().droppedVideoFrames > 10)
+    throw Error('Incomplete capture of ' + src);
+  const reader = new FileReader();
+  return new Promise(resolve => {
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.readAsDataURL(new Blob(chunks));
+  });
+}
+
+async function mp4({attach,send,js},origin) {
+  await attach();
+  await send('Page.navigate',{url:origin+'/404.html'});
+  await delay(500);
+  for (const name of ['console-tour','console-tour-phone']) {
+    const data = await js('('+transcode.toString()+')("/'+name+'.webm")');
+    const file = Buffer.from(data,'base64');
+    assert.equal(file.toString('ascii',4,8),'ftyp');
+    save(name+'.mp4',file);
+    console.log(name,file.length,'bytes');
+  }
+}
+
+await withPreview(process.argv.includes('--mp4') ? mp4 : record,900000);

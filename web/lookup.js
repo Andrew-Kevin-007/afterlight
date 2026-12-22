@@ -1,5 +1,6 @@
 import {inspect} from './network.mjs';
 import {publicAddress} from './scenarios.mjs';
+import {runs} from './runs.mjs';
 
 const form = document.querySelector('#lookup');
 const input = document.querySelector('#address');
@@ -49,29 +50,13 @@ form.addEventListener('submit', async event => {
 });
 
 
-// These are public receipts, never a substitute for a new run.
-const runs = [
-  [
-    ['Approve the backup',6377414,'d57177882ebced21e94ba26e958d9f3978a866b709b08157de49dab40c51bfca'],
-    ['Send 2.75 XLM',6377415,'7ba66a1e6322e57b8f1fb0970bedbf59a884c279fdde23ff7ca5170d4bd7e746'],
-    ['Switch signing keys',6377416,'934b02b986db216c8a6a5167f8877094b55927975c4e236ac98b561fc8f287f2'],
-    ['Retry the original key'],
-    ['Pay 2.75 XLM with backup',6377417,'977c73d3bf8ac07a2f9f9daa6c70ecfb518ab7e17826e9fa6b908a912a3d0c8b'],
-  ],[
-    ['Freeze the account',6370045,'c32a070c8e0bce071ca104cea64aa705874206172324341297fc1b89e3135db7'],
-    ['Retry the original key'],
-    ['Authorize with ML-DSA',6370046,'5edb0ffe34f20d1666720fbea71edf1c9d3c06f91da864d1927e43fb31550b7a'],
-    ['Move 10 XLM to contract',6370047,'4c54cb90d23929b417b8060adba02306e9991f8b6ecf483138a5a2547e1e76fa'],
-    ['Claim 10 XLM',6370049,'7522d52705f7a079a196a63c39c2542885047d9ce67d4c769fd3d502c6b14ae1'],
-    ['Pay 8 XLM from new address',6370051,'bc3d55b0ab76f475554a3a53f633e9f91b157fce3fb09c55e15b4fad5211d7b9'],
-  ],
-];
 const byId = id => document.getElementById(id);
 const tabs = ['switchLog','rescueLog'].map(byId);
 const verify = byId('recheck');
 let current;
 function view(i) {
   current = i;
+  document.querySelector('.flow')?.classList.toggle('recovery', i === 1);
   tabs.forEach((tab, index) => tab.setAttribute('aria-pressed', String(i === index)));
   byId('match').textContent = '';
   byId('ledgerRows').replaceChildren(...runs[i].map(([action,ledger,hash]) => {
@@ -110,4 +95,38 @@ verify.onclick = async () => {
   } finally { verify.disabled = false; }
 };
 
-if (document.querySelector('.cinema')) import('./landing.js');
+const receiptForm = byId('receiptForm');
+if (receiptForm) {
+  const picker = byId('receiptFile');
+  const submit = receiptForm.querySelector('button');
+  const output = byId('receiptResult');
+  picker.onchange = () => output.replaceChildren();
+  receiptForm.onsubmit = async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    const [file] = picker.files;
+    submit.disabled = picker.disabled = true;
+    let report;
+    try {
+      if (!file || file.size > 16384) throw Error();
+      const {verifyHandover, validateHandover} = await import('./verify-handover.mjs');
+      report = validateHandover(JSON.parse(await file.text()));
+      output.textContent = 'Checking the signatures and payment records…';
+      const {loadSdk} = await import('./sdk.mjs');
+      await loadSdk();
+      await verifyHandover(report);
+      const summary = document.createElement('strong');
+      summary.textContent = 'Both ' + report.amount + ' XLM payments match.';
+      const address = document.createElement('code');
+      address.textContent = report.account;
+      output.replaceChildren(summary, address,
+        'Same sender and recipient. The signatures and approved key change match Stellar. The refused attempt has no ledger entry and cannot be verified independently.');
+    } catch {
+      output.textContent = report
+        ? 'Could not verify the receipt. Check the file and connection. Testnet history can expire.'
+        : 'Choose a complete Afterlight handover JSON file (up to 16 KB). No hashes were sent.';
+    } finally {
+      submit.disabled = picker.disabled = false;
+    }
+  };
+}

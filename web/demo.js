@@ -113,6 +113,11 @@ function update(event, index) {
   showEvent(event, index);
   el('save').hidden = false;
   el('verify').hidden = !report.complete;
+  el('nextRun').hidden = !report.complete;
+  if (report.complete && location.hash === '#challenge') {
+    el('nextMode').href = '/demo#lifeboat';
+    el('nextMode').textContent = 'Try post-quantum recovery →';
+  }
   el('checked').textContent = '';
 }
 

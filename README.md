@@ -31,7 +31,7 @@ In a browser run, [the account approved a specific change](https://stellar.exper
 
 The [handover](web/handover.mjs) preauthorizes one SetOptions transaction with a signed-payload condition. A separate trigger account supplies the sequence number, leaving the payment account free to transact. A single operation retires the master key and installs the selected backup. Both are classic Ed25519 keys. An attacker who acts first can still spend or remove the authorization.
 
-Verify a completed download independently using `node drill/verify-handover.mjs path/to/receipt.json`. The [verifier](web/verify-handover.mjs) decodes transaction envelopes, checks signatures, amounts, account identities and the committed switch, and relies on Horizon for inclusion. The refusal cannot be independently authenticated from the file.
+Open a completed download in the [receipt checker](http://127.0.0.1:4191/dashboard#verifyReceipt) on another device running Afterlight or use `node drill/verify-handover.mjs path/to/receipt.json`. The file stays local. The [verifier](web/verify-handover.mjs) requests six public records from Horizon, decodes transaction envelopes and checks signatures, amounts, account identities and the committed switch. The refusal cannot be independently authenticated from the file.
 
 ### Recovery to a new address
 

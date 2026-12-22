@@ -10,6 +10,7 @@
   <link rel="icon" href="/mark.svg">
   <link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/home.css">
+  <script type="module" src="/navigation.js"></script>
   <script type="module" src="/@@script@@.js"></script>
 @@type@@
 </head>
@@ -17,10 +18,20 @@
   <a href="#main" class="skip">Skip to content</a>
   <header class="mast">
     <nav aria-label="Product">
-      <a href="/#product">Product</a><a href="/#how">How it works</a><a href="/#compare">Compare</a><a href="/docs#handover">Docs</a>
+      <a href="/#product">Product</a><a href="/#how">How it works</a><a href="/#compare">Compare</a><button popovertarget="resources" class="resources">Resources @@icon:chevron@@</button>
     </nav>
     <a href="/" class="center-logo" aria-label="Afterlight home"><img src="/mark.svg" width="40" height="40" alt=""></a>
     <div class="right"><a href="/#inspect">Check an account</a><a href="/dashboard">Console</a><a class="nav-action" href="/demo">Try Afterlight</a></div>
+    <button popovertarget="resources" class="hamburger" aria-label="Open navigation">@@icon:menu@@</button>
+    <div id="resources" popover>
+      <div class="mobile-links">
+        <a href="/#product">Product</a><a href="/#how">How it works</a><a href="/#compare">Compare</a>
+        <a href="/dashboard">Console</a><a href="/#inspect">Check an account</a>
+      </div>
+      <a href="/docs#handover">@@icon:book@@ Documentation</a>
+      <a href="/dashboard#verifyReceipt">@@icon:file@@ Verify a receipt</a>
+      <a href="/support">@@icon:help@@ Support</a>
+    </div>
   </header>
   <main id="main">@@body@@</main>
   <footer>

@@ -12,11 +12,15 @@ Build the static site before recording. The existing browser helper opens an iso
 node drill/build-site.mjs
 node scripts/record-tour.mjs --console
 node drill/build-site.mjs
+node scripts/record-tour.mjs --mp4
+node drill/build-site.mjs
 node scripts/browser-test.mjs
 node drill/release-check.mjs
 ```
 
-The desktop and phone clips are silent 30 fps VP9 files. Update their WebP posters together. If the timing changes, recheck the overlay cue points in web/landing.js. The play control also controls logo motion. Reduced motion and data saver preferences start with a still. Live actions always open a separate testnet run.
+The first chapter displays the completed handover from [the public transaction list](../web/runs.mjs) with shortened sender and recipient addresses. Update the addresses and amount in the page if the example changes. The second chapter plays the console recording. Both chapters are available from the dock. Live actions open a separate Testnet run.
+
+The desktop and phone captures use silent VP9 video at 30 fps and WebP posters. The MP4 pass needs a Chromium browser with H.264 MediaRecorder support. The player retries the other encoding on a media error or stall. If neither plays, the handover remains available. Blocked autoplay can be resumed with the play control. Each section has independent motion controls. Reduced motion and data saver preferences start with the completed handover paused.
 
 ## Comparison sources
 
