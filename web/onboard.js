@@ -46,6 +46,7 @@ start.onclick=async()=>{
       const session=await post('login',{signature});
       if(session.address!==address)throw Error();
       timer=setTimeout(()=>location.reload(),900000);
+      el('getWallet').hidden=true;
       end.hidden=false;el('opt').hidden=true;start.textContent='Refresh review';
     }
     status.textContent='Reading signer weights from Stellar…';

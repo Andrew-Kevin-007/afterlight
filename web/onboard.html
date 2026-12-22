@@ -3,12 +3,16 @@ Mainnet wallet review
   <div>
     <p>Stellar Mainnet · Read only</p>
     <h1 id="reviewTitle">Could one key spend your funds?</h1>
-    <p class="lead" id="reviewIntro">Connect Varial or Freighter and sign a login message to check your account’s payment and recovery settings. No transaction or wallet changes.</p>
+    <p class="lead" id="reviewIntro">Connect the Varial (Freighter) browser extension and sign a login message to check your payment and recovery settings. No transaction or wallet changes.</p>
     <label id="opt"><input type="checkbox" id="consentCount"> Count my wallet and completed reviews in public totals.</label>
     <button class="primary" id="connect">Connect wallet →</button> <button id="signout" hidden>Sign out</button>
     <p role="status" id="authStatus"></p>
+    <div id="getWallet">
+      <b>Need a wallet?</b> Get Varial (Freighter) for <a href="https://chromewebstore.google.com/detail/freighter/bcacfldlkkdogcmkkibnjlakofdplcbk" target="_blank" rel="noopener noreferrer">Chrome ↗</a> · <a href="https://addons.mozilla.org/en-US/firefox/addon/freighter/" target="_blank" rel="noopener noreferrer">Firefox ↗</a> · <a href="https://help.varialwallet.com/article/debwabbw3h-get-started-with-freighter" target="_blank" rel="noopener noreferrer">Setup guide ↗</a>
+      <p>Create a wallet in the extension, keep the recovery phrase private and select Mainnet. Return here and refresh. A new address needs an active account before it can be reviewed.</p>
+    </div>
     <small>Sign-in lasts 15 minutes. The service uses your public address to read Stellar and keeps a session cookie. Opting in saves an address hash, dates and a review count. Anyone with your public address could match its hash.</small>
-    <p><a href="/protect">Try recovery on Testnet →</a></p>
+    <p><a href="/protect?jury=1">Try the jury demo without a wallet →</a></p>
   </div>
   <section>
     <div>

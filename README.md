@@ -8,6 +8,8 @@
 
 ## How to run
 
+[Start the two-part jury demo](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=1). Disconnect one app and keep another paying, then recover a separate account with 1,000 app permissions. Use **Verify on Stellar** at the end of each part. Download each receipt before changing pages. [Read the walkthrough](https://afterlight-stellar.afterlight-stellar.workers.dev/docs#jury).
+
 The public Worker serves a read-only Mainnet wallet review at `/wallet`. A one-use wallet signature starts a 15-minute session. The server checks the signed origin, address, consent and expiry. Opt-in totals at `/api/usage` count unique wallet addresses and successful reviews. They do not establish unique people. Local static previews lack the authentication backend. See [deployment](docs/deployment.md).
 
 For everyday app access, choose **Try automatic disconnect with 3 apps** at `/protect`. In the live Testnet run [app 1 paid](https://stellar.expert/explorer/testnet/tx/31a0bbec2acf4e112ab57cafab4ed757b0e089742119b6e331f52bd9e63b3d72), [a signed request above its cap disconnected it](https://stellar.expert/explorer/testnet/tx/c31b0cc62753582dd484004431e7ec3d7341b91454bfb13664c4b9755993eda1) and [app 2 paid in the next ledger](https://stellar.expert/explorer/testnet/tx/40d2109da368acb7d5ee09ae48685d539ac01eb62f3ca42ed5a7f49bb6c64757). Testnet recovery and Mainnet review are separate.

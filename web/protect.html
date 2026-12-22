@@ -3,12 +3,24 @@ The 1,000-key challenge
   <nav class="path" aria-label="Experiments"><a href="/protect" aria-current="page">1,000 keys</a><a href="/demo">Handover</a><a href="/demo#challenge">Custom<span> payment</span></a><a href="/demo#lifeboat">Freeze<span> &amp; recover</span></a></nav>
   <section class="trade">
     <div class="directive">
+      <div id="jury" hidden>
+        <a href="/docs#jury" target="_blank" rel="noopener">Jury guide ↗</a>
+        <strong id="chapter"></strong>
+        <progress id="steps" aria-label="Confirmed steps"></progress>
+        <div id="delta" aria-live="polite"></div>
+      </div>
       <div class="onchain"><img src="/stellar.svg" width="19" height="19" alt=""> Stellar Testnet <span id="act">· Live challenge</span></div>
       <h1 id="title">How much could a stolen key spend?</h1>
       <p class="lead" id="prompt">Try it on a fresh Stellar account. Spend with a copy of its key, give 1,000 more keys access, then take back control.</p>
       <button class="primary" id="go" disabled>Start the challenge →</button>
       <button id="guardMode">Try automatic disconnect with 3 apps</button>
       <p id="progress" role="status"></p>
+      <div id="inspectRun" hidden>
+        <button id="checkRun">Verify on Stellar</button>
+        <p id="checkResult" role="status"></p>
+        <a href="#evidence">Inspect ledger evidence ↓</a>
+        <a id="nextChapter"></a>
+      </div>
       <button id="release" hidden>Release 300 test XLM instead</button>
       <button id="veto" hidden>Cancel this recovery instead</button>
       <details id="consequence" hidden><summary>What cancelling does</summary><p>The one-time stop code keeps the original daily key active and permanently disables proof recovery. Old app permissions stay revoked. This ends the challenge.</p><button id="cancelProof">Use the stop code</button></details>
@@ -39,7 +51,7 @@ The 1,000-key challenge
       </div>
     </div>
   </section>
-  <section class="verification">
+  <section class="verification" id="evidence">
     <div class="proofHead"><h2>Ledger evidence</h2><button id="download" hidden>Download receipt ↓</button></div>
     <div id="origin" hidden>
       <div>Same account <a id="sender" target="_blank" rel="noopener noreferrer"></a></div>

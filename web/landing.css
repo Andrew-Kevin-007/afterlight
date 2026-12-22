@@ -5,6 +5,10 @@ body {font-family:"Die Grotesk",Inter,Arial,sans-serif;--gutter:max(24px, (100% 
 .walletReview p,.walletReview label,.walletReview small{display:block;margin:18px 0;line-height:1.5;color:#505450;overflow-wrap:anywhere}
 .walletReview button{border-radius:40px;border:0;padding:13px 21px;background:#eee}
 .walletReview button.primary{background:#111;color:white}
+#getWallet{margin-top:20px;padding-top:16px;border-top:1px solid #dededb;font-size:15px;line-height:1.7}
+#getWallet p{margin:6px 0}
+.walletReview a,.hero .juryLink{text-decoration:underline;text-underline-offset:4px}
+.hero .juryLink{display:inline-block;margin-top:16px;font-size:15px;color:#42564c}
 #opt{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-weight:480}
 #consentCount{flex:none;width:18px;height:18px;margin:3px 0 0;accent-color:#115940}
 .walletReview section{background:#075234 url(/pond.png) center/cover;padding:clamp(18px,4vw,58px);border-radius:22px}

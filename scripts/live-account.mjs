@@ -3,13 +3,15 @@ import assert from 'node:assert/strict';
 import {setTimeout as pause} from 'node:timers/promises';
 import {withPreview} from './browser.mjs';
 
-if (process.argv.slice(2).join(' ') !== '--testnet') throw Error('Pass --testnet for a disposable live challenge.');
+const args=process.argv.slice(2).join(' ');
+if (!['--testnet','--testnet --guard'].includes(args)) throw Error('Pass --testnet for a disposable live challenge.');
+const guard=args.endsWith('--guard');
 await withPreview(async (client,url)=>{
   await client.attach();
   const {js,send,errors}=client;
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,mobile:true,deviceScaleFactor:1});
   await send('Network.setBlockedURLs',{urls:['https://horizon.stellar.org/*']});
-  await send('Page.navigate',{url:url+'/protect'});
+  await send('Page.navigate',{url:url+'/protect?jury='+(guard?'1':'2')});
   const deadline=Date.now()+360000;
   let steps=0;
   while (Date.now()<deadline) {
@@ -30,12 +32,16 @@ await withPreview(async (client,url)=>{
     assert.ok(!errors.includes('script exception'));
     if(state.status==='alert')throw Error('Stopped after '+steps+' steps. '+state.error);
     if(state.done){
-      assert.equal(steps,9);
-      assert.equal(state.links,11);
+      assert.equal(steps,guard?6:9);
+      assert.equal(state.links,guard?7:11);
       assert.equal(state.balance,'88');
       assert.equal(await js('document.documentElement.scrollWidth<=innerWidth'),true);
-      assert.match(await js("document.querySelector('#proofData').textContent"),/One writable ledger entry/);
-      console.log('Same-address recovery complete. Confirmed transaction links',state.links);
+      if(!guard)assert.match(await js("document.querySelector('#proofData').textContent"),/One writable ledger entry/);
+      assert.ok(await js("document.querySelector('#checkRun').checkVisibility()"));
+      await js("document.querySelector('#checkRun').click()");
+      while(await js("document.querySelector('#checkRun').disabled")&&Date.now()<deadline)await pause(400);
+      assert.ok(await js("document.querySelector('#checkResult').textContent.startsWith('"+state.links+" transactions verified')"));
+      console.log('Jury chapter complete. Verified transactions',state.links);
       return;
     }
     if(state.ready) {

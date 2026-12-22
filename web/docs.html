@@ -2,6 +2,8 @@ Documentation
 <div class="reading">
   <aside aria-label="Documentation">
     <b>Start</b>
+    <a href="#jury">Jury demo</a>
+    <a href="#wallet-setup">Create a wallet</a>
     <a href="#shared-limit">The 1,000-key challenge</a>
     <a href="#handover">Live key handover</a>
     <a href="#lifeboat">Post-quantum recovery</a>
@@ -45,6 +47,24 @@ Documentation
   <article class="book">
     <h1>How Afterlight works</h1>
     <p class="lead">See what can leave a Stellar account, who can spend it and how to keep the address when you need to take back control.</p>
+    <h2 id="jury">Two ways to stop a payment</h2>
+    <p><a href="/protect?jury=1"><b>Start the jury demo →</b></a> Use a browser with ML-DSA-65 support. Each part creates a separate disposable Stellar Testnet account. You need no wallet, deposit or sign-in. Keep the tab open and download each receipt before leaving.</p>
+    <h3>Part 1 · Can one app lose access while another keeps paying?</h3>
+    <p>Connect three apps. Pay 1 test XLM with app 1, then have it request 6 against its 5 XLM cap. Watch the active count drop from three to two. The revocation transaction succeeds while the amount sent stays unchanged. Pay with app 2 immediately. Check both ledger entries.</p>
+    <p>Automatic disconnect is opt-in. A valid signed request above the grant’s full cap must reach the contract. Using up a remaining allowance only declines a payment. A single revoked grant leaves other grants intact, including separate grants to the same app.</p>
+    <h3>Part 2 · What if the daily key itself is stolen?</h3>
+    <p><a href="/protect?jury=2">Start the recovery test</a>. Compare the address and permission epoch before and after recovery. Retry the two old permissions, then pay with the replacement. The countdown gives the owner a chance to stop activation. The old permissions already expired when the proof was accepted.</p>
+    <p>Choose <b>Verify on Stellar</b> after each completed run. The browser fetches the included transactions again and checks their operations and outcomes. For a separate check, import the JSON in the <a href="/dashboard#verifyReceipt">receipt verifier</a>. If Testnet is unavailable, the console also offers a recorded run. Older transactions may expire from RPC history.</p>
+    <p>On a fresh run, try releasing the waiting payment after it matures, or cancel recovery with the stop code. These choices change the outcome. A cancelled recovery ends the exercise early.</p>
+    <h2 id="wallet-setup">Create a wallet and review your account</h2>
+    <p>Afterlight connects to the Varial (Freighter) browser extension. Official downloads and instructions are available here.</p>
+    <p><a href="https://chromewebstore.google.com/detail/freighter/bcacfldlkkdogcmkkibnjlakofdplcbk" target="_blank" rel="noopener noreferrer">Chrome ↗</a> · <a href="https://addons.mozilla.org/en-US/firefox/addon/freighter/" target="_blank" rel="noopener noreferrer">Firefox ↗</a> · <a href="https://help.varialwallet.com/article/debwabbw3h-get-started-with-freighter" target="_blank" rel="noopener noreferrer">Setup guide ↗</a></p>
+    <ol>
+      <li>Create the wallet inside the extension. Store its recovery phrase privately offline. Never enter it in Afterlight.</li>
+      <li>Select Mainnet, unlock the extension and reload <a href="/wallet">Wallet review</a>. A newly created address may have no active Stellar record yet. You can run the entire jury demo without funding anything.</li>
+      <li>Connect and check the origin, account and consent in the login message. Reject any transaction request. The one-use challenge expires after 90 seconds. Sign out when finished or the session expires after 15 minutes.</li>
+    </ol>
+    <p>This review reads public signer rules. It does not enable spending controls. Counting is optional. With consent, a successful review updates an address hash, dates and review count. <a href="/wallet#usage">Public totals</a> count wallets and reviews. A person can have several wallets. See <a href="/support#privacy">data and privacy</a>.</p>
     <h2 id="shared-limit">The 1,000-key challenge</h2>
     <p>Open the <a href="/protect">live challenge</a> in a browser with ML-DSA-65 support. It creates a fresh Testnet account. A Soroban contract gets a temporary allowance for test XLM. The original key loses its signing weight. A separate sponsor pays fees.</p>
     <ol>
@@ -108,7 +128,7 @@ Documentation
 
     <h3 id="read">Read an account</h3>
     <ol>
-      <li>In the <a href="/dashboard">wallet console</a>, choose the public network or testnet. Paste the 56-character address beginning with G from your wallet’s receive screen. Never enter a secret key or recovery phrase.</li>
+      <li>In the <a href="/review#check">signer review</a>, choose the public network or testnet. Paste the 56-character address beginning with G from your wallet’s receive screen. Never enter a secret key or recovery phrase.</li>
       <li>Choose <b>Read account</b>. Your browser sends the public address directly to Stellar Horizon. Check the network, address and time displayed above the keys.</li>
       <li>Under <b>Group keys by device</b>, give keys stored together the same letter. The map stays in this tab and assumes each key lives on exactly one device.</li>
       <li>Mark a key <b>Lost</b> to remove it from use, or <b>Exposed</b> to give its weight to an attacker and remove it from your side.</li>
@@ -116,7 +136,7 @@ Documentation
     <p>Before a planned signer rotation, choose <b>Save baseline</b> to keep one snapshot in this browser. After the change, read the account again to compare keys, weights and thresholds. <b>Forget baseline</b> removes the saved copy.</p>
 
     <h3 id="verification">Verify a wallet</h3>
-    <p>Open the <a href="/dashboard">wallet console</a> and choose the network matching your Varial (Freighter) extension. Select <b>Connect wallet</b>. Compare the public address and origin before choosing <b>Verify key</b>. Approve only the Afterlight message. Reject any transaction prompt.</p>
+    <p>Open the <a href="/review#check">signer review</a> and choose the network matching your Varial (Freighter) extension. Select <b>Connect wallet</b>. Compare the public address and origin before choosing <b>Verify key</b>. Approve only the Afterlight message. Reject any transaction prompt.</p>
     <p>The browser verifies a <a href="https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md">Stellar signed message</a> bound to this site, address, network, a random nonce and a 90-second expiry. The signature stays in memory during the check. The result proves possession of the address key at the time shown. Even a disabled master key can sign a message. The account’s signing rules still determine authority.</p>
     <p>The public address checker works without signing in. The separate wallet review uses a 15-minute session. Clear the review to discard its local result. Remove site permissions separately in the wallet. To use another wallet, skip verification and read a public address.</p>
 

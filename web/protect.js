@@ -31,6 +31,8 @@ const focused={
 };
 el('guardMode').onclick=()=>{
   guard=!guard;
+  document.querySelector('.path [aria-current]').textContent=guard?'3 apps':'1,000 keys';
+  document.title=(guard?'Disconnect one app':'The 1,000-key challenge')+' | Afterlight';
   const [title,prompt,button]=guard?focused.start:initial;
   el('title').textContent=title;
   el('prompt').textContent=prompt;
@@ -39,6 +41,56 @@ el('guardMode').onclick=()=>{
   el('facts').lastElementChild.innerHTML=guard?'Automatic disconnect <b>Above 5 XLM per request</b>':'Recovery <b>Same address</b>';
 };
 const initial=[el('title').textContent,el('prompt').textContent,go.textContent];
+const part=new URLSearchParams(location.search).get('jury');
+const tour=part==='1'||part==='2';
+const steps=part==='1'?['start','pay','grant','spend','overCap','otherApp']:['start','pay','grant','spend','queue','recover','finish','retry','restore'];
+function chapter(step){
+  if(!tour)return;
+  const completed=steps.indexOf(step);
+  el('steps').max=steps.length;
+  el('steps').value=completed<0?steps.length:completed;
+  el('chapter').textContent=part==='1'?'Part 1 of 2 · Isolate one app':'Part 2 of 2 · Recover the account';
+}
+function compare(before,after){
+  if(!tour||!before)return;
+  const changes=[];
+  if(before.active!==after.active)changes.push('App keys '+before.active.toLocaleString('en-US')+' → '+after.active.toLocaleString('en-US'));
+  if(before.epoch!==after.epoch)changes.push('Epoch '+before.epoch+' → '+after.epoch);
+  const sent=after.settled-before.settled;
+  changes.push(xlm(sent)+' XLM sent');
+  if(before.atRisk!==after.atRisk)changes.push('Exposure '+xlm(before.atRisk)+' → '+xlm(after.atRisk)+' XLM');
+  el('delta').textContent=changes.join(' · ');
+  animate(el('delta'));
+}
+if(tour){
+  if(part==='1')el('guardMode').click();
+  el('guardMode').hidden=true;
+  el('jury').hidden=false;
+  el('restart').href='/protect?jury='+part;
+  chapter('start');
+}
+function showEvidence(){
+  el('inspectRun').hidden=false;
+  el('nextChapter').href=guard?'/protect?jury=2':'/docs#jury';
+  el('nextChapter').textContent=guard?'Part 2 · Recover a fresh account →':'Explore the other outcomes →';
+  el('checkResult').textContent='Save your receipt below before leaving this page.';
+}
+el('checkRun').onclick=async()=>{
+  const button=el('checkRun'),result=el('checkResult');
+  button.disabled=true;
+  result.textContent='Reading transactions and checking their outcomes against Stellar Testnet…';
+  try{
+    const {verifyAccountReceipt}=await import('./verify-account.mjs');
+    const count=await verifyAccountReceipt(session.receipt());
+    result.textContent=count+' transactions verified on Stellar. '+(guard?
+      'The over-cap request revoked one permission. A different app paid next.':
+      'Both old payments failed. The replacement paid from the same address.')+
+      ' Local signatures and pre-submission refusals are outside this check.';
+    button.textContent='Verify again';
+  }catch{
+    result.textContent='Verification incomplete. Inspect the ledger links or save the receipt and retry in the console.';
+  }finally{button.disabled=false;}
+};
 const status = text => { el('progress').textContent = text; };
 const animate = node => {
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -103,6 +155,9 @@ function update(s) {
 }
 function render(s) {
   action = s.next;
+  compare(state,s);
+  if(action!=='cancelled')chapter(action);
+  if(action==='done'||action==='isolated')showEvidence();
   const [title,prompt,button] = (guard && focused[action]) || scenes[action];
   el('title').textContent = title;
   el('prompt').textContent = prompt;

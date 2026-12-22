@@ -198,6 +198,7 @@ async function exercise(client,origin){
       await untouched('/#inspect');
     }
     if(path==='/wallet'){
+      assert.deepEqual(await js('[...document.querySelectorAll("#getWallet a")].map(a=>a.hostname)'),['chromewebstore.google.com','addons.mozilla.org','help.varialwallet.com']);
       assert.equal(await js('document.querySelector("#consentCount").checked'),false);
       assert.ok(await js('document.querySelector("#connect").checkVisibility()'));
     }
@@ -223,6 +224,14 @@ async function exercise(client,origin){
       })`);
       assert.match(await text('keyInfo'),/1,000/);
       await untouched(path);
+      for(const part of [1,2]){
+        await open('/protect?jury='+part);
+        await waitFor('document.querySelector("#jury")?.checkVisibility()');
+        assert.match(await text('title'),part===1?/Disconnect one app/:/stolen key/);
+        assert.equal(await js('document.querySelector("#steps").value'),0);
+        for(const width of [320,390,1440])await layout(path,width);
+        await untouched(path);
+      }
     }
     if(path==='/demo/#challenge'){
       await waitFor('document.querySelector("input#amount:enabled")?.checkVisibility()');
