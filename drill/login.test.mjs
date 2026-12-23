@@ -75,3 +75,19 @@ test('wallet login binds origin and address, consumes challenges and counts only
   assert.equal(inactive.payments,null);
   assert.deepEqual(await totals(),{wallets:1,reviews:2});
 });
+
+test('every published clip goes through the Worker range handler',async()=>{
+  const {default:config}=await import('../cloudflare.config.ts');
+  const {files}=await import('./site.mjs');
+  const routes=config.worker.assets.runWorkerFirst;
+  const ASSETS={fetch:async()=>new Response('abcdef')};
+  const clips=files.filter(name=>/\.(mp4|webm)$/.test(name));
+  assert.ok(clips.includes('afterlight-payroll.webm'));
+  for(const name of clips){
+    const path='/'+name;
+    assert.ok(routes.some(p=>p.endsWith('*')?path.startsWith(p.slice(0,-1)):path===p),path);
+    const response=await worker.fetch(new Request('https://example.org'+path,{headers:{Range:'bytes=2-3'}}),{ASSETS});
+    assert.equal(response.status,206,path);
+    assert.equal(await response.text(),'cd');
+  }
+});
