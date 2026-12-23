@@ -1,4 +1,4 @@
-// Keys stay in closures in the active tab. Only the public key and signature cross this boundary.
+// Daily keys stay in memory. A receiver may explicitly retain a non-exportable CryptoKey.
 const text = s => new TextEncoder().encode(s);
 export const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 export const random32 = () => crypto.getRandomValues(new Uint8Array(32));
@@ -56,7 +56,7 @@ export function digests(sdk, contract, owner, label) {
   };
 }
 
-export async function dailyKey() {
+export async function generatePair() {
   const name = 'ML-DSA-65';
   let pair;
   try {
@@ -64,6 +64,13 @@ export async function dailyKey() {
   } catch {
     throw Error('This browser cannot create ML-DSA-65 keys. Try a current Chromium browser or the classic handover.');
   }
+  return pair;
+}
+
+export async function dailyKey(saved) {
+  const pair = saved ?? await generatePair();
+  const name = 'ML-DSA-65';
+  check(pair.privateKey.algorithm.name === name && !pair.privateKey.extractable);
   const key = new Uint8Array(await crypto.subtle.exportKey('raw-public', pair.publicKey));
   check(key.length === 1952);
   return {key, async sign(action, digest) {

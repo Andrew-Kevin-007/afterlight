@@ -14,7 +14,8 @@ async function wait(c,expression){
   throw Error('Timeout at '+expression);
 }
 async function setup(c,url,mode){
-  await c.attach();
+  if(mode!=='resume')await c.attach();
+  else mode='receiver';
   await c.send('Network.setBlockedURLs',{urls:['https://horizon.stellar.org/*']});
   await c.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,mobile:true,deviceScaleFactor:1});
   await c.send('Page.navigate',{url:url+'/protect?jury='+mode});
@@ -34,8 +35,17 @@ async function transfer(c,data){
 }
 await withPreview(async(b,url)=>{
   await setup(b,url,'receiver');
+  await b.js('document.querySelector("#rememberKey").click();document.querySelector("#go").click()');
+  await wait(b,'!!window.publicFile');
+  const request=await b.js('window.publicFile');
+  await b.send('Page.navigate',{url:'about:blank'});
+  await delay(400);
+  await setup(b,url,'resume');
+  await wait(b,'document.querySelector("#go").textContent==="Resume saved request"');
   await b.js('document.querySelector("#go").click()');
   await wait(b,'!!window.publicFile');
+  assert.equal(await b.js('window.publicFile'),request);
+  console.log('Restored the saved request after navigation.');
   let packet;
   await withPreview(async(a,u)=>{
     await setup(a,u,'payroll');

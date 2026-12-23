@@ -744,6 +744,42 @@ async function exercise(client,origin){
   await click('clearLog');
   await click('clearLog');
   assert.equal(await js('localStorage.length'),0);
+  await open('/wallet');
+  await js(`import('/onboard.js').then(({rotation})=>{
+    const address='GD5IXRHGX2QYU3KNJEBZT6SIIFUFMCVWLR7KQB372YAO3LFWPD3BF5VC';
+    window.settings={format:'afterlight-settings-v1',address,network:'public',other:0,ledger:123,
+      keys:[{key:address,weight:1,type:'ed25519_public_key'}],limits:{low_threshold:1,med_threshold:1,high_threshold:1}};
+    rotation(settings);
+    window.chooseFile=fields=>{
+      const transfer=new DataTransfer();
+      transfer.items.add(new File([JSON.stringify({...settings,...fields})],'settings.json'));
+      const input=document.querySelector('#previousReview');
+      input.files=transfer.files;
+      return input.onchange();
+    };
+  })`);
+  assert.match(await text('remaining'),/Payments possible/);
+  await js('document.querySelector("#devices input").click()');
+  assert.match(await text('remaining'),/Signer changes blocked/);
+  await js('chooseFile({network:"test"})');
+  assert.match(await text('difference'),/earlier settings/);
+  await js('chooseFile({limits:{...settings.limits,high_threshold:2}})');
+  assert.match(await text('difference'),/changes threshold from 2 to 1/);
+  await layout('/wallet',320);
+  await open('/protect?jury=receiver');
+  await waitFor('document.querySelector("#go:enabled")?.checkVisibility()');
+  assert.equal(await js('document.querySelector("#rememberKey").checked'),false);
+  assert.equal(await js(`import('/continuity.mjs').then(async m=>{
+    if(await m.savedRequest())return false;
+    const sdk=await import('/sdk.mjs');
+    await sdk.loadSdk();
+    const a=await m.receiver(window.StellarSdk,'save');
+    try{await m.receiver(window.StellarSdk,'save');return false;}catch{}
+    try{await m.forgetRequest('wrong');return false;}catch{}
+    const b=await m.receiver(window.StellarSdk,'resume');
+    await m.forgetRequest(a.request.key);
+    return a.request.key===b.request.key&&!(await m.savedRequest());
+  })`),true);
   assert.deepEqual(errors,[],'Uncaught browser or network errors');
   console.log('Passed nine responsive pages, wallet consent, permission inspection, app isolation selection, film playback, review tools and receipt checks.');
 }

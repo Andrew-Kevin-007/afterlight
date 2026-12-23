@@ -12,6 +12,12 @@ The 1,000-key challenge
       <div class="onchain"><img src="/stellar.svg" width="19" height="19" alt=""> Stellar Testnet <span id="act">· Live challenge</span></div>
       <h1 id="title">How much could a stolen key spend?</h1>
       <p class="lead" id="prompt">Try it on a fresh Stellar account. Spend with a copy of its key, give 1,000 more keys access, then take back control.</p>
+      <div id="retention" hidden>
+        <label id="saveLabel"><input type="checkbox" id="rememberKey"> Save this Testnet key in this browser</label>
+        <span id="savedNote" hidden>Saved on this device</span>
+        <button id="forgetKey" hidden>Remove saved key</button>
+        <small>Use a private device. Anyone with this browser profile can use a saved key. Clearing site data loses it. Keep the proof file separately.</small>
+      </div>
       <button class="primary" id="go" disabled>Start the challenge →</button>
       <button id="guardMode">Try automatic disconnect with 3 apps</button>
       <div id="transfer" hidden>

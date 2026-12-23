@@ -1,5 +1,5 @@
 // One public pairing request and one account-bound proof. Neither private key crosses devices.
-import {dailyKey,check,hex,unit,network,digests} from './account-keys.mjs';
+import {dailyKey,generatePair,check,hex,unit,network,digests} from './account-keys.mjs';
 import {accountTransport} from './account-transport.mjs';
 import {transport} from './lifeboat-transport.mjs';
 import {submitContract} from './account-fees.mjs';
@@ -13,9 +13,50 @@ export function readKey(request){
 }
 export const fingerprint=(sdk,request)=>hex(sdk.hash(readKey(request))).slice(0,24);
 
-export async function receiver(sdk){
-  const replacement=await dailyKey();
+// One slot per browser profile. add() prevents competing tabs overwriting a saved key.
+async function slot(op,value){
+  const db=await new Promise((resolve,reject)=>{
+    const open=indexedDB.open('afterlight-testnet-receiver',1);
+    open.onupgradeneeded=()=>open.result.createObjectStore('keys');
+    open.onerror=()=>reject(open.error);
+    open.onsuccess=()=>resolve(open.result);
+  });
+  try{
+    return await new Promise((resolve,reject)=>{
+      const tx=db.transaction('keys',op==='get'?'readonly':'readwrite');
+      const keys=tx.objectStore('keys');
+      const query=keys.get(network);
+      query.onsuccess=()=>{
+        if(op==='add')keys.add(value,network);
+        if(op==='delete'){
+          if(query.result?.id!==value)tx.abort();
+          else keys.delete(network);
+        }
+      };
+      tx.oncomplete=()=>resolve(query.result);
+      tx.onabort=()=>reject(tx.error??Error('Saved request changed.'));
+    });
+  }finally{db.close();}
+}
+
+export const savedRequest=async()=> (await slot('get'))?.id;
+export const forgetRequest=id=>slot('delete',id);
+
+export async function receiver(sdk,mode='temporary'){
+  check(['temporary','save','resume'].includes(mode));
+  if(mode==='save'){
+    const pair=await generatePair();
+    await slot('add',{id:hex((await dailyKey(pair)).key),pair});
+  }
+  const saved=mode==='temporary'?null:await slot('get');
+  check(mode==='temporary'||saved?.pair);
+  const replacement=await dailyKey(saved?.pair);
   const request={format,network,key:hex(replacement.key)};
+  if(saved){
+    check(request.key===saved.id);
+    // Exercise the cloned key before handing out its public request.
+    await replacement.sign('PAIR',crypto.getRandomValues(new Uint8Array(32)));
+  }
   const chain=transport(sdk),{server,bytes,u32}=chain;
   const payer=sdk.Keypair.random();
   let bound,funded=false,paymentAttempted=false;
@@ -69,6 +110,9 @@ export async function receiver(sdk){
     const {account:b,at}=await read('state');
     check(b.recovery[0]==='On'&&b.epoch===1&&hex(b.key)===request.key&&(await read('payroll')).paid===3);
     // A fixed test transfer to the receiver's disposable fee account, never a file-provided address.
+    // The initial 10 XLM payment consumes nonce zero. Grants have their own
+    // counters. Never advance to a fresh nonce on reload or in a competing tab.
+    if(b.nonce!==1n)throw Error('Check replacement history');
     const amount=unit,to=payer.publicKey(),asset=b.assets[0];
     const order={amount,to,asset,epoch:b.epoch,nonce:b.nonce,valid_until:at.time+1800n};
     const digest=digests(sdk,contract,owner,b.label).order(order);

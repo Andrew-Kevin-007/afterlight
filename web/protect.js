@@ -314,23 +314,49 @@ if(receiving||payroll){
     el('guardMode').hidden=true;
     document.title='Recovery device | Afterlight';
     el('title').textContent='Prepare your second device.';
-    el('prompt').textContent='Keep this tab open. Generate a public request here. On the original device, run payroll through invoice A and load this request. Check both codes before accepting.';
+    el('prompt').textContent='Create a public request here. On the original device, run payroll through invoice A and load this request. Check both codes before accepting.';
     el('info').textContent='Only public Testnet transactions from this device appear here.';
-    el('consent').textContent='Disposable Testnet only. Prepare before closing the original tab. Reloading this page loses the new key.';
+    el('consent').textContent='Testnet only. Keep this tab open unless you save the key. Prepare the proof before closing the original tab.';
     go.textContent='Create pairing request';
+    const remember=el('rememberKey'),forget=el('forgetKey');
+    let savedId;
+    function showSaved(id){
+      savedId=id;
+      el('retention').hidden=false;
+      el('saveLabel').hidden=!!id;
+      forget.hidden=el('savedNote').hidden=!id;
+      if(id)go.textContent='Resume saved request';
+    }
+    go.disabled=true;
+    import('./continuity.mjs').then(m=>m.savedRequest()).then(showSaved)
+      .catch(()=>status('Storage unavailable. Keep this tab open for a temporary request.'))
+      .finally(()=>{go.disabled=false;});
+    forget.onclick=async()=>{
+      if(running||!confirm('Remove this replacement key and reload? You will lose access unless another tab still has the key.'))return;
+      forget.disabled=go.disabled=true;
+      try{
+        const {forgetRequest}=await import('./continuity.mjs');
+        await forgetRequest(savedId);
+        location.reload();
+      }catch{status('Could not remove this key. Reload and check the saved request.');forget.disabled=go.disabled=false;}
+    };
     go.onclick=async()=>{
-      go.disabled=true;
+      go.disabled=remember.disabled=forget.disabled=true;
       try{
         await loadSdk();
         const {receiver,fingerprint}=await import('./continuity.mjs');
-        device??=await receiver(globalThis.StellarSdk);
+        device??=await receiver(globalThis.StellarSdk,savedId?'resume':remember.checked?'save':'temporary');
+        if(savedId&&device.request.key!==savedId)throw Error();
+        if(remember.checked||savedId)showSaved(device.request.key);
+        else el('retention').hidden=true;
+        status('');
         code.textContent='Compare · '+fingerprint(globalThis.StellarSdk,device.request);
         downloadPair(device.request,'request');
         go.textContent='Download request again';
         el('transfer').hidden=false;
         el('pairExplain').textContent='Bring back the proof file made on the first device. Recovery will submit the proof, retry both invoices, activate this key and send 1 test XLM to the temporary fee account.';
-      }catch{status('Use a browser with ML-DSA-65 support.');}
-      finally{go.disabled=false;}
+      }catch{status('Could not open the request. Reload and check browser storage and ML-DSA-65 support.');}
+      finally{go.disabled=forget.disabled=false;remember.disabled=!!device;}
     };
   }
   input.onchange=async()=>{
@@ -379,7 +405,7 @@ if(receiving||payroll){
         status('Transfer the proof file to your second device. Close this tab only after that device recognizes the file.');
         go.hidden=true;
       }
-    }catch{status('Could not confirm completion. Check the file and ledger evidence before retrying.');}
+    }catch(error){status(error.message==='Check replacement history'?'The payment counter changed. No new payment was sent. Check the account history.':'Could not confirm completion. Check the file and ledger evidence before retrying.');}
     finally{running=submit.disabled=go.disabled=input.disabled=false;}
   };
 }

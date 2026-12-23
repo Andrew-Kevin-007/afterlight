@@ -91,3 +91,7 @@
 .receiving .scene,.receiving .path{display:none}
 
 #info{overflow-wrap:anywhere}
+#retention{margin:0 0 24px;line-height:1.5}
+#retention small{display:block;max-width:54ch;margin-top:6px;color:#585855}
+#rememberKey{accent-color:#105b43}
+#forgetKey{background:none;border:none;text-decoration:underline;color:#8e3025;cursor:pointer;padding:8px}

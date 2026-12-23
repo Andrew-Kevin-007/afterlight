@@ -1,4 +1,5 @@
 import {selectWallet,signLogin,walletError} from './wallet.mjs';
+import {assess,compare} from './scenarios.mjs';
 const el=id=>document.getElementById(id);
 const start=el('connect'),end=el('signout'),status=el('authStatus'),opt=el('consentCount');
 let timer;
@@ -14,7 +15,51 @@ async function totals(){
     el('usage').textContent=wallets+' distinct wallets · '+reviews+' completed reviews · opt-in totals';
   }catch{el('usage').textContent='Usage totals unavailable.';}
 }
+export function rotation({address,keys,limits,other,ledger}){
+  const current={format:'afterlight-settings-v1',network:'public',address,keys,limits,other,ledger,observed:new Date().toISOString()};
+  const lost=new Set();
+  function explain(){
+    const a=assess(current,[...lost]);
+    const result=(action,label)=>label+' '+(action.canAuthorize?'possible':'blocked')+' (weight '+a.usableWeight+', requires '+action.required+')';
+    el('remaining').textContent=result(a.payments,'Payments')+'. '+result(a.changes,'Signer changes')+'.';
+  }
+  el('devices').replaceChildren(...keys.map(({key,weight})=>{
+    const label=document.createElement('label'),box=document.createElement('input');
+    box.type='checkbox';
+    box.onchange=()=>{if(box.checked)lost.add(key);else lost.delete(key);explain();};
+    label.append(box,' '+key+' (weight '+weight+')');
+    return label;
+  }));
+  explain();
+  el('downloadReview').onclick=()=>{
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob([JSON.stringify(current)],{type:'application/json'}));
+    link.download='afterlight-settings-'+ledger+'.json';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+  };
+  const input=el('previousReview'),output=el('difference');
+  input.value=output.textContent='';
+  input.onchange=async function read(){
+    const f=input.files[0];
+    const active=()=>input.onchange===read&&input.files[0]===f;
+    output.textContent='';
+    try{
+      if(!f||f.size>16384)throw Error();
+      const old=JSON.parse(await f.text());
+      if(!active())return;
+      if(old.format!==current.format||!Number.isSafeInteger(old.ledger)||old.ledger<1||old.ledger>ledger)throw Error();
+      const diff=compare(old,current);
+      const change=(name,d)=>name+' from '+(d.before??'absent')+' to '+(d.after??'removed');
+      const lines=diff.signers.map(d=>change(d.key,d)).concat(diff.thresholds.map(d=>change(d.action+' threshold',d)));
+      if(diff.other.before!==other)lines.push(change('Other signer count',diff.other));
+      output.textContent=lines.join('\n')||'No changes in active key weights, thresholds or other signer count.';
+    }catch{if(active())output.textContent='Choose an earlier settings file from this Mainnet account.';}
+  };
+  el('rotation').hidden=false;
+}
 function show(data){
+  rotation(data);
   el('identity').textContent=data.address+' · Last changed at ledger '+data.ledger;
   const minimum=n=>n===null?'No sufficient key set':n+' key'+(n===1?'':'s');
   const lines=[['Payments',minimum(data.payments)],['Change signers',minimum(data.changes)],

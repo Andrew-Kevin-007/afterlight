@@ -15,6 +15,12 @@ body {font-family:"Die Grotesk",Inter,Arial,sans-serif;--gutter:max(24px, (100% 
 .walletReview section>div{background:white;padding:26px;border-radius:16px}
 .walletReview h2{font-size:30px;letter-spacing:-.045em}
 #rules p{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #eee;padding-top:14px}
+#rotation{border-top:1px solid #ddd;padding-top:22px;overflow-wrap:anywhere}
+#rotation label{display:block;margin:12px 0;cursor:pointer}
+#rotation input{max-width:100%;accent-color:#105b43;margin:6px 4px 0 0}
+#rotation button{background:#171717;color:white;border:0;padding:10px 16px;border-radius:22px;cursor:pointer}
+#remaining{font-weight:550;color:#124d38}
+#difference{white-space:pre-line}
 @media(max-width:800px){.walletReview{grid-template-columns:100%}}
 .mast {display:grid;grid-template-columns:1fr auto 1fr;position:sticky;top:0;background:white;z-index:5;max-width:none;padding:0 var(--gutter);height:64px;min-height:64px;font-size:14px;line-height:20px;letter-spacing:-.02em;font-weight:470;transition:box-shadow .2s ease-in}
 .mast.scrolled {box-shadow:0 1px #0002}

@@ -19,6 +19,18 @@ Mainnet wallet review
       <h2 id="reviewName">Your account review</h2>
       <p id="identity">Sign in to see who can pay and who can change your signers.</p>
       <div id="rules"></div>
+      <div hidden id="rotation">
+        <h3>Which keys do you depend on?</h3>
+        <p>Select keys held together to see what happens if you lose that device. Only ordinary signing keys count here.</p>
+        <div id="devices"></div>
+        <p role="status" id="remaining"></p>
+        <button id="downloadReview">Save signer settings</button>
+        <label>Compare with a previous review
+          <input type="file" id="previousReview" accept=".json">
+        </label>
+        <small>Files contain public addresses. Only open your own settings file. Comparison runs in this browser.</small>
+        <p role="status" id="difference"></p>
+      </div>
       <p id="caveat">This checks classic signing rules. Other approvals may still allow spending. No protection is activated.</p>
       <small id="usage"></small>
     </div>

@@ -29,7 +29,7 @@ The second command runs two processes. A public pairing key goes to the first pr
 
 ## Limits
 
-This experiment requires advance preparation. Any caller can execute approved payroll at once until expiry. A business that approves duplicate rows creates two obligations. Only the relay retry of an identical row is idempotent. A temporary receiver tab must remain open. No production lock, durable recovery, financial guarantee or audit is claimed. Public wallet review is read-only. Additional experiments follow.
+This experiment requires advance preparation. Any caller can execute approved payroll at once until expiry. A business that approves duplicate rows creates two obligations. Only the relay retry of an identical row is idempotent. Temporary receiver tabs must stay open. An opt-in non-exportable replacement key can survive navigation in IndexedDB on the same browser profile. This requires the original proof file. Storage eviction, other profile users and scripts running on this origin remain risks. No production lock, independent backup, financial guarantee or audit is claimed. Public wallet review is read-only. Additional experiments follow.
 
 ## Earlier experiments • Change the key. Keep the account.
 

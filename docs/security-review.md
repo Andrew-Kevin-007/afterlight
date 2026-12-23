@@ -1,5 +1,21 @@
 ﻿# Afterlight security review notes
 
+## Review handoff, 23 December 2026
+
+Mainnet supports wallet message login and read-only signer review. Fixed payroll and replacement keys are limited to disposable Testnet accounts. No independent audit has been completed.
+
+- Compare the account Wasm with drill/payroll-deploy.receipt.json. Review verifier pinning and proof binding in web/continuity.mjs and web/account.mjs. Run node drill/payroll.mjs verify web/payroll.receipt.json while RPC history remains available.
+- Review transaction ordering. Equal invoice rows are independent approvals. Fixed rows are executable immediately, including while frozen. Check failed transfers cannot mark a row paid, discretionary spending cannot consume reserved amounts, and epoch changes retain spent budget.
+- Run node scripts/live-device.mjs --testnet after building the site. It uses two browser profiles, leaves the receiver page, restores its request and closes the original browser before recovery. The final test payment is limited to the single expected daily nonce.
+- The optional Testnet key is non-exportable through WebCrypto. Scripts on the same origin or users of this browser profile could still use it. Removing the stored record leaves existing tab handles alive. Test eviction, concurrent tabs and device loss. The original proof file is required.
+- Check service/worker.mjs, web/login-message.mjs and web/onboard.js for consent, signature scope, expiry and logout. Settings downloads are unsigned local references. The comparison covers active Ed25519 signers, thresholds and other signer count only.
+
+### Open before real custody
+
+Establish recovery after total device loss, exercise allowance expiry and archival restoration, and validate an exit procedure that restores signing authority. Quantify external allowances and account liabilities before claiming a wallet-wide bound. Obtain independent review of contract, proof system, signer transitions and web origin. Record findings, remediation and retest evidence here.
+
+## Earlier review
+
 Reviewed 17 December 2026 for the disposable testnet exercise. This is an
 implementation review by the builder. Independent production review remains open.
 
