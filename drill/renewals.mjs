@@ -5,9 +5,10 @@ import {submitContract} from '../web/account-fees.mjs';
 import {accountHash, verifier} from '../web/account-deployment.mjs';
 import {check, dailyKey, digests, hex, network, random32, unit} from '../web/account-keys.mjs';
 
+const full=process.argv[3]==='--full';
 const missed = process.argv[3]==='--miss-first';
-if (process.argv.length !== (missed?4:3) || process.argv[2] !== '--testnet') {
-  throw Error('Usage: node drill/renewals.mjs --testnet [--miss-first]');
+if (process.argv.length !== (missed||full?4:3) || process.argv[2] !== '--testnet') {
+  throw Error('Usage: node drill/renewals.mjs --testnet [--miss-first | --full]');
 }
 globalThis.StellarSdk = sdk;
 const {Account,Address,Asset,Contract,Keypair,Operation,TransactionBuilder,rpc,xdr,
@@ -93,7 +94,8 @@ async function run() {
   await chain.fund(sponsor);
   const start = await classic('Create accounts',[Operation.createAccount({destination:holder,startingBalance:'500'}),
     Operation.createAccount({destination:id(recipient),startingBalance:'10'})]);
-  const expiry = [start+13,start+25,start+36];
+  const expiry = full?[start+16,start+28,...Array.from({length:18},(_,i)=>start+35+i*6)]:
+    [start+13,start+25,start+36];
   const setup = await submitContract(sdk,chain,owner,sponsor,Operation.createCustomContract({
     address:new Address(holder),wasmHash:Buffer.from(accountHash,'hex'),salt:random32(),
     constructorArgs:[address(holder),bytes(daily.key),bytes(sdk.hash(random32())),
@@ -105,17 +107,21 @@ async function run() {
   const {values:[a]} = await entries([owner],setup.ledger);
   check(a.signers.length===0 && a.thresholds.value[0]===1);
   // One XLM first to exercise allowance exhaustion. The second note must not reset the budget.
-  const notes = [await approve(a.seqNum,spender,expiry[0],expiry[1],unit),
-    await approve(a.seqNum+1n,spender,expiry[1],expiry[2],500n*unit),
-    note(a.seqNum+2n,expiry[2]+1,Operation.setOptions({signer:{ed25519PublicKey:id(exitKey),weight:1}}))];
+  const notes=[];
+  for(let i=0;i<expiry.length-1;i++){
+    notes.push(await approve(a.seqNum+BigInt(i),spender,expiry[i],expiry[i+1],i===0?unit:500n*unit));
+  }
+  notes.push(note(a.seqNum+BigInt(notes.length),expiry.at(-1)+1,
+    Operation.setOptions({signer:{ed25519PublicKey:id(exitKey),weight:1}})));
+  check(notes.length<=20&&new Set(notes.map(tx=>hex(tx.hash()))).size===notes.length);
   const lock = await classic('Install exact notes and lock',notes.map((tx,i)=>Operation.setOptions({
     source:holder,signer:{preAuthTx:tx.hash(),weight:1},
-    ...(i===2?{masterWeight:0,lowThreshold:1,medThreshold:1,highThreshold:1}:{}),
+    ...(i===notes.length-1?{masterWeight:0,lowThreshold:1,medThreshold:1,highThreshold:1}:{}),
   })),[owner]);
   async function remaining(n,ledger) {
     const {values:[entry]} = await entries([owner],ledger);
     check(entry.seqNum===a.seqNum+BigInt(n) && hex(entry.thresholds.value)==='00010101' &&
-      entry.signers.length===3-n && notes.slice(n).every(tx=>entry.signers.some(s=>
+      entry.signers.length===notes.length-n && notes.slice(n).every(tx=>entry.signers.some(s=>
         s.weight===1 && hex(s.key.preAuthTx.value)===hex(tx.hash()))));
   }
   await remaining(0,lock);
@@ -136,9 +142,16 @@ async function run() {
   const renewed = await exposure();
   check(renewed.allowance===500n*unit && renewed.now===(missed?100n:99n)*unit &&
     renewed.balance===(missed?500n:499n)*unit);
-  await past(expiry[2]);
+  for(let i=2;i<notes.length-1;i++){
+    await past(expiry[i]);
+    await send('Renewal '+(i+1),notes[i]);
+    await remaining(i+1,transactions.at(-1).ledger);
+    const active=await exposure();
+    check(active.now===renewed.now&&active.balance===renewed.balance&&active.allowance===renewed.allowance);
+  }
+  await past(expiry.at(-1));
   check((await exposure()).now===0n);
-  await send('Independent exit',notes[2]);
+  await send('Independent exit',notes.at(-1));
   const {values:[unlocked]} = await entries([owner],transactions.at(-1).ledger);
   check(unlocked.signers.length===1 && unlocked.signers[0].weight===1 &&
     unlocked.signers[0].key.type==='signerKeyTypeEd25519' && unlocked.thresholds.value[0]===0);
