@@ -51,7 +51,9 @@ On the [locked account](https://stellar.expert/explorer/testnet/tx/9a6b224754880
 
 In the missed-window run, the [expired first note](https://stellar.expert/explorer/testnet/tx/19251aa1c7681c4c25b306049556af1bc79f63273eb51e80f1b34b2145e09898) failed after inclusion. It consumed its sequence and signer. The [second note](https://stellar.expert/explorer/testnet/tx/bea0f2325203380b827f4b2a79cb6c14d51b309164a6cf0df47483ced178c2ed) succeeded. The [exit](https://stellar.expert/explorer/testnet/tx/ef07cf76172701297521f43487eda70d54675618e3099a15f66f6b1bf0559e3c) and [payment](https://stellar.expert/explorer/testnet/tx/9f77b79fc79a62cfd1a23882f62e74c9f28f49d1d3f7e6a5800ad7f7ac08b6a0) both succeeded.
 
-The exit in this experiment follows the renewal sequences. A missing transaction or a rejection before inclusion can block later sequences. Storage archival, protocol and resource-price changes, long-term custody and a multi-year schedule remain unverified. No renewal notes are distributed to visitors.
+A longer run filled all 20 additional signer slots. After [the lock](https://stellar.expert/explorer/testnet/tx/2df0a40c11cce3e458d6f468fc81ed152481ca4e8d33e41d20566f80e2e42330), 19 renewals ran in order over about ten minutes. The [exit](https://stellar.expert/explorer/testnet/tx/dac2639eb8423954306663c90d8ecd9e011e2e824912948fc18abc623eea3457) and a [payment from the original address](https://stellar.expert/explorer/testnet/tx/1d4d45bef5c27a617cc251fdb6e5624fdacc720ac9597db7a9cc733077114e93) followed. `node drill/renewals-check.mjs drill/renewals.receipt.json` checks the public envelopes against the hashes in the lock.
+
+The exit in this experiment follows the renewal sequences. A missing transaction or a rejection before inclusion can block later sequences. Recovery of an archived account, protocol and resource-price changes, long-term custody and a multi-year schedule remain unverified. No renewal notes are distributed to visitors.
 
 ## Build and check
 

@@ -1,6 +1,27 @@
 ﻿# Afterlight security review notes
 
 
+## Follow-up, 23 December 2026
+
+This section covers work after commit 3cf7531 and supersedes the open items it names in the audit below. It is still a builder review. The public site does not yet include the storage fix.
+
+| Finding | Change | Evidence and residual risk |
+| --- | --- | --- |
+| Archived storage could pass as present. Testnet RPC returned archived rows with their values and a lifetime of zero, while the restore command only looked for missing rows and would have skipped them. | Compare each exact key's lifetime with the current ledger. Verify the code hash of archived rows too. Refuse missing or altered data. | Two archived entries of an older project contract were [restored](https://stellar.expert/explorer/testnet/tx/f334e4f05c60d7a92e58842269710036b4d519283fe1e2fe94605f763a23c11e) at ledger 6399543. No archived payroll account has been recovered. The check covers contract instances and code. An account's queued payments and per-permission counters are separate persistent entries and are not covered. |
+| The backup signer had only been tested inside a browser. | A disposable Stellar CLI key was copied, its first store destroyed, then restored into a new store. | [Original key disabled](https://stellar.expert/explorer/testnet/tx/e17496c64cd30daca546d936828360560164ce750df089d749b13df0808a3cf1), [backup activated](https://stellar.expert/explorer/testnet/tx/c70422d812e91f98953ffc88b926a3a7ccf61a7fe3128fce45bc98ea5896103d), [payment from the original address](https://stellar.expert/explorer/testnet/tx/3d6d8a25021c999249f520da1b467b5f303d9b457eff51063f854ad73890e986). One machine, minutes apart. A wallet extension restore and long-term custody remain untested. |
+| Renewal had been tried with two notes. | One account ran 19 renewals and an exit, filling all 20 extra signer slots. | [Lock](https://stellar.expert/explorer/testnet/tx/2df0a40c11cce3e458d6f468fc81ed152481ca4e8d33e41d20566f80e2e42330), [last renewal](https://stellar.expert/explorer/testnet/tx/d22c4456df28449db9407d805eb3ffd5ce14877b644ee6b6128513dee86b7e35), [exit](https://stellar.expert/explorer/testnet/tx/dac2639eb8423954306663c90d8ecd9e011e2e824912948fc18abc623eea3457), [payment](https://stellar.expert/explorer/testnet/tx/1d4d45bef5c27a617cc251fdb6e5624fdacc720ac9597db7a9cc733077114e93). It took 140 ledgers. It does not establish multi-year reliability, and a note that never reaches a ledger still blocks those after it. |
+
+The [renewal checker](../drill/renewals-check.mjs) reads the [saved envelopes](../drill/renewals.receipt.json), not the runner's summary. It requires the lock to contain the exact hash of each later note, consecutive sequences, inclusion inside each window, fixed spender and amounts, and a final payment signed by the exit key. Tests alter the evidence and require rejection. The runner alone observed that 99 of 100 test XLM stayed in the budget after each renewal and that early and repeated notes were refused. The envelopes do not prove those points.
+
+### Rust advisories
+
+The account, recovery and verifier lockfiles contain two flagged crates. Both arrive through the native test host soroban-env-host 30.0.1, the newest release on crates.io on this date. Neither appears in the normal dependency tree of the wasm32v1-none builds.
+
+- [RUSTSEC-2026-0620](https://rustsec.org/advisories/RUSTSEC-2026-0620.html), curve25519-dalek 4.1.3. In the 4.0.0 to 4.1.3 range it needs a nightly compiler and an AVX-512 processor. This project builds with stable Rust.
+- [RUSTSEC-2026-0387](https://rustsec.org/advisories/RUSTSEC-2026-0387.html), crypto-bigint 0.5.5. Secret values may leak through timing. The affected code runs in local contract tests with throwaway data.
+
+No version was overridden. This was a manual review of cargo tree output and the published advisories. cargo-audit was not run. The network's own host software is outside this review.
+
 ## Internal release audit, 23 December 2026
 
 **Decision.** Release the public read-only wallet review and disposable Testnet drills. Keep Mainnet account locks, spending and recovery disabled. This is a builder review. It does not certify cryptographic security, provide an independent audit or establish production custody readiness.

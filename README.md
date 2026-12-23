@@ -105,6 +105,7 @@ The browser verifies the deployed Wasm against the pinned SHA-256 digest. Testne
 ```sh
 node --test drill/*.test.mjs
 node drill/release-check.mjs
+node drill/renewals-check.mjs drill/renewals.receipt.json --offline
 node scripts/browser-test.mjs
 cargo test --manifest-path contracts/account/Cargo.toml --locked --lib
 cargo fmt --check
@@ -123,6 +124,8 @@ node drill/live-account.mjs --testnet --refuse
 node scripts/live-exit.mjs --testnet
 node drill/renewals.mjs --testnet
 node drill/renewals.mjs --testnet --miss-first
+node drill/renewals.mjs --testnet --full
+node drill/restored-exit.mjs --testnet
 node scripts/live-handover.mjs --testnet
 node scripts/live-lifeboat.mjs --testnet
 node drill/lifeboat-gate.mjs --testnet ef825470f78ac7adae3e69d29aea29f2ae0204922582c14d1392be1185b9b3d1
