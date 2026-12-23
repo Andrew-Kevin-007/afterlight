@@ -1,0 +1,58 @@
+{
+  "network": "Test SDF Network ; September 2015",
+  "hashes": {
+    "account": "ff2b090e757ba839c49d0a12af05584a06f0c82d06e6db8753fcca2a71b07c45",
+    "periodic": "ee712b064a08bf3106e2a93fc0cf63c8fa02a0553437f738dd52c48e2de9600b",
+    "constraints": "a4c296ca99b149723cac2e3d39401b7c99bef39310e3b761a97b04a0dfb79619",
+    "verifier": "1c0f20d7c3e4dbed5a64982451d9bc7863a494ab33cd97889958957c07a612b1"
+  },
+  "instances": {
+    "periodic": "CDJ4N7W3BWAVPBKSZR4APWTQU54IMAJJ7WTJEDYM6C5SWGF5TCT7OFWK",
+    "constraints": "CC2XCJHKL6L3F7FJBGFKXBWB4UNAMDN557BUJEVRKBW7ZWE3Y52HLTFN",
+    "verifier": "CB6PL6KVMJEG445HYHCXPMAILM2APL77U4AERINVBTWJ6QGLGSWKONAH"
+  },
+  "transactions": [
+    {
+      "step": "upload periodic",
+      "hash": "dcbcd912d307f1c7329d0637a4ac271542abd2ad48436520cd6f50a602c10363",
+      "ledger": 6384821,
+      "result": "success"
+    },
+    {
+      "step": "deploy periodic",
+      "hash": "2403b2b9d7ac6b6e272a34953f5e679937cc70aeedf31b5fbe427d5c91bcb513",
+      "ledger": 6384822,
+      "result": "success"
+    },
+    {
+      "step": "upload constraints",
+      "hash": "62af7bb47e977a2084349b5334bcdde24847b1a716c3070df927af4a104f182c",
+      "ledger": 6384825,
+      "result": "success"
+    },
+    {
+      "step": "deploy constraints",
+      "hash": "005431c0e678ac2c7afb2396247c197342a6a41c581461eb566d36576300d51e",
+      "ledger": 6384827,
+      "result": "success"
+    },
+    {
+      "step": "upload verifier",
+      "hash": "0068e4b7e63e7e12f621194a41bf7f7bac1820fa1d1de98e6ca22821adcfea79",
+      "ledger": 6384832,
+      "result": "success"
+    },
+    {
+      "step": "deploy verifier",
+      "hash": "b7906d0cb0c83d25e742be181b306f6f5a941580aad0b082debd58c71a30d0af",
+      "ledger": 6384834,
+      "result": "success"
+    },
+    {
+      "step": "upload account",
+      "hash": "a94a75b626d0775b96cad066f32118baebb1f9f2f1b339d6df0d792ff9102f0b",
+      "ledger": 6389568,
+      "result": "success"
+    }
+  ]
+}

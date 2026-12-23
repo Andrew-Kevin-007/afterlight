@@ -39,6 +39,38 @@ enum Key {
     Payment(Address, u32),
     Used(BytesN<32>),
     AutoDisconnect,
+    Payroll,
+}
+
+/// Immutable owner-approved lines. The invoice ID is the contract plus row index.
+#[contracttype]
+#[derive(Clone)]
+pub struct Payroll {
+    pub lines: Vec<(Address, i128)>,
+    pub paid: u32,
+    pub remaining: i128,
+    pub reserved: i128,
+    pub expires: u32,
+}
+
+impl Payroll {
+    fn get(e: &Env) -> Option<Self> {
+        e.storage().instance().get(&Key::Payroll)
+    }
+    fn save(&self, e: &Env) {
+        e.storage().instance().set(&Key::Payroll, self);
+    }
+    fn available(&self, balance: i128, allowance: i128) -> i128 {
+        self.remaining
+            .min(balance.min(allowance).saturating_sub(self.reserved).max(0))
+    }
+}
+
+#[soroban_sdk::contractevent]
+pub struct Settlement {
+    #[topic]
+    pub invoice: u32,
+    pub paid: bool,
 }
 
 #[contract]
@@ -56,6 +88,7 @@ impl AfterlightAccount {
         wait: u32,
         verifier: Address,
         auto_disconnect: bool,
+        invoices: Vec<(Address, i128)>,
     ) -> Result<(), Failure> {
         let countable = 1..=MAX_ASSETS;
         if bind::classic(&owner).is_none()
@@ -65,6 +98,35 @@ impl AfterlightAccount {
             return Err(Failure::Setup);
         }
         owner.require_auth();
+        if !invoices.is_empty() {
+            if limits.len() != 1 || invoices.len() > 32 || live_until <= e.ledger().sequence() {
+                return Err(Failure::Setup);
+            }
+            let (asset, remaining) = limits.get(0).ok_or(Failure::Setup)?;
+            let mut reserved = 0i128;
+            for (dest, value) in invoices.iter() {
+                if dest == owner
+                    || bind::classic(&dest).is_none()
+                    || !(1..=MAX_AMOUNT).contains(&value)
+                {
+                    return Err(Failure::Setup);
+                }
+                reserved += value;
+            }
+            if !(1..=MAX_AMOUNT).contains(&remaining)
+                || TokenClient::new(&e, &asset).balance(&owner) < reserved + remaining
+            {
+                return Err(Failure::Setup);
+            }
+            Payroll {
+                lines: invoices,
+                paid: 0,
+                remaining,
+                reserved,
+                expires: live_until,
+            }
+            .save(&e);
+        }
         e.storage()
             .instance()
             .set(&Key::AutoDisconnect, &auto_disconnect);
@@ -114,6 +176,9 @@ impl AfterlightAccount {
         account.save(&e);
 
         if order.amount > book.left() {
+            if Payroll::get(&e).is_some() {
+                return Err(Failure::OverLimit);
+            }
             let Payment {
                 id,
                 ready_time,
@@ -137,7 +202,7 @@ impl AfterlightAccount {
         }
         book.spend(&e, order.amount);
         book.save(&e, &order.asset);
-        account.send(&e, &order.asset, &order.to, order.amount);
+        account.send(&e, &order.asset, &order.to, order.amount)?;
         Paid {
             asset: order.asset,
             to: order.to,
@@ -156,7 +221,7 @@ impl AfterlightAccount {
         let Payment { to, amount, .. } = book.release(&e, &asset, id)?;
         book.save(&e, &asset);
         account.save(&e);
-        account.send(&e, &asset, &to, amount);
+        account.send(&e, &asset, &to, amount)?;
         Released {
             asset,
             to,
@@ -232,7 +297,7 @@ impl AfterlightAccount {
         book.spend(&e, order.amount);
         book.save(&e, &order.asset);
         account.save(&e);
-        account.send(&e, &order.asset, &order.to, order.amount);
+        account.send(&e, &order.asset, &order.to, order.amount)?;
         Paid {
             asset: order.asset,
             to: order.to,
@@ -379,6 +444,37 @@ impl AfterlightAccount {
         Ok(())
     }
 
+    pub fn payroll(e: Env) -> Option<Payroll> {
+        Payroll::get(&e)
+    }
+
+    /// A relay has no choice of destination, amount or asset. A retry is a no-op.
+    pub fn settle(e: Env, invoice: u32) -> Result<bool, Failure> {
+        let mut batch = Payroll::get(&e).ok_or(Failure::Unknown)?;
+        let (to, amount) = batch.lines.get(invoice).ok_or(Failure::Unknown)?;
+        let bit = 1u32 << invoice;
+        let paid = batch.paid & bit == 0;
+        if paid {
+            if e.ledger().sequence() > batch.expires {
+                return Err(Failure::Expired);
+            }
+            let mut account = Account::load(&e);
+            let asset = account.assets.get(0).ok_or(Failure::Asset)?;
+            batch.paid |= bit;
+            batch.reserved -= amount;
+            batch.save(&e);
+            account.save(&e);
+            TokenClient::new(&e, &asset).transfer_from(
+                &e.current_contract_address(),
+                &account.owner,
+                &to,
+                &amount,
+            );
+        }
+        Settlement { invoice, paid }.publish(&e);
+        Ok(paid)
+    }
+
     pub fn state(e: Env) -> State {
         let account = Account::load(&e);
         State {
@@ -395,6 +491,7 @@ impl AfterlightAccount {
         let token = TokenClient::new(&e, &asset);
         let balance = token.balance(&account.owner);
         let allowance = token.allowance(&account.owner, &e.current_contract_address());
+        let left = Payroll::get(&e).map_or(left, |p| left.min(p.available(balance, allowance)));
         let open = account.moving().map_or(0, |()| left + ready);
         Ok(Exposure {
             at: account.at(&e),
@@ -526,13 +623,27 @@ impl Account {
         Ok(())
     }
 
-    fn send(&self, e: &Env, asset: &Address, to: &Address, amount: i128) {
+    fn send(&self, e: &Env, asset: &Address, to: &Address, amount: i128) -> Result<(), Failure> {
+        if let Some(mut batch) = Payroll::get(e) {
+            let token = TokenClient::new(e, asset);
+            if amount
+                > batch.available(
+                    token.balance(&self.owner),
+                    token.allowance(&self.owner, &e.current_contract_address()),
+                )
+            {
+                return Err(Failure::OverLimit);
+            }
+            batch.remaining -= amount;
+            batch.save(e);
+        }
         TokenClient::new(e, asset).transfer_from(
             &e.current_contract_address(),
             &self.owner,
             to,
             &amount,
         );
+        Ok(())
     }
 
     fn at(&self, e: &Env) -> At {
@@ -554,5 +665,100 @@ fn in_turn(e: &Env, expected: u64, nonce: u64, valid_until: u64) -> Result<(), F
         Ok(())
     } else {
         Err(Failure::Expired)
+    }
+}
+
+#[cfg(test)]
+mod payroll_tests {
+    use super::*;
+    use soroban_sdk::{
+        testutils::{Address as _, EnvTestConfig, Ledger},
+        vec,
+    };
+    #[test]
+    fn reserved_funds_are_never_discretionary() {
+        let e = Env::default();
+        let p = Payroll {
+            lines: vec![&e],
+            paid: 0,
+            remaining: 89,
+            reserved: 300,
+            expires: 1000,
+        };
+        assert_eq!(p.available(1000, 350), 50);
+        assert_eq!(p.available(299, 1000), 0);
+        assert_eq!(p.available(1000, 1000), 89);
+    }
+    // Isolate the invoice state machine. The live drill uses the native SAC.
+    #[contract]
+    struct TestToken;
+    #[contractimpl]
+    impl TestToken {
+        pub fn approve(e: Env, from: Address, _spender: Address, _amount: i128, _expiry: u32) {
+            e.storage().instance().set(&from, &1000i128);
+        }
+        pub fn allowance(_e: Env, _from: Address, _spender: Address) -> i128 {
+            1000
+        }
+        pub fn balance(e: Env, id: Address) -> i128 {
+            e.storage().instance().get(&id).unwrap_or(1000)
+        }
+        pub fn transfer_from(e: Env, _spender: Address, from: Address, to: Address, v: i128) {
+            let store = e.storage().instance();
+            let n: i128 = store.get(&from).unwrap();
+            let m: i128 = store.get(&to).unwrap_or(0);
+            store.set(&from, &(n - v));
+            store.set(&to, &(m + v));
+        }
+    }
+    #[test]
+    fn settlement_is_idempotent_across_recovery_and_expires() {
+        let e = Env::new_with_config(EnvTestConfig {
+            capture_snapshot_at_drop: false,
+        });
+        e.mock_all_auths();
+        let owner = Address::from_str(
+            &e,
+            "GBOCPFUUFHAZZHOOAEQKQGZCDVBPHZ47JGP7HRJVQ772OYKGAXG7RT22",
+        );
+        let dest = Address::from_str(
+            &e,
+            "GD4JENFTVQHUZT4TIAIYRYQAY2Z2ERH75EI4EIFMQPF7SAN2M6GNOXPE",
+        );
+        let asset = e.register(TestToken, ());
+        let line = (dest.clone(), 150i128);
+        let addr = e.register(
+            AfterlightAccount,
+            (
+                owner.clone(),
+                BytesN::from_array(&e, &[2; 1952]),
+                BytesN::from_array(&e, &[0; 32]),
+                vec![&e, (asset.clone(), 100i128)],
+                1000u32,
+                60u32,
+                Address::generate(&e),
+                false,
+                vec![&e, line.clone(), line.clone(), line],
+            ),
+        );
+        let c = AfterlightAccountClient::new(&e, &addr);
+        assert!(c.settle(&0));
+        e.as_contract(&addr, || {
+            let mut a = Account::load(&e);
+            a.epoch += 1;
+            a.recovery = Recovery::Pending(Pending {
+                key: a.key.clone(),
+                ready_time: 999,
+                ready_ledger: 99,
+            });
+            a.save(&e);
+        });
+        assert!(!c.settle(&0));
+        assert!(c.settle(&1));
+        assert_eq!(TokenClient::new(&e, &asset).balance(&dest), 300);
+        assert_eq!(c.exposure(&asset).now, 0);
+        assert_eq!(c.try_settle(&32), Err(Ok(Failure::Unknown)));
+        e.ledger().with_mut(|l| l.sequence_number = 1001);
+        assert_eq!(c.try_settle(&2), Err(Ok(Failure::Expired)));
     }
 }

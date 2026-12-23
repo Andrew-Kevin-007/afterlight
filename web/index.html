@@ -1,13 +1,23 @@
-A thousand keys. One spending limit.
+Lose the key. Keep payday.
 <div class="wrap">
   <section class="hero">
-    <h1>A thousand keys.<br>One spending limit.</h1>
-    <p>Let apps spend from your Stellar account. Take back control with one proof.</p>
+    <h1>Lose the key.<br>Keep payday.</h1>
+    <p>Stop a stolen key on Stellar Testnet. Finish approved payroll without paying anyone twice.</p>
     <div class="actions">
-      <a class="primary" href="/protect">Try the challenge</a>
+      <a class="primary" href="/protect?jury=payroll">Try payroll recovery</a>
       <a class="secondary" href="/wallet">Check my wallet</a>
     </div>
     <a class="juryLink" href="/protect?jury=1">Jury demo · Two live tests, no wallet →</a>
+  </section>
+  <section class="payday" aria-label="Recorded Testnet payroll">
+    <div><small>Stellar Testnet / Recorded run</small><h2>Two invoices.<br>One interruption.</h2><p>The worker sent invoice A, then lost access. A retry skipped A and paid B while the account was recovering.</p>
+    <a href="/payroll.receipt.json" download>Download the receipt</a> &nbsp; <a href="/dashboard#verifyReceipt">Verify it</a></div>
+    <div class="slip"><strong>Payroll / 300 XLM</strong><small>Open any ledger to check the result.</small>
+    <a href="https://stellar.expert/explorer/testnet/tx/aa5538f5ed3f23e5cdd9717fc955d07d886fdc9f8562207d9f18a2c2973942ba">Invoice A <b>150 XLM paid</b></a>
+    <a href="https://stellar.expert/explorer/testnet/tx/eb72deeb8e1548799b86ecbb32684cdfb43d97e95ce7c5e10470a101db4a986f">Recovery <b>Old keys revoked</b></a>
+    <a href="https://stellar.expert/explorer/testnet/tx/ccd130039acb1b89e2e05907038826a4a0eb9afe60e0d144688427bbbd45231b">Invoice A again <b>0 XLM sent</b></a>
+    <a href="https://stellar.expert/explorer/testnet/tx/7d956e54007ae687a7c78855148671ed9823eeb4ccfa49aba5bbf013d0292305">Invoice B <b>150 XLM paid</b></a>
+    </div>
   </section>
   <section class="cinema" id="product" aria-label="Replay a completed Stellar Testnet run">
     <div class="film">

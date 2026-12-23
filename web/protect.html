@@ -14,6 +14,13 @@ The 1,000-key challenge
       <p class="lead" id="prompt">Try it on a fresh Stellar account. Spend with a copy of its key, give 1,000 more keys access, then take back control.</p>
       <button class="primary" id="go" disabled>Start the challenge →</button>
       <button id="guardMode">Try automatic disconnect with 3 apps</button>
+      <div id="transfer" hidden>
+        <p id="pairExplain"></p>
+        <input id="pairFile" type="file" accept=".json" aria-label="Afterlight pairing file">
+        <p id="pairFingerprint"></p>
+        <label id="confirmLabel" hidden><input id="confirmPair" type="checkbox"> The code matches my other device.</label>
+        <button hidden id="pairAction"></button>
+      </div>
       <p id="progress" role="status"></p>
       <div id="inspectRun" hidden>
         <button id="checkRun">Verify on Stellar</button>
@@ -26,6 +33,7 @@ The 1,000-key challenge
       <details id="consequence" hidden><summary>What cancelling does</summary><p>The one-time stop code keeps the original daily key active and permanently disables proof recovery. Old app permissions stay revoked. This ends the challenge.</p><button id="cancelProof">Use the stop code</button></details>
       <a href="/protect" id="restart" hidden>Start a new session →</a>
       <small id="consent">Test XLM only. No wallet needed. Transactions are public. Closing this tab discards the temporary keys.</small>
+      <a id="pairGuide" hidden href="/protect?jury=receiver" target="_blank" rel="noopener">Prepare recovery on another device</a>
       <noscript>Enable JavaScript to use the live challenge.</noscript>
     </div>
     <div class="scene">

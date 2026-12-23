@@ -2,7 +2,7 @@ import {check, hex, network, random32, unit} from './account-keys.mjs';
 import {transport} from './lifeboat-transport.mjs';
 import {exposureAt} from './exposure.mjs';
 import {submitContract} from './account-fees.mjs';
-import {accountHash, verifier, verifierHash} from './account-deployment.mjs';
+import {accountHash as standardHash, payrollHash, verifier, verifierHash} from './account-deployment.mjs';
 
 const unhex = s => Uint8Array.from(s.match(/../g), v => parseInt(v,16));
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -62,21 +62,24 @@ export function accountTransport(sdk, record) {
     const {values:[source]} = await entries([payer], last);
     return read(op,source);
   }
-  async function open(key, stop, wait, autoDisconnect=false) {
+  async function open(key, stop, wait, autoDisconnect=false,payroll=false) {
+    const accountHash=payroll?payrollHash:standardHash;
+    const staff=payroll?[Keypair.random(),Keypair.random()]:[];
     check((await server.getNetwork()).passphrase === network && chain.network === network);
     const [wasm, checker] = await Promise.all([server.getContractWasmByHash(unhex(accountHash)),
       server.getContractWasmByContractId(verifier)]);
     check(hex(sdk.hash(wasm)) === accountHash && hex(sdk.hash(checker)) === verifierHash,
       'The Testnet contracts have changed. The account was not locked.');
     await chain.fund(payer);
-    last = await classic('Create disposable accounts', [owner,recipient,trial,unused].map(k =>
+    last = await classic('Create disposable accounts', [owner,recipient,trial,unused,...staff].map(k =>
       Operation.createAccount({destination:id(k), startingBalance:k === owner ? '1000' : '10'})));
     expires = last + 10000;
     // The owner is the transaction source, including the constructor's nested SAC approval.
     const result = await invoke('Set the shared limit', Operation.createCustomContract({
       address:new Address(ownerId), wasmHash:unhex(accountHash), salt:random32(),
       constructorArgs:[address(ownerId),bytes(key),bytes(stop),vec([vec([address(asset),amount(daily)])]),
-        u32(expires),u32(wait),address(verifier),nativeToScVal(autoDisconnect)],
+        u32(expires),u32(wait),address(verifier),nativeToScVal(autoDisconnect),
+        ...(payroll?[vec(staff.map(k=>vec([address(id(k)),amount(150n*unit)])))]:[])],
     }),owner);
     last = result.ledger;
     contract = new Contract(Address.fromScVal(result.returnValue).toString());
@@ -93,7 +96,8 @@ export function accountTransport(sdk, record) {
       .addOperation(Operation.setOptions({signer:{ed25519PublicKey:id(exitKey), weight:1}}))
       .setLedgerbounds(expires + 1, 0).setTimeout(0).build();
     lock = {seq:a.seqNum, hash:exit.hash()};
-    return {owner:ownerId, to, contract:contract.contractId(), asset, expires, exitHash:hex(lock.hash)};
+    return {owner:ownerId, to, contract:contract.contractId(), asset, expires, exitHash:hex(lock.hash),
+      ...(payroll?{staff:staff.map(k=>id(k))}:{})};
   }
   function locked(a) {
     const [signer] = a.signers;
@@ -163,6 +167,7 @@ export function accountTransport(sdk, record) {
     throw Error('The ledger has not reached the release time. Check again.');
   }
   return {open,freeze,snapshot,reserve,transaction,inspect,waitFor,call,struct,bytes,
+    settle:i=>call('settle',u32(i)),
     ownerId,to,asset,proofInput:()=>Uint8Array.from(owner.rawSecretKey()),
     release:id=>call('release',address(asset),u32(id))};
 }

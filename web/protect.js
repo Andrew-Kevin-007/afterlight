@@ -42,14 +42,35 @@ el('guardMode').onclick=()=>{
 };
 const initial=[el('title').textContent,el('prompt').textContent,go.textContent];
 const part=new URLSearchParams(location.search).get('jury');
-const tour=part==='1'||part==='2';
-const steps=part==='1'?['start','pay','grant','spend','overCap','otherApp']:['start','pay','grant','spend','queue','recover','finish','retry','restore'];
+const payroll=part==='payroll';
+const tour=payroll||part==='1'||part==='2';
+if(payroll){
+  el('pairGuide').hidden=false;
+  document.title='Keep payday running | Afterlight';
+  document.querySelector('.path').hidden=true;
+  el('title').textContent='Can payroll survive a stolen key?';
+  el('prompt').textContent='Approve two fixed payments of 150 test XLM. Interrupt payroll halfway, recover the account and retry the entire batch.';
+  go.textContent='Create a test payroll';
+  el('facts').innerHTML='<div>Flexible spending <b>100 XLM total</b></div><div>Approved payroll <b>300 XLM</b></div><div>Recipients <b>2 test accounts</b></div>';
+  el('hold').parentElement.firstChild.data='Invoice A / 150 XLM ';
+  el('ready').parentElement.firstChild.data='Invoice B / 150 XLM ';
+  document.querySelector('.verification details').hidden=true;
+  Object.assign(scenes,{
+    spend:['One budget for every app.','1,000 permissions share the remaining 90 XLM. This budget cannot refill with time. Payroll is separate.','Pay 1 XLM with app 1'],
+    firstInvoice:['Start payroll.','The payment worker can submit an invoice number. Only the account owner chose its destination and amount at setup.','Pay invoice A'],
+    recover:['The daily key was copied.','One employee has been paid. Revoke all flexible spending permissions while keeping the two approved invoices intact.','Recover the account'],
+    resumeBatch:['Spending frozen. Payroll ready.','Submit both invoices again. Stellar should skip the first and pay the second while the new key is still inactive.','Retry both invoices'],
+    finish:['Both paid. Neither paid twice.','The old keys are revoked. Activation waits so the owner can veto this recovery. Check the three settlement transactions below.','Activate replacement'],
+    done:['Payday complete.','Both recipients received exactly 150 test XLM. The old requests failed and the replacement key paid from the original account.']
+  });
+}
+const steps=payroll?['start','pay','grant','spend','firstInvoice','recover','resumeBatch','finish','retry','restore']:part==='1'?['start','pay','grant','spend','overCap','otherApp']:['start','pay','grant','spend','queue','recover','finish','retry','restore'];
 function chapter(step){
   if(!tour)return;
   const completed=steps.indexOf(step);
   el('steps').max=steps.length;
   el('steps').value=completed<0?steps.length:completed;
-  el('chapter').textContent=part==='1'?'Part 1 of 2 · Isolate one app':'Part 2 of 2 · Recover the account';
+  el('chapter').textContent=payroll?'Payroll continuity':part==='1'?'Part 1 of 2 · Isolate one app':'Part 2 of 2 · Recover the account';
 }
 function compare(before,after){
   if(!tour||!before)return;
@@ -71,8 +92,8 @@ if(tour){
 }
 function showEvidence(){
   el('inspectRun').hidden=false;
-  el('nextChapter').href=guard?'/protect?jury=2':'/docs#jury';
-  el('nextChapter').textContent=guard?'Part 2 · Recover a fresh account →':'Explore the other outcomes →';
+  el('nextChapter').href=guard?'/protect?jury=2':payroll?'/docs#jury':'/protect?jury=payroll';
+  el('nextChapter').textContent=guard?'Part 2 · Recover a fresh account →':!payroll?'Try interrupted payroll':'Explore the other outcomes →';
   el('checkResult').textContent='Save your receipt below before leaving this page.';
 }
 el('checkRun').onclick=async()=>{
@@ -82,7 +103,7 @@ el('checkRun').onclick=async()=>{
   try{
     const {verifyAccountReceipt}=await import('./verify-account.mjs');
     const count=await verifyAccountReceipt(session.receipt());
-    result.textContent=count+' transactions verified on Stellar. '+(guard?
+    result.textContent=count+' transactions verified on Stellar. '+(payroll?'Both invoices settled once across recovery. Both old keys failed.':guard?
       'The over-cap request revoked one permission. A different app paid next.':
       'Both old payments failed. The replacement paid from the same address.')+
       ' Local signatures and pre-submission refusals are outside this check.';
@@ -127,7 +148,7 @@ function update(s) {
   state = s;
   el('facts').hidden = true;
   el('totals').hidden = el('origin').hidden = false;
-  el('scope').textContent = 'Can leave through Afterlight';
+  el('scope').textContent = payroll?'Flexible spending available':'Can leave through Afterlight';
   el('value').textContent = xlm(s.atRisk);
   el('stamp').textContent = 'Ledger ' + s.ledger;
   el('spent').textContent = xlm(s.settled) + ' XLM';
@@ -141,7 +162,12 @@ function update(s) {
     el(id).title = key;
   }
   el('info').textContent = 'Amounts are for this contract at the named ledger. App permissions are signed on this device. Only submitted transactions appear below.';
-  const queued = s.next === 'recover' && !s.released;
+  if(payroll){
+    el('hold').textContent=s.settled>=1500000000n?'Paid':'Approved';
+    el('ready').textContent=s.settled>=3000000000n?'Paid':'Approved';
+    el('info').textContent='Only the fixed invoices can settle during recovery. The original account is '+s.owner+'.';
+  }
+  const queued = !payroll && s.next === 'recover' && !s.released;
   el('release').hidden = !queued || s.ready === 0n;
   if (queued) {
     el('prompt').textContent = s.ready > 0n ?
@@ -155,6 +181,12 @@ function update(s) {
 }
 function render(s) {
   action = s.next;
+  if(payroll){
+    el('transfer').hidden=action!=='recover';
+    if(action==='recover'){
+      el('pairExplain').textContent='Optional second device. Open the preparation link there, then choose its request file here. Only pair a device you control.';
+    }
+  }
   compare(state,s);
   if(action!=='cancelled')chapter(action);
   if(action==='done'||action==='isolated')showEvidence();
@@ -171,7 +203,7 @@ function render(s) {
   }
   go.hidden = !button;
   go.textContent = button ?? '';
-  el('veto').hidden = action !== 'finish';
+  el('veto').hidden = payroll || action !== 'finish';
   el('consequence').hidden = true;
   el('restart').hidden = !!button;
   el('download').hidden = false;
@@ -183,12 +215,12 @@ function render(s) {
     session.activationTime((seconds,ledger)=>{
       if(action!=='finish'||running)return;
       go.textContent=seconds?'New key available in '+seconds+'s':'Checking ledger '+ledger+'…';
-      status('You can use your stop code until the new key is activated.');
+      status(payroll?'Payroll settled. Inspect invoice A and its skipped retry in the ledger below.':'You can use your stop code until the new key is activated.');
     }).then(()=>{
       if(action!=='finish'||running)return;
       go.disabled=false;
       go.textContent='Activate the new key';
-      status('The wait is over. Activate the new key or cancel recovery.');
+      status(payroll?'The wait is over. Activate the replacement.':'The wait is over. Activate the new key or cancel recovery.');
     }).catch(()=>{
       if(action!=='finish'||running)return;
       go.disabled=false;
@@ -197,7 +229,7 @@ function render(s) {
     });
   }
   animate(el('title'));
-  if (action === 'recover' && !s.released) refresh = setInterval(async()=>{
+  if (!payroll && action === 'recover' && !s.released) refresh = setInterval(async()=>{
     if (running || refreshing || document.hidden) return;
     refreshing = true;
     try {
@@ -211,6 +243,7 @@ function render(s) {
 async function advance(step) {
   if (running) return;
   running = true;
+  el('transfer').hidden=true;
   el('guardMode').hidden=true;
   clearInterval(refresh);
   el('release').hidden = true;
@@ -227,7 +260,7 @@ async function advance(step) {
     while (refreshing) await new Promise(resolve=>setTimeout(resolve,80));
     if (!session) {
       await loadSdk();
-      session = createAccountRun({sdk:globalThis.StellarSdk,guard,onProgress:status,onEvent:eventRow,
+      session = createAccountRun({sdk:globalThis.StellarSdk,guard,payroll,onProgress:status,onEvent:eventRow,
         onGrants:n=>{
           drawPermissions(el('branches'),n);
           el('grants').textContent=n.toLocaleString('en-US');
@@ -263,3 +296,90 @@ el('download').onclick = () => {
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
+
+function downloadPair(data,name){
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  link.download='afterlight-'+name+'.json';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+}
+const receiving=part==='receiver';
+if(receiving||payroll){
+  let device,file;
+  const input=el('pairFile'),submit=el('pairAction'),code=el('pairFingerprint');
+  if(receiving){
+    document.querySelector('.verification details').hidden=true;
+    document.querySelector('.protection').classList.add('receiving');
+    el('guardMode').hidden=true;
+    document.title='Recovery device | Afterlight';
+    el('title').textContent='Prepare your second device.';
+    el('prompt').textContent='Keep this tab open. Generate a public request here. On the original device, run payroll through invoice A and load this request. Check both codes before accepting.';
+    el('info').textContent='Only public Testnet transactions from this device appear here.';
+    el('consent').textContent='Disposable Testnet only. Prepare before closing the original tab. Reloading this page loses the new key.';
+    go.textContent='Create pairing request';
+    go.onclick=async()=>{
+      go.disabled=true;
+      try{
+        await loadSdk();
+        const {receiver,fingerprint}=await import('./continuity.mjs');
+        device??=await receiver(globalThis.StellarSdk);
+        code.textContent='Compare · '+fingerprint(globalThis.StellarSdk,device.request);
+        downloadPair(device.request,'request');
+        go.textContent='Download request again';
+        el('transfer').hidden=false;
+        el('pairExplain').textContent='Bring back the proof file made on the first device. Recovery will submit the proof, retry both invoices, activate this key and send 1 test XLM to the temporary fee account.';
+      }catch{status('Use a browser with ML-DSA-65 support.');}
+      finally{go.disabled=false;}
+    };
+  }
+  input.onchange=async()=>{
+    submit.hidden=el('confirmLabel').hidden=true;
+    el('confirmPair').checked=false;
+    file=null;
+    input.disabled=true;
+    try{
+      const f=input.files[0];
+      if(!f||f.size>270000)throw Error();
+      const data=JSON.parse(await f.text());
+      const {fingerprint}=await import('./continuity.mjs');
+      const mark=fingerprint(globalThis.StellarSdk,data);
+      if(receiving){
+        if(!/^[a-f0-9]{1000,260000}$/.test(data.proof)||data.key!==device.request.key||!globalThis.StellarSdk.StrKey.isValidEd25519PublicKey(data.owner))throw Error();
+        code.textContent='Recover '+data.owner;
+        submit.textContent='Recover on Stellar Testnet';
+      }else{
+        code.textContent='Compare · '+mark;
+        el('confirmLabel').hidden=false;
+        submit.textContent='Prepare bound proof';
+      }
+      file=data;
+      submit.hidden=false;
+      status('');
+    }catch{status('Select the matching Afterlight file. Never use a wallet backup.');}
+    finally{input.disabled=false;}
+  };
+  submit.onclick=async()=>{
+    if(!file||running)return;
+    if(!receiving&&!el('confirmPair').checked){status('Compare both codes before continuing.');return;}
+    running=true;
+    submit.disabled=go.disabled=input.disabled=true;
+    try{
+      if(receiving){
+        status('Checking the account and submitting the proof…');
+        const owner=await device.resume(file,eventRow,status);
+        el('title').textContent='Control restored.';
+        el('prompt').textContent='Both invoices settled and the replacement paid 1 test XLM from '+short(owner)+'.';
+        go.hidden=el('transfer').hidden=true;
+        status('Inspect the transaction links below.');
+      }else{
+        status('Generating the proof for this device…');
+        const packet=await session.pair(file);
+        downloadPair(packet,'proof');
+        status('Transfer the proof file to your second device. Close this tab only after that device recognizes the file.');
+        go.hidden=true;
+      }
+    }catch{status('Could not confirm completion. Check the file and ledger evidence before retrying.');}
+    finally{running=submit.disabled=go.disabled=input.disabled=false;}
+  };
+}

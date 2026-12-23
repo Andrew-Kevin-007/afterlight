@@ -3,7 +3,8 @@ import {browserProof} from './account-proof.mjs';
 import {dailyKey, digests, check, hex, issueGrants, network, random32, unit} from './account-keys.mjs';
 
 // One disposable session. None of the returned data can sign a request.
-export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent, onGrants, guard=false} = {}) {
+export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent, onGrants, guard=false, payroll=false} = {}) {
+  check(!(guard&&payroll));
   const events = [];
   const chain = accountTransport(sdk, (step,result) => {
     const event = Object.freeze({step,...result});
@@ -54,7 +55,7 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
     async start() {
       daily = await dailyKey();
       emit('Creating a temporary account and setting the 100 XLM limit…');
-      identity = await chain.open(daily.key,sdk.hash(stop),60,guard);
+      identity = await chain.open(daily.key,sdk.hash(stop),60,guard,payroll);
       emit('Checking the signer change and trying the original key…');
       await chain.freeze();
       await refresh();
@@ -86,7 +87,23 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
       await refresh();
       const used = await inspect(call('used',bytes(grants[0].id)));
       check(used.nonce === 1n && used.spent === unit && state.managed === 89n * unit);
-      next = guard?'overCap':'queue';
+      next = guard?'overCap':payroll?'firstInvoice':'queue';
+    },
+    async firstInvoice(){
+      check(await transaction('Pay invoice A',chain.settle(0))===true);
+      settled+=150n*unit;
+      await refresh();
+      check(state.managed===89n*unit);
+      next='recover';
+    },
+    async resumeBatch(){
+      check(await transaction('Skip paid invoice A',chain.settle(0))===false);
+      check(await transaction('Pay invoice B during recovery',chain.settle(1))===true);
+      settled+=150n*unit;
+      await refresh();
+      const batch=await inspect(call('payroll'));
+      check(batch.paid===3&&batch.reserved===0n&&batch.remaining===89n*unit&&state.managed===0n);
+      next='finish';
     },
     async overCap() {
       const paid=await transaction('App 1 disconnected · 0 XLM sent',await spendRequest(grants[0],6n*unit,1n));
@@ -141,7 +158,7 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
       await refresh();
       check(mode() === 'Pending' && state.account.recovery[1].ready_time === ready &&
         state.epoch === grantEpoch+1 && state.managed === 0n && state.payments.length === 0);
-      next = 'finish';
+      next = payroll?'resumeBatch':'finish';
     },
     async finish() {
       const p = state.account.recovery[1];
@@ -177,6 +194,17 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
     },
   };
   return {
+    async pair(request){
+      check(payroll&&!busy&&next==='recover');
+      busy=true;
+      try{
+        const {readKey}=await import('./continuity.mjs');
+        const key=readKey(request),context=digest().context(key);
+        await validate(call('context',bytes(key)),context);
+        const envelope=await proof(chain.proofInput(),context);
+        return {format:request.format,network,key:request.key,contract:identity.contract,owner:identity.owner,proof:hex(envelope)};
+      }finally{busy=false;}
+    },
     activationTime(progress) {
       check(next==='finish');
       const pending=state.account.recovery[1];

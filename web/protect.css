@@ -80,3 +80,14 @@
   .path span{display:none}
 }
 @media (prefers-reduced-motion:reduce){#go[aria-busy=true]::before{animation:none}}
+
+#pairGuide{display:block;margin-top:18px;color:#146449;text-decoration:underline}
+#transfer{margin:20px 0;padding:18px;background:#f5f6f3;border-radius:14px;overflow-wrap:anywhere;line-height:1.5}
+#transfer p{margin-bottom:12px}
+#pairFingerprint{font:15px monospace;margin:14px 0}
+#transfer input{max-width:100%}
+#pairAction{display:block;margin-top:16px;border:0;padding:12px 18px;border-radius:24px;background:#105b43;color:white}
+.protection.receiving .trade{display:block;max-width:740px;margin:auto}
+.receiving .scene,.receiving .path{display:none}
+
+#info{overflow-wrap:anywhere}

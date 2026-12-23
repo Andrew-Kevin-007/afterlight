@@ -1,5 +1,5 @@
 import {check, hex, network, unit} from './account-keys.mjs';
-import {accountHash,legacyHash,verifier} from './account-deployment.mjs';
+import {accountHash,legacyHash,payrollHash,verifier} from './account-deployment.mjs';
 import {wasRevoked} from './account-transport.mjs';
 
 export function validateAccountReceipt(report) {
@@ -7,7 +7,7 @@ export function validateAccountReceipt(report) {
   check([report.owner,report.to].every(a=>typeof a==='string' && /^G[A-Z2-7]{55}$/.test(a)) &&
     report.owner !== report.to && /^C[A-Z2-7]{55}$/.test(report.contract) && /^[a-f0-9]{64}$/.test(report.exitHash));
   const list = report.transactions;
-  check(Array.isArray(list) && [8,12,13].includes(list.length) && list[3].code==='tx_bad_auth' &&
+  check(Array.isArray(list) && [8,12,13,14].includes(list.length) && list[3].code==='tx_bad_auth' &&
     list[3].result==='rejected at submission' && !list[3].hash && !list[3].ledger);
   const hashes = new Set();
   let last=0;
@@ -52,8 +52,15 @@ export async function verifyAccountReceipt(input,sdk=globalThis.StellarSdk) {
   const setup=rows[1], args=setup.op.func.value.constructorArgs;
   const guard=rows.length===7;
   const wasm=hex(setup.op.func.value.executable.value.value);
-  check(wasm===legacyHash ? !guard&&args.length===7 :
-    wasm===accountHash&&args.length===8&&sdk.scValToNative(args[7])===guard);
+  const payroll=rows.length===13;
+  if(payroll){
+    check(wasm===payrollHash&&args.length===9&&sdk.scValToNative(args[7])===false);
+    const lines=sdk.scValToNative(args[8]);
+    check(lines.length===2&&Array.isArray(r.staff)&&r.staff.length===2&&
+      new Set([r.owner,r.to,...r.staff]).size===4&&
+      lines.every(([dest,value],i)=>dest===r.staff[i]&&value===150n*unit));
+  }else check(!r.staff&&(wasm===legacyHash ? !guard&&args.length===7 :
+    wasm===accountHash&&args.length===8&&sdk.scValToNative(args[7])===guard));
   check(setup.source===r.owner && sdk.scValToNative(args[0])===r.owner &&
     sdk.scValToNative(args[6])===verifier &&
     sdk.scValToNative(setup.tx.returnValue)===r.contract);
@@ -66,6 +73,10 @@ export async function verifyAccountReceipt(input,sdk=globalThis.StellarSdk) {
     hex(lock.signer.preAuthTx)===r.exitHash);
   const methods=guard?['pay','spend','spend','spend']:['pay','spend','pay','recover','finish','pay','spend','pay'];
   const events=guard?['paid','paid','revoked','paid']:['paid','paid','waiting','recovering','recovered',null,null,'paid'];
+  if(payroll){
+    methods.splice(2,2,'settle','recover','settle','settle');
+    events.splice(2,2,'settlement','recovering','settlement','settlement');
+  }
   if (rows.length===12) {
     methods.splice(3,0,'release');
     events.splice(3,0,'released');
@@ -76,6 +87,17 @@ export async function verifyAccountReceipt(input,sdk=globalThis.StellarSdk) {
       call.functionName.toString()===methods[i]);
     if (!events[i]) { check(wasRevoked(row.tx)); continue; }
     const logs=row.tx.resultMetaXdr.value.operations[0].events;
+    if(events[i]==='settlement'){
+      const id=i===5?1:0,paid=i!==4;
+      check(sdk.scValToNative(call.args[0])===id&&sdk.scValToNative(row.tx.returnValue)===paid);
+      const transfers=logs.filter(e=>e.body.value.topics[0]?.value?.toString()==='transfer');
+      check(transfers.length===Number(paid));
+      if(paid){
+        const t=transfers[0],{topics,data}=t.body.value;
+        check(sdk.StrKey.encodeContract(t.contractId.value)===r.asset&&sdk.scValToNative(topics[1])===r.owner&&
+          sdk.scValToNative(topics[2])===r.staff[id]&&sdk.scValToNative(data)===150n*unit);
+      }
+    }
     if(guard&&i>=1){
       const permission=sdk.scValToNative(call.args[0]);
       const first=sdk.scValToNative(rows[4].op.func.value.args[0]);

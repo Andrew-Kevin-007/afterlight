@@ -1,5 +1,13 @@
 # Afterlight account
 
+## Payroll build
+
+The payroll module is pinned separately in drill/payroll-deploy.receipt.json. Its final constructor argument is an owner-authorized list of up to 32 (recipient, amount) rows for a single asset. For a nonempty batch, the lifetime flexible budget starts at the daily limit. Each discretionary transfer consumes both limits. An oversized order fails. No timer or epoch restores the lifetime budget. Discretionary debits preserve the outstanding reserve against the reported token balance and allowance. Other approvals, network reserves and liabilities can affect actual spendability.
+
+An invoice ID is the contract and row number. Anyone can relay it immediately through the allowance's expiry ledger. Each fixed payment survives controller recovery and cannot be vetoed by the daily key. The paid mask and transfer commit together. Duplicate submissions return false without another transfer. Two separately approved rows are separate obligations even if identical. The contract cannot deduplicate a business invoice approved twice. The exposure field describes discretionary authority only in payroll mode. Inspect payroll.reserved separately.
+
+The previously deployed non-payroll modules use the older constructor and remain pinned for the existing demo and receipts.
+
 One contract guards one Stellar account `G…`. The owner disables the original signer and gives
 this contract an allowance on each selected asset. These rules cover the contract's spending.
 Separate signers or pre-existing allowances require their own checks.

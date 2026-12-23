@@ -139,6 +139,7 @@ async function exercise(client,origin){
     assert.ok(await js('document.querySelector("video").paused'));
     await js('document.querySelectorAll(".brands button")[2].click()');
     assert.equal(await text('toolName'),'Stellar Lab');
+    await js('document.querySelector(".cinema").scrollIntoView({block:"center",behavior:"instant"})');
     await click('motion');
     await waitFor('document.querySelectorAll(".history .seen").length === 2');
     await click('recording');
@@ -224,10 +225,10 @@ async function exercise(client,origin){
       })`);
       assert.match(await text('keyInfo'),/1,000/);
       await untouched(path);
-      for(const part of [1,2]){
+      for(const part of [1,2,'payroll']){
         await open('/protect?jury='+part);
         await waitFor('document.querySelector("#jury")?.checkVisibility()');
-        assert.match(await text('title'),part===1?/Disconnect one app/:/stolen key/);
+        assert.match(await text('title'),part==='payroll'?/payroll survive/:part===1?/Disconnect one app/:/stolen key/);
         assert.equal(await js('document.querySelector("#steps").value'),0);
         for(const width of [320,390,1440])await layout(path,width);
         await untouched(path);

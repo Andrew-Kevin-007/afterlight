@@ -4,14 +4,15 @@ import {setTimeout as pause} from 'node:timers/promises';
 import {withPreview} from './browser.mjs';
 
 const args=process.argv.slice(2).join(' ');
-if (!['--testnet','--testnet --guard'].includes(args)) throw Error('Pass --testnet for a disposable live challenge.');
+if (!['--testnet','--testnet --guard','--testnet --payroll'].includes(args)) throw Error('Pass --testnet for a disposable live challenge.');
+const payroll=args.endsWith('--payroll');
 const guard=args.endsWith('--guard');
 await withPreview(async (client,url)=>{
   await client.attach();
   const {js,send,errors}=client;
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,mobile:true,deviceScaleFactor:1});
   await send('Network.setBlockedURLs',{urls:['https://horizon.stellar.org/*']});
-  await send('Page.navigate',{url:url+'/protect?jury='+(guard?'1':'2')});
+  await send('Page.navigate',{url:url+'/protect?jury='+(payroll?'payroll':guard?'1':'2')});
   const deadline=Date.now()+360000;
   let steps=0;
   while (Date.now()<deadline) {
@@ -32,8 +33,8 @@ await withPreview(async (client,url)=>{
     assert.ok(!errors.includes('script exception'));
     if(state.status==='alert')throw Error('Stopped after '+steps+' steps. '+state.error);
     if(state.done){
-      assert.equal(steps,guard?6:9);
-      assert.equal(state.links,guard?7:11);
+      assert.equal(steps,payroll?10:guard?6:9);
+      assert.equal(state.links,payroll?13:guard?7:11);
       assert.equal(state.balance,'88');
       assert.equal(await js('document.documentElement.scrollWidth<=innerWidth'),true);
       if(!guard)assert.match(await js("document.querySelector('#proofData').textContent"),/One writable ledger entry/);

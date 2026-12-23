@@ -131,3 +131,21 @@ test('real app keys have distinct signed caps, expiries and identifiers',async()
   assert.equal(network,sdk.Networks.TESTNET);
   await assert.rejects(issueGrants({count:1001}));
 });
+
+test('payroll receipt checks distinguish the interrupted batch from other runs',async()=>{
+  const receipt=JSON.parse(readFileSync(new URL('../web/payroll.receipt.json',import.meta.url)));
+  assert.equal(validateAccountReceipt(receipt).transactions.length,14);
+  const {payrollHash}=await import('../web/account-deployment.mjs');
+  const deploy=JSON.parse(readFileSync(new URL('./payroll-deploy.receipt.json',import.meta.url)));
+  assert.equal(payrollHash,deploy.hashes.account);
+  const duplicate=structuredClone(receipt);
+  duplicate.transactions[8]=duplicate.transactions[6];
+  assert.throws(()=>validateAccountReceipt(duplicate));
+});
+test('recovery request is bound to the receiver and test network',async()=>{
+  const {receiver,readKey}=await import('../web/continuity.mjs');
+  const a=await receiver(sdk),b=await receiver(sdk);
+  assert.equal(readKey(a.request).length,1952);
+  assert.throws(()=>readKey({...a.request,network:sdk.Networks.PUBLIC}));
+  await assert.rejects(a.resume(b.request));
+});

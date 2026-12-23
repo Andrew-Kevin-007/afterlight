@@ -1,5 +1,11 @@
 # Afterlight
 
+**Lose the key. Keep payday.** [Try interrupted payroll on Stellar Testnet](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=payroll). A payment operator approves two 150 XLM invoices. A worker submits the first. After recovery starts, another attempt skips the first and pays the second. Only the replacement can make a new discretionary payment. This is an experimental Testnet integration with a temporary allowance. Mainnet review is read-only.
+
+[Invoice A](https://stellar.expert/explorer/testnet/tx/aa5538f5ed3f23e5cdd9717fc955d07d886fdc9f8562207d9f18a2c2973942ba) / [Recovery](https://stellar.expert/explorer/testnet/tx/eb72deeb8e1548799b86ecbb32684cdfb43d97e95ce7c5e10470a101db4a986f) / [A skipped](https://stellar.expert/explorer/testnet/tx/ccd130039acb1b89e2e05907038826a4a0eb9afe60e0d144688427bbbd45231b) / [B paid](https://stellar.expert/explorer/testnet/tx/7d956e54007ae687a7c78855148671ed9823eeb4ccfa49aba5bbf013d0292305) / [Independent retry skipped](https://stellar.expert/explorer/testnet/tx/322a90b34825ad8e7ee9bfaadbbf482265cfc33f0294510e12ed90085ad96162).
+
+With Node 26 and the drill dependencies installed, verify the public receipt with `node drill/payroll.mjs verify web/payroll.receipt.json`. This checks the 13 included calls in that trace. The CLI can also relay an already approved invoice from an independently funded disposable Testnet account. See [the operating instructions](docs/submission.md).
+
 **A thousand keys. One spending limit.** How much can a stolen key spend? Try taking 10 test XLM, issue 1,000 app permissions and request 300 more. Then use one proof to close every old permission and pay again from the same Stellar address.
 
 ![Afterlight landing page and recorded Stellar Testnet transaction log](docs/afterlight-banner.png)

@@ -368,3 +368,16 @@ section {scroll-margin-top:80px}
   .running .lines i {animation-play-state:paused}
   #orbitMotion,#flowMotion {display:none}
 }
+
+.landing .payday{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;padding:5%;background:#eaf5ee;border-radius:22px;margin-bottom:48px;text-align:left}
+.payday h2{font-size:clamp(32px,4vw,64px);line-height:1.03;letter-spacing:-.055em;margin:20px 0}
+.payday p{margin-bottom:24px;line-height:1.5;max-width:35em;color:#30483d}
+.payday small{display:block;color:#30604d;font-size:14px}
+.payday a{font-size:15px;text-decoration:underline;text-underline-offset:4px;line-height:2}
+.payday .slip{background:white;border-radius:16px;padding:7%;box-shadow:0 8px 24px #14442d0b}
+.slip strong{font-size:24px;letter-spacing:-.04em}
+.slip small{margin:10px 0 20px}
+.payday .slip a{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #eee;padding:15px 0;text-decoration:none;line-height:1.4}
+.slip b{color:#126346;font-weight:550;text-align:right}
+.slip a:hover,.slip a:focus-visible{background:#f3f9f5}
+@media(max-width:760px){.landing .payday{grid-template-columns:100%;gap:20px;padding:20px}.slip strong{font-size:20px}.payday .slip a{font-size:14px}}
