@@ -1,12 +1,13 @@
 // Recreate the site clips from the built example pages. Use Chromium's own VP9
 // encoder and an isolated profile. No installed browser extensions or live data.
 import assert from 'node:assert/strict';
-import {writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {setTimeout as delay} from 'node:timers/promises';
 import {withPreview} from './browser.mjs';
 
 const consoleOnly=process.argv.includes('--console');
-const fps=consoleOnly?30:60;
+const pitch=process.argv.includes('--pitch');
+const fps=pitch?12:consoleOnly?30:60;
 const save=(name,data)=>writeFileSync(new URL('../web/'+name,import.meta.url),data);
 const bytes=n=>Buffer.from(n.toString(16).padStart(Math.ceil(n.toString(16).length/2)*2,'0'),'hex');
 function element(id,...children){
@@ -45,7 +46,7 @@ function webm(width,height,frames){
 
 // This function runs in the local browser. Every scene is a real page capture
 // after a click. Frame the control and its outcome together as the pointer moves.
-async function encode(width,height,scale,fps){
+async function encode(width,height,scale,fps,subtitles=false){
   const canvas=document.createElement('canvas');
   canvas.width=width*scale;
   canvas.height=height*scale;
@@ -68,7 +69,7 @@ async function encode(width,height,scale,fps){
     framerate:fps,bitrate:width>600?5100000:2400000,latencyMode:'quality',hardwareAcceleration:'prefer-software'});
   let index=0,image,previous;
   ctx.imageSmoothingQuality='high';
-  window.addFrames=async(data,points)=>{
+  window.addFrames=async(data,points,caption)=>{
     if(data){
       const png=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
       previous?.close();
@@ -84,8 +85,22 @@ async function encode(width,height,scale,fps){
         ctx.drawImage(previous,0,0,width,height);
         ctx.globalAlpha=blend;
       }
-      ctx.drawImage(image,0,0,width,height);
+      ctx.drawImage(image,0,0,width,subtitles?940:height);
       ctx.globalAlpha=1;
+      if(subtitles){
+        ctx.restore();
+        ctx.save();
+        ctx.fillStyle='#102e25';
+        ctx.fillRect(0,940,width,140);
+        ctx.fillStyle='#afdbc8';
+        ctx.font='bold 18px Inter, sans-serif';
+        ctx.fillText('AFTERLIGHT    /    STELLAR TESTNET                                      RECORDED RUN    /    WAIT TIMES SHORTENED',48,987);
+        ctx.font='600 32px Inter, sans-serif';
+        ctx.fillStyle='white';
+        ctx.fillText(caption,48,1041,width-96);
+        ctx.fillStyle='#ed9b47';
+        ctx.fillRect(0,1075,Math.ceil(width*(index+1)/(fps*60)),5);
+      }
       ctx.translate(x,y);
       if(click<1){
         ctx.strokeStyle='rgba(22,111,228,'+(.45*(1-click))+')';
@@ -339,4 +354,33 @@ async function mp4({attach,send,js},origin) {
   }
 }
 
-await withPreview(process.argv.includes('--mp4') ? mp4 : record,900000);
+async function pitchFilm({attach,send,js},url){
+  const captions=[
+    'Your payroll key is stolen halfway through payday. Who still gets paid?',
+    'The owner approved two 150 XLM invoices and a separate 100 XLM spending limit.',
+    'The daily key spent 10 XLM. Can a thousand new keys multiply the remaining 90?',
+    'Each app has its own permission. All 1,000 draw from the same budget.',
+    'One app spent 1 XLM. The entire group now has 89 XLM left.',
+    'Invoice A has settled. The owner starts recovery before invoice B goes out.',
+    'One proof closes the old permissions. The two fixed invoices survive.',
+    'Retry both invoices. Stellar skips A and pays B while discretionary spending is frozen.',
+    'The replacement key is active. Now try a request from the old permissions.',
+    'The old request failed. Can the new key pay from the original account?',
+    'Yes. The replacement spent 1 XLM. The account kept its address and its spending history.',
+    '13 transactions verified. Try the same run at afterlight-stellar.afterlight-stellar.workers.dev'
+  ];
+  await attach();
+  await send('Page.navigate',{url:url+'/'});
+  await delay(800);
+  await js('('+encode.toString()+')(1440,1080,1,'+fps+',true)');
+  for(const [i,caption] of captions.entries()){
+    const png=readFileSync('out/film/'+i+'.png').toString('base64');
+    const points=Array.from({length:5*fps},()=>[-100,-100,1,1,0,0,1]);
+    await js('addFrames('+JSON.stringify(png)+','+JSON.stringify(points)+','+JSON.stringify(caption)+')');
+  }
+  const frames=await js('finishClip()');
+  assert.equal(frames.length,60*fps);
+  save('afterlight-payroll.webm',webm(1440,1080,frames));
+}
+
+await withPreview(pitch?pitchFilm:process.argv.includes('--mp4') ? mp4 : record,900000);

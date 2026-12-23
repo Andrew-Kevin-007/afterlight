@@ -70,7 +70,7 @@ function show(data){
   }));
   el('reviewTitle').textContent=data.payments===1?'One key can pay.':'Your signer rules.';
   el('reviewIntro').textContent=data.changes===1?'A single key can change your signer list. Check which devices hold those keys before granting access.':'Review your signer weights and make sure you can still meet the threshold if a device is lost.';
-  status.textContent='Reviewed on Stellar Mainnet.';
+  status.textContent=data.active?'Reviewed on Stellar Mainnet.':'This address key has zero signer weight. You can inspect public settings. This review does not count toward usage.';
   totals();
 }
 start.onclick=async()=>{
@@ -97,6 +97,16 @@ start.onclick=async()=>{
     status.textContent='Reading signer weights from Stellar…';
     show(await post('review'));
   }catch(error){
+    if(error.status===401&&!wallet){
+      clearTimeout(timer);
+      end.hidden=el('rotation').hidden=true;
+      el('getWallet').hidden=el('opt').hidden=false;
+      el('rules').replaceChildren();
+      el('identity').textContent='Sign in again to review your account.';
+      el('reviewTitle').textContent='Could one key spend your funds?';
+      el('reviewIntro').textContent='Connect your wallet to refresh your read-only signer review.';
+      start.textContent='Connect wallet';
+    }
     status.textContent=wallet?walletError(error):error.status===401?'Session expired or signature declined. Sign out or reconnect.':
       error.status===404&&error.action==='review'?'No active Stellar account found for that address.':
       error.status===429?'Too many requests. Wait a minute.':'Could not complete a new review. Check your connection and retry.';

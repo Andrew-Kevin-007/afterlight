@@ -1,5 +1,32 @@
 ﻿# Afterlight security review notes
 
+
+## Internal release audit, 23 December 2026
+
+**Decision.** Release the public read-only wallet review and disposable Testnet drills. Keep Mainnet account locks, spending and recovery disabled. This is a builder review. It does not certify cryptographic security, provide an independent audit or establish production custody readiness.
+
+### Findings and fixes
+
+| Finding | Change | Evidence and residual risk |
+| --- | --- | --- |
+| A browser-bound key can disappear with its profile. | A separate browser can relay the public, preauthorized signer change. Setup offers verification of a dedicated Testnet wallet. | A fresh third profile activated the backup without storing a key. A separate surviving browser paid. No end-to-end extension restore was tested. Losing every copy of the selected key is still fatal. |
+| Storage could expire before a planned exit. | Check code hashes and storage lifetimes for the account and three verifier components before disabling the original signer. Require 100 ledgers of storage margin. | Eight entries were extended on Testnet. This operational buffer is a demo choice. It cannot guarantee availability. |
+| A disabled master can sign an off-chain login. | Review remains read-only. Require positive master weight and a valid session for opt-in counts. Recheck the session after the Horizon read. | An inactive key now contributes zero to usage. Positive weight need not meet the spending threshold. Counts describe wallets and reviews only. |
+| The SDK dependency tree pinned Axios 1.20.0. | Override Axios with 1.23.0 in the Node application and lockfile. | npm audit reported zero advisories after the change. The browser loads the separate default integrity-pinned SDK bundle. Local cargo-audit and llvm-cov were unavailable. |
+
+### Evidence
+
+- [Setup](https://stellar.expert/explorer/testnet/tx/66b5ce552ae2a29b1d6e80ffa60f8d38cde1acc63d4f990d7d844e19dfeb2f23), [public activation](https://stellar.expert/explorer/testnet/tx/b396b9eddff312949dec62c99267552447022b6d7e3bf4a25636ec50fdc9f45a) and [standby payment](https://stellar.expert/explorer/testnet/tx/9eeb124ae9511fb2c59795c6a4443eab7f2f9d224f8963fc4becddee15aabe78) came from three isolated browser profiles. The setup profile was destroyed before activation. The third profile used no private signer. The standby profile retained its own key.
+- The [storage transaction](https://stellar.expert/explorer/testnet/tx/12ee70b3fddc2bb60486e2683afcd6d3bf2a85d5c3c7fb5416d613bdb7e3ec94) at ledger 6396849 covered eight entries. At ledger 6399363, all eight reported a lifetime through 6526849. The sample allowance still expires at 6399575. The restore command correctly skipped submission because nothing was missing. Actual restoration from archival remains untested. See [Stellar storage behavior](https://developers.stellar.org/docs/build/guides/storage/choosing-the-right-storage).
+- Checked Rust formatting, Clippy and workspace tests, six account contract tests, 681 JavaScript tests, 12 local signer-policy predictions, six policy mutations, browser layouts and controls, native proof and replay checks, and archived transaction evidence. The first local native proof attempts lacked available memory. An isolated retry passed. The recorded payroll browser run verified 13 included transactions.
+
+### Release blockers
+
+1. Independent contract, proof and key custody review with remediation and retest.
+2. Real-duration renewal, recovery after actual archival, interrupted sequences, fee changes and failed submissions. Storage extension does not renew asset authority. A preauthorized exit depends on its exact sequence.
+3. Independent recovery credential custody, tested external wallet restoration and an exit client that can sign on behalf of the original address. A classic standby key has full authority after activation.
+4. An existing-account migration and exit plan covering reserves, liabilities and unrelated authorizations. Demo limits apply only to spending through the specified contract. No irreversible Mainnet migration was attempted.
+
 ## Review handoff, 23 December 2026
 
 Mainnet supports wallet message login and read-only signer review. Fixed payroll and replacement keys are limited to disposable Testnet accounts. No independent audit has been completed.

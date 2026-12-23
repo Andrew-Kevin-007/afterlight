@@ -158,3 +158,15 @@ test('standby codes are bounded public account coordinates, never transactions',
     owner+'.100.-1',owner+'.100.9223372036854775807',owner+'.100.01',owner+'.1.1e3'])
     assert.throws(()=>parseExit(sdk,code));
 });
+
+test('contract lifetime check rejects missing entries and unpinned code',async()=>{
+  const {checkLifetime}=await import('../web/account-transport.mjs');
+  const {contract,expires}=accountRun;
+  const empty={getLedgerEntries:async()=>({entries:[],latestLedger:1})};
+  await assert.rejects(checkLifetime(sdk,empty,contract,accountHash,expires),/unavailable/);
+  await assert.rejects(checkLifetime(sdk,empty,contract,'0'.repeat(64),expires));
+  const altered={getLedgerEntries:async(...keys)=>({latestLedger:1,
+    entries:keys.map(key=>({key,liveUntilLedgerSeq:expires+100,value:null,
+      val:{value:{val:{value:{executable:{type:'contractExecutableWasm',value:{value:new Uint8Array(32)}}}}}}}))})};
+  await assert.rejects(checkLifetime(sdk,altered,contract,accountHash,expires),/inconsistent/);
+});

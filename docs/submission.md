@@ -1,5 +1,17 @@
 # Afterlight / Lose the key. Keep payday.
 
+[Watch the captioned 60-second walkthrough](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-payroll.webm) · [Download the recording](../web/afterlight-payroll.webm)
+
+## Pitch
+
+Imagine your payroll key leaks after the first employee gets paid. Freezing everything leaves the second employee waiting. Leaving the key active risks the treasury. Afterlight separates two decisions. Who can choose a new payment? Who can finish an invoice the owner already approved?
+
+Try it on Stellar Testnet. Spend through a copied key. Give 1,000 apps access and watch them share one budget. Start recovery after the first invoice clears. Retry both invoices while spending is frozen. The contract skips the paid invoice and delivers the other one. Then pay again from the original address with the new key.
+
+The [recorded recovery](https://stellar.expert/explorer/testnet/tx/fd57d2c9dc1c14f62da77c8a64ed4504d5b1adbf4f9d35f5d2feb6bf8daf05f6) and [final payment](https://stellar.expert/explorer/testnet/tx/e3a10fec217bbd9bf1a48f4b5450729427ac0526bb8ab03fcd02da7c74580132) come from a different run than the downloadable sample receipt. The film uses twelve captures of the live application with network waits shortened. To reproduce it, build the site, set `AFTERLIGHT_CAPTURE=payroll` when running `node scripts/live-account.mjs --testnet --payroll`, then run `node scripts/record-tour.mjs --pitch`.
+
+## Live demonstration
+
 [Run payroll on Testnet](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=payroll) in a browser supporting WebCrypto ML-DSA-65. No wallet or deposit required.
 
 A payroll operator approves two invoices at setup. A disposable daily key and 1,000 locally signed app permissions share one finite budget. The first invoice settles. Recovery removes discretionary access and invalidates the old requests. Retrying the batch skips the first invoice and pays the second before activation. The replacement pays from the same address. Fixed payroll does not grant its executor general withdrawal power.

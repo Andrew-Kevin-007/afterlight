@@ -13,9 +13,14 @@ The 1,000-key challenge
       <h1 id="title">How much could a stolen key spend?</h1>
       <p class="lead" id="prompt">Try it on a fresh Stellar account. Spend with a copy of its key, give 1,000 more keys access, then take back control.</p>
       <div id="exitPanel" hidden>
+        <label id="relayLabel" hidden>Standby public address (G...)
+          <input id="relayAddress" maxlength="56" spellcheck="false" autocomplete="off">
+        </label>
         <p id="backupAddress"></p>
         <label id="exitLabel" for="exitInput"></label>
         <input id="exitInput" autocomplete="off" spellcheck="false" maxlength="100">
+        <button type="button" id="chooseStandby" hidden>Verify a Testnet wallet instead</button>
+        <p id="standbyHelp" hidden>Use a dedicated wallet with an offline backup. Verify the address and save the exit code separately. <a href="/protect?jury=relay">Activate later from any browser</a>.</p>
         <button id="eraseExit" hidden>Remove standby key</button>
       </div>
       <div id="retention" hidden>

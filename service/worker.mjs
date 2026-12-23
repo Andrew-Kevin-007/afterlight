@@ -39,9 +39,10 @@ async function api(request,env){
   if(!['/api/challenge','/api/login','/api/review','/api/logout'].includes(pathname))return reply({},404);
   if(request.method!=='POST'||request.headers.get('Origin')!==origin||
     request.headers.get('Content-Type')!=='application/json'||!origin.startsWith('https://'))return reply({},403);
-  if(Number(request.headers.get('Content-Length')??Infinity)>1024)return reply({},413);
+  const size=request.headers.get('Content-Length');
+  if(!size||!/^\d{1,4}$/.test(size)||Number(size)>1024||request.headers.has('Content-Encoding'))return reply({},413);
   const body=await request.json().catch(()=>null);
-  if(!body||typeof body!=='object')return reply({},400);
+  if(!body||typeof body!=='object'||Array.isArray(body))return reply({},400);
   const now=Date.now();
   const token=request.headers.get('Cookie')?.match(/(?:^|; *)__Host-afterlight=([a-f0-9]{64})(?:;|$)/)?.[1];
   const id=token?await hash(token):'';
@@ -77,12 +78,18 @@ async function api(request,env){
   const data=await response.json();
   if(data.account_id!==address||!Number.isSafeInteger(data.last_modified_ledger))return reply({},502);
   const result=review(data);
-  if(session.consent){
-    const day=new Date(now).toISOString().slice(0,10);
+  // Login establishes possession of the address key. It can have zero weight.
+  // Count only reviews with an active master and a still-valid session.
+  const active=result.keys.some(k=>k.key===address&&k.weight>0);
+  const completed=Date.now();
+  const current=await sql('SELECT * FROM sessions WHERE id=? AND verified=1 AND expires>?',id,completed).first();
+  if(!current||current.address!==address)return reply({},401);
+  if(active&&current.consent){
+    const day=new Date(completed).toISOString().slice(0,10);
     await sql('INSERT INTO usage VALUES (?,?,?,1) ON CONFLICT(wallet) DO UPDATE SET reviews=reviews+1,last_day=excluded.last_day',
       await hash('afterlight usage '+address),day,day).run();
   }
-  return reply({...result,ledger:data.last_modified_ledger});
+  return reply({...result,active,ledger:data.last_modified_ledger});
 }
 async function film(request,assets){
   const range=request.headers.get('Range');
@@ -103,6 +110,6 @@ async function film(request,assets){
 }
 export default {async fetch(request,env){
   const path=new URL(request.url).pathname;
-  if(path.startsWith('/console-tour')||/^\/(freeze|access)(-phone)?\.webm$/.test(path))return film(request,env.ASSETS);
+  if(path.startsWith('/console-tour')||/^\/(freeze|access|afterlight-payroll)(-phone)?\.webm$/.test(path))return film(request,env.ASSETS);
   try{return await api(request,env);}catch{return reply({},503);}
 }};

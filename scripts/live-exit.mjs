@@ -32,10 +32,19 @@ await withPreview(async(b,url)=>{
     code=await click(a,id);
   },150000);
   console.log('First profile destroyed.');
+  await withPreview(async(c,u)=>{
+    await open(c,u,'relay');
+    await c.js('document.querySelector("#relayAddress").value='+JSON.stringify(id));
+    await click(c,code);
+    assert.equal(await c.js('document.querySelector("#title").textContent'),'Backup active.');
+    assert.equal(await c.js('document.querySelectorAll("#activity a").length'),1);
+    assert.equal(await c.js('indexedDB.databases().then(d=>d.length)'),0);
+  },365000);
+  console.log('Fresh profile activated the signer without storing a key.');
   await b.send('Page.reload',{ignoreCache:true});
   await delay(1000);
   assert.equal(await click(b),id);
   await click(b,code);
   assert.equal(await b.js('document.querySelector("#title").textContent'),'Standby signer active.');
-  assert.equal(await b.js('document.querySelectorAll("#activity a").length'),2);
-},500000);
+  assert.equal(await b.js('document.querySelectorAll("#activity a").length'),1);
+},570000);
