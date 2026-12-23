@@ -1,10 +1,45 @@
+![Afterlight](docs/afterlight-brand.png)
+
 # Afterlight
 
-**Change the key. Keep the account.** Afterlight lets a Stellar payment operator answer a concrete question. If someone copies the signing key, can we cut off that key and still make the next payment?
+**Keep the account. Cut off a stolen key. Finish payroll.**
 
-![Afterlight landing page and recorded Stellar Testnet transaction log](docs/afterlight-banner.png)
+Afterlight lets you inspect a Stellar account's signing rules on Mainnet and try recovery on disposable Stellar Testnet accounts. The payroll experiment separates the right to choose a new payment from the right to deliver an invoice the owner already approved.
+
+[Open Afterlight](https://afterlight-stellar.afterlight-stellar.workers.dev) / [Review a wallet](https://afterlight-stellar.afterlight-stellar.workers.dev/wallet) / [Run payroll](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=payroll) / [Read the guide](https://afterlight-stellar.afterlight-stellar.workers.dev/docs)
+
+## Try it
+
+| Question | What to do |
+| --- | --- |
+| Would losing a device stop my team? | [Sign in with a wallet](https://afterlight-stellar.afterlight-stellar.workers.dev/wallet). Select the keys stored together. Save the public settings file and compare it after rotation. Mainnet access is read-only. |
+| Can one app lose access while others keep working? | [Try app isolation](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=1). Send a signed request above one app's cap, then pay with another app. |
+| Can 1,000 app keys spend more than one? | [Try account recovery](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=2). Spend from the shared limit, queue a larger payment and cut off all old permissions with one proof. |
+| Can payroll survive a stolen key? | [Interrupt payroll](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=payroll). Approve two 150 XLM invoices, pay A, start recovery and retry both. A is skipped and B settles while discretionary spending is frozen. |
+| Can I finish on a second device? | [Prepare a receiver](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=receiver) before closing the first device. Save its key if you need to reload. Keep the bound proof file separately. |
+| What if the original browser is gone? | [Prepare a standby browser](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=standby) and [set up an independent exit](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=exit) on a fresh account. Copy the exit code before losing access. A classic backup signer can activate after the short allowance expires. |
+
+**Safety.** Never send real funds or enter a wallet secret. Mainnet custody is disabled. Each Testnet exercise uses a separate account. A saved browser key can be used by anyone controlling that profile and lost if site data is cleared. Neither recovery path works without advance preparation. See the [security review and open release issues](docs/security-review.md).
+
+## Independent standby exit
+
+In the two-browser run, the [original signer was disabled](https://stellar.expert/explorer/testnet/tx/c45fbeaeb2a99e4efb87b827f20d31801b1635dd792314e58325265c918c6eef). The test destroyed the first browser profile and reloaded the second. After expiry, Stellar [installed the standby signer](https://stellar.expert/explorer/testnet/tx/b758bb67055b115bf99fb28c94c64ce8910ad2a9b42a65855f0264019885091b). The signer [sent 2 test XLM from that same address](https://stellar.expert/explorer/testnet/tx/9c64878057124f9d0579411c8811a4ad872936047b65b975543b051e90928c95) to create a disposable destination account.
+
+The standby key is an ordinary Ed25519 signer with full authority once activated. This exercise assumes a surviving second browser, a matching exit code and a valid preauthorized transaction. Read [Stellar's signer documentation](https://developers.stellar.org/docs/learn/fundamentals/transactions/signatures-multisig) before evaluating this tradeoff.
+
+## Payroll evidence
+
+[Invoice A](https://stellar.expert/explorer/testnet/tx/aa5538f5ed3f23e5cdd9717fc955d07d886fdc9f8562207d9f18a2c2973942ba) / [Recovery](https://stellar.expert/explorer/testnet/tx/eb72deeb8e1548799b86ecbb32684cdfb43d97e95ce7c5e10470a101db4a986f) / [A skipped](https://stellar.expert/explorer/testnet/tx/ccd130039acb1b89e2e05907038826a4a0eb9afe60e0d144688427bbbd45231b) / [B paid](https://stellar.expert/explorer/testnet/tx/7d956e54007ae687a7c78855148671ed9823eeb4ccfa49aba5bbf013d0292305) / [Independent retry skipped](https://stellar.expert/explorer/testnet/tx/322a90b34825ad8e7ee9bfaadbbf482265cfc33f0294510e12ed90085ad96162).
+
+With Node 26 and the drill dependencies installed, verify the public receipt with `node drill/payroll.mjs verify web/payroll.receipt.json`. This checks the 13 included calls in that trace. The CLI can also relay an already approved invoice from an independently funded disposable Testnet account. See [the operating instructions](docs/submission.md).
 
 ## How to run
+
+[Start the two-part jury demo](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=1). Disconnect one app and keep another paying, then recover a separate account with 1,000 app permissions. Use **Verify on Stellar** at the end of each part. Download each receipt before changing pages. [Read the walkthrough](https://afterlight-stellar.afterlight-stellar.workers.dev/docs#jury).
+
+The public Worker serves a read-only Mainnet wallet review at `/wallet`. A one-use wallet signature starts a 15-minute session. The server checks the signed origin, address, consent and expiry. Opt-in totals at `/api/usage` count unique wallet addresses and successful reviews. They do not establish unique people. Local static previews lack the authentication backend. See [deployment](docs/deployment.md).
+
+For everyday app access, choose **Try automatic disconnect with 3 apps** at `/protect`. In the live Testnet run [app 1 paid](https://stellar.expert/explorer/testnet/tx/31a0bbec2acf4e112ab57cafab4ed757b0e089742119b6e331f52bd9e63b3d72), [a signed request above its cap disconnected it](https://stellar.expert/explorer/testnet/tx/c31b0cc62753582dd484004431e7ec3d7341b91454bfb13664c4b9755993eda1) and [app 2 paid in the next ledger](https://stellar.expert/explorer/testnet/tx/40d2109da368acb7d5ee09ae48685d539ac01eb62f3ca42ed5a7f49bb6c64757). Testnet recovery and Mainnet review are separate.
 
 Use Node.js 26 and npm from the repository root. No wallet, environment variables, private keys or paid services are required for the browser demos.
 
@@ -13,17 +48,29 @@ npm ci --prefix drill --ignore-scripts --no-audit --no-fund
 node drill/build-site.mjs && node drill/preview.mjs
 ```
 
-The [product film](docs/art-direction.md) shows past Testnet receipts. Open [Afterlight](http://127.0.0.1:4191/). The [console](http://127.0.0.1:4191/dashboard) shows two **completed Testnet runs**. Select a ledger to inspect the transaction or recheck the included hashes against Horizon. Use **New run** to create a fresh account. The public address check only reads Testnet.
+Open [Afterlight](http://127.0.0.1:4191/) or go straight to the [live challenge](http://127.0.0.1:4191/protect). Use a secure context and a browser with WebCrypto ML-DSA-65 for the full challenge. The [product film](docs/art-direction.md) replays a completed session. In the [console](http://127.0.0.1:4191/dashboard), choose **Check records with Stellar** to read the actual transactions, or **New run** to start from scratch.
 
 | Try | What to check |
 | --- | --- |
-| [Part 1 · Guided handover](http://127.0.0.1:4191/demo) | Send 1 XLM. Switch keys. The original key loses permission while the account still has funds. Pay from the same address with the backup. |
+| [1,000-key challenge](http://127.0.0.1:4191/protect) | Watch 100 → 90 → 89 XLM. Give 1,000 keys access. Recover before a queued 300 XLM leaves. Try two old requests and pay again from the original address. |
+| [Try the other outcome](http://127.0.0.1:4191/protect) | Start again. Wait for the payment to become eligible, then release it before recovery. Compare what the recipient keeps. |
+| [Part 1 · Guided handover](http://127.0.0.1:4191/demo) | Send 1 XLM. Switch keys. Check that the retired key still produces a valid signature while Stellar refuses the payment. Compare all three attempts after the backup pays. |
 | [Part 2 · Your challenge](http://127.0.0.1:4191/demo#challenge) | Pick 1 to 5 XLM. Compare both payments and check the preapproved transaction hash against the actual switch. Download the public receipt. |
-| [Post-quantum recovery](http://127.0.0.1:4191/demo#lifeboat) | Try the separate Soroban experiment with a browser supporting WebCrypto ML-DSA-65. Freeze the account, recover the approved 10 XLM at a new address and spend 8 XLM from it. |
+| [Frozen account](http://127.0.0.1:4191/demo#lifeboat) | Try the separate Soroban experiment with a browser supporting WebCrypto ML-DSA-65. Freeze the account, recover the approved 10 XLM at a new address and spend 8 XLM from it. |
 
-All three flows submit actual Stellar Testnet transactions after consent. Test XLM has no monetary value. Signing keys are disposable and live in one tab. **Never send funds here.** Reloading abandons the keys. A network failure stops the flow. Check the last confirmed transaction before starting over.
+The live flows submit actual Stellar Testnet transactions after consent. Test XLM has no monetary value. Test keys are temporary unless you explicitly save a receiver or standby key. Reloading discards unsaved keys. A network failure stops the flow. Check the last confirmed transaction before starting over.
 
 ## What the ledger proves
+
+### A spending limit that survives recovery
+
+The [account contract](contracts/account/README.md) controls a temporary allowance from a freshly created G address. Its original signer has weight zero. A daily ML-DSA-65 key and every app it authorizes share a rolling instant limit in the standard challenge. The separate payroll contract uses a fixed non-refilling budget. The app grants each have a counter, expiry and cumulative 5 XLM cap. The browser generates and signs **1,000 distinct grants locally**. The recorded run exercises the first and the last on the network.
+
+The [first app paid](https://stellar.expert/explorer/testnet/tx/eb526b884e5379f11474ceb18a540c0b90e716f00da9c877b8e791c513199b54) from the same budget as the daily key. A [300 XLM request waited](https://stellar.expert/explorer/testnet/tx/f0d9aca803f0b050e168774e2262bc9873db448996880031faf063c511b223c6). [One proof](https://stellar.expert/explorer/testnet/tx/53a5bab3195e11e8afbf17fcc7760b2b7cecefa68a30f740c163774aae9596b1) changed the epoch and froze spending. After activation, the [old daily request](https://stellar.expert/explorer/testnet/tx/79eba1e4664af44ee36726abac5f75b3c83442301fec99a70278fb9186774b1e) and [unused app request](https://stellar.expert/explorer/testnet/tx/831ef6f244ce9bbf6e58cc4ced0dccbca6fe547e932a6a0d8cde759d03728c81) failed with contract error 5. The [replacement paid](https://stellar.expert/explorer/testnet/tx/04c764c0f5d48a92e220d35df695611d3f0de46a63fbc3853b3d2a6f510938c6) from the original address. **88 XLM** remained in the instant budget.
+
+In a separate run [300 XLM left first](https://stellar.expert/explorer/testnet/tx/31d57a128fff5831146942e4c2b6dd0b7e0e67da22913b10441f59998eda65e7). The [later recovery](https://stellar.expert/explorer/testnet/tx/d9050e97aad4de44632002c5eb02139292ec159b0a4751b3824c6f5c6e88c85d) stopped future use of the keys. The recipient kept all 311 XLM already sent. A separate [stop-code run](https://stellar.expert/explorer/testnet/tx/dd4d6ca995da273626dcf6a692653e15dc15cdcee92338de9ffdf4f763493716) restored the previous daily key and permanently disabled proof recovery.
+
+See the [architecture, renewal tests and build instructions](contracts/account/README.md) and [public deployment manifest](drill/account-deploy.receipt.json). This experimental design needs setup before loss. It cannot automatically detect a copied key, stop independent pre-existing approvals or reverse a settled payment. No audit, quantum-security guarantee or mainnet support is claimed.
 
 ### Same address, different signer
 
@@ -47,6 +94,7 @@ The browser verifies the deployed Wasm against the pinned SHA-256 digest. Testne
 node --test drill/*.test.mjs
 node drill/release-check.mjs
 node scripts/browser-test.mjs
+cargo test --manifest-path contracts/account/Cargo.toml --locked --lib
 cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
@@ -55,6 +103,14 @@ cargo test --workspace
 The browser checks require local Chromium, Edge or Chrome. Set `AFTERLIGHT_BROWSER` for a custom path. These additional commands **write public Testnet transactions** using fresh disposable accounts.
 
 ```sh
+node scripts/live-account.mjs --testnet
+node drill/live-account.mjs --testnet
+node drill/live-account.mjs --testnet --release
+node drill/live-account.mjs --testnet --guard
+node drill/live-account.mjs --testnet --refuse
+node scripts/live-exit.mjs --testnet
+node drill/renewals.mjs --testnet
+node drill/renewals.mjs --testnet --miss-first
 node scripts/live-handover.mjs --testnet
 node scripts/live-lifeboat.mjs --testnet
 node drill/lifeboat-gate.mjs --testnet ef825470f78ac7adae3e69d29aea29f2ae0204922582c14d1392be1185b9b3d1

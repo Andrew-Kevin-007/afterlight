@@ -1,47 +1,62 @@
-Change the key. Keep the account.
+Lose the key. Keep payday.
 <div class="wrap">
   <section class="hero">
-    <h1>Change the key.<br>Keep the account.</h1>
-    <p>Retire a stolen key and keep paying from the same Stellar address.</p>
+    <h1>Lose the key.<br>Keep payday.</h1>
+    <p>Stop a stolen key on Stellar Testnet. Finish approved payroll without paying anyone twice.</p>
     <div class="actions">
-      <a class="primary" href="/demo">Try the live demo</a>
-      <a class="secondary" href="/dashboard">Open console</a>
+      <a class="primary" href="/protect?jury=payroll">Try payroll recovery</a>
+      <a class="secondary" href="/wallet">Check my wallet</a>
+    </div>
+    <a class="juryLink" href="/protect?jury=1">Jury demo · Two live tests, no wallet →</a>
+  </section>
+  <section class="payday" aria-label="Recorded Testnet payroll">
+    <div><small>Stellar Testnet / Recorded run</small><h2>Two invoices.<br>One interruption.</h2><p>The worker sent invoice A, then lost access. A retry skipped A and paid B while the account was recovering.</p>
+    <a href="/payroll.receipt.json" download>Download the receipt</a> &nbsp; <a href="/dashboard#verifyReceipt">Verify it</a></div>
+    <div class="slip"><strong>Payroll / 300 XLM</strong><small>Open any ledger to check the result.</small>
+    <a href="https://stellar.expert/explorer/testnet/tx/aa5538f5ed3f23e5cdd9717fc955d07d886fdc9f8562207d9f18a2c2973942ba">Invoice A <b>150 XLM paid</b></a>
+    <a href="https://stellar.expert/explorer/testnet/tx/eb72deeb8e1548799b86ecbb32684cdfb43d97e95ce7c5e10470a101db4a986f">Recovery <b>Old keys revoked</b></a>
+    <a href="https://stellar.expert/explorer/testnet/tx/ccd130039acb1b89e2e05907038826a4a0eb9afe60e0d144688427bbbd45231b">Invoice A again <b>0 XLM sent</b></a>
+    <a href="https://stellar.expert/explorer/testnet/tx/7d956e54007ae687a7c78855148671ed9823eeb4ccfa49aba5bbf013d0292305">Invoice B <b>150 XLM paid</b></a>
     </div>
   </section>
   <section class="cinema" id="product" aria-label="Replay a completed Stellar Testnet run">
     <div class="film">
       <div class="bar" aria-hidden="true"><i></i><i></i><i></i>@@icon:panel@@@@icon:history@@@@icon:file@@<b><img src="/mark.svg" alt=""> Afterlight</b>@@icon:plus@@<span>Stellar Testnet replay</span></div>
       <div class="replay">
-        <div class="crumb">@@icon:panel@@ Afterlight <span>/</span> Key handover</div>
+        <div class="crumb">@@icon:panel@@ Afterlight <span>/</span> Spending permissions</div>
         <div class="paper">
-          <h2>One account, two payments.</h2>
-          <div class="sender"><img src="/stellar.svg" width="18" alt=""> GAO3AM…DQAEUH</div>
+          <div class="sender"><img src="/stellar.svg" width="18" alt=""> <span id="filmOwner"></span> <span id="filmLedger"></span></div>
+          <div class="filmBalance">
+            <div><span>Available to spend</span><h2 id="filmAmount">100 XLM</h2><span id="filmGrants">Daily key</span></div>
+            <canvas id="filmMap" aria-hidden="true"></canvas>
+          </div>
           <div class="history" aria-hidden="true"></div>
+          <p class="phoneNote" aria-hidden="true"></p>
         </div>
       </div>
       <video muted playsinline preload="none" aria-label="Console recording of two completed Testnet runs" poster="/console-tour.webp" hidden></video>
     </div>
     <aside class="overlay" aria-hidden="true">
-      <div class="bar"><i></i><i></i><i></i><b><img src="/stellar.svg" alt=""> Payment details</b></div>
+      <div class="bar"><i></i><i></i><i></i><b><img src="/stellar.svg" alt=""> Stellar Testnet</b></div>
       <div class="slip">
         <span id="clipTitle"></span>
-        <strong>2.75 XLM</strong>
-        <p>From <b>GAO3AM…DQAEUH</b></p>
-        <p>To <b>GCKSOY…FVGCX2</b></p>
-        <p>Signing key <b id="signer"></b></p>
+        <strong id="filmResult"></strong>
+        <p>Already sent <b id="filmSent"></b></p>
+        <p>Waiting <b id="filmWaiting"></b></p>
+        <p>Access <b id="signer"></b></p>
         <div id="clipCopy"></div>
       </div>
     </aside>
     <div class="dock" role="group" aria-label="Playback chapters">
-      <button id="story" aria-pressed="true">@@icon:key@@ Handover</button>
+      <button id="story" aria-pressed="true">@@icon:key@@ 1,000 keys</button>
       <button id="recording" aria-pressed="false">@@icon:play@@ Console film</button>
     </div>
     <button id="motion" class="motion" aria-label="Play walkthrough" aria-pressed="false">@@icon:play@@@@icon:pause@@</button>
   </section>
-  <div class="caption"><span id="clipStatus" role="status">Recorded on Stellar Testnet</span><a href="#how">Inspect the transactions →</a></div>
+  <div class="caption"><span id="clipStatus" role="status">Recorded on Stellar Testnet</span><a href="/dashboard#accountLog">Inspect the transactions →</a></div>
 
   <section class="comparison" id="compare">
-    <h2>What happens after a key leaks?</h2>
+    <h2>Who can spend from your account?</h2>
     <div class="orbit">
       <div class="sheet">
         <div class="cover"></div>
@@ -58,9 +73,9 @@ Change the key. Keep the account.
         <button aria-label="LOBSTR Vault" aria-pressed="false"><img src="/vault.ico" alt=""></button>
       </div>
       <div class="exchange">
-        <p id="toolQuestion">Can I retire a key and keep my address?</p>
-        <div><p id="description">Approve the change in advance, switch keys and check that only your backup can pay.</p>
-        <a id="toolLink" href="/demo">Try the live demo ↗</a></div>
+        <p id="toolQuestion">What if someone copies my daily key?</p>
+        <div><p id="description">A shared limit slows them down. One proof cuts off their keys and cancels payments that haven’t left.</p>
+        <a id="toolLink" href="/protect">Try the challenge ↗</a></div>
       </div>
       <button class="motion" id="orbitMotion" aria-pressed="false" aria-label="Play comparison">@@icon:play@@@@icon:pause@@</button>
     </div>
@@ -71,19 +86,19 @@ Change the key. Keep the account.
     </div>
   </section>
   <section id="how" class="evidence">
-    <h2>One account. Two keys.</h2>
+    <h2>Keep the account. Cut off the keys.</h2>
     <div class="benefits">
-      <div><h3>Approve the switch</h3><p>Set up one exact change in advance. Keep using your account until you need it.</p></div>
-      <div><h3>Retire the old key</h3><p>Activate the switch. The original key can still sign, but it has no weight left to spend.</p></div>
-      <div><h3>Make the next payment</h3><p>Pay the same recipient with the backup. Check the sender address on both transactions.</p></div>
+      <div><h3>Set one limit</h3><p>The daily key and every app share the same instant budget. Each app also has its own cap and expiry.</p></div>
+      <div><h3>See what’s waiting</h3><p>Larger requests from the daily key have to wait. When they’re ready, they count toward what can leave.</p></div>
+      <div><h3>Prove it’s yours</h3><p>Cancel every unreleased payment and revoke app access together. After the wait, pay again from the same address.</p></div>
     </div>
     <div class="flow">
       <div class="sources" aria-hidden="true">
-        <div>@@icon:shield@@<span>Preapproved change<small>SetOptions</small></span></div>
-        <div>@@icon:key@@<span>Original key<small>Weight 1 → 0</small></span></div>
-        <div>@@icon:key@@<span>Backup key<small>Weight 0 → 1</small></span></div>
-        <div>@@icon:lock@@<span>Payment threshold<small>Weight 1</small></span></div>
-        <div>@@icon:table@@<span>Stellar Testnet<small>2.75 XLM per payment</small></span></div>
+        <div>@@icon:shield@@<span>Shared limit<small>100 XLM</small></span></div>
+        <div>@@icon:key@@<span>App permissions<small>1,000 signed locally</small></span></div>
+        <div>@@icon:history@@<span>Waiting payment<small>300 XLM</small></span></div>
+        <div>@@icon:lock@@<span>Recovery proof<small>Epoch 0 → 1</small></span></div>
+        <div>@@icon:table@@<span>Stellar Testnet<small>Same sender address</small></span></div>
       </div>
       <div class="lines" aria-hidden="true">
         <svg viewBox="0 0 300 500" preserveAspectRatio="none"><path d="M0 42L300 458M0 146L300 354M0 250H300M0 354L300 146M0 458L300 42"/></svg>
@@ -94,11 +109,12 @@ Change the key. Keep the account.
     <button class="motion" id="flowMotion" aria-label="Play transaction paths" aria-pressed="false">@@icon:play@@@@icon:pause@@</button>
   </section>
   <section class="experiments">
-    <div class="row"><h2>Try it on Stellar Testnet.</h2><a class="pill" href="/demo">Start a live run</a></div>
+    <div class="row"><h2>Try it on Stellar Testnet.</h2><a class="pill" href="/protect">Start the challenge</a></div>
     <div class="stack" aria-label="Explore Afterlight">
-      <a href="/demo"><b>Key handover</b><div><span>Guided run</span><strong>1 XLM</strong>Pay before and after the switch.<hr>@@icon:key@@ Original key<hr>@@icon:shield@@ Switch signer<hr>@@icon:key@@ Backup key</div></a>
+      <a href="/protect"><b>1,000 keys</b><div><span>Shared spending limit</span><strong>100 XLM</strong>How much can a thief take?<hr>@@icon:key@@ Sign app permissions<hr>@@icon:history@@ Queue 300 XLM<hr>@@icon:shield@@ Recover the account</div></a>
+      <a href="/demo"><b>Key handover</b><div><span>Try the live demo</span><strong>1 XLM</strong>Pay before and after the switch.<hr>@@icon:key@@ Original key<hr>@@icon:shield@@ Switch signer<hr>@@icon:key@@ Backup key</div></a>
       <a href="/demo#challenge"><b>Your challenge</b><div><span>Custom payment</span><strong>1–5 XLM</strong>Choose an amount you can trace.<hr>@@icon:table@@ First payment<hr>@@icon:history@@ Retry old key<hr>@@icon:check@@ Compare payments</div></a>
-      <a href="/demo#lifeboat"><b>Frozen account</b><div><span>Post-quantum recovery</span><strong>10 XLM</strong>Claim the approved amount at a new address.<hr>@@icon:freeze@@ Freeze<hr>@@icon:shield@@ ML-DSA-65<hr>@@icon:check@@ Claim</div></a>
+      <a href="/demo#lifeboat"><b>Frozen account</b><div><span>ML-DSA recovery</span><strong>10 XLM</strong>Claim the approved amount at a new address.<hr>@@icon:freeze@@ Freeze<hr>@@icon:shield@@ ML-DSA-65<hr>@@icon:check@@ Claim</div></a>
       <a href="/dashboard"><b>Transaction log</b><div><span>Completed runs</span><strong>Testnet</strong>Trace each transaction on Stellar.<hr>@@icon:table@@ Key handover<hr>@@icon:shield@@ Recovery<hr>@@icon:search@@ Check records</div></a>
       <a href="/dashboard#verifyReceipt"><b>Receipt check</b><div><span>Independent verification</span><strong>JSON</strong>Check a completed handover from another device.<hr>@@icon:file@@ Open receipt<hr>@@icon:key@@ Check signatures<hr>@@icon:check@@ Compare senders</div></a>
     </div>
@@ -123,8 +139,10 @@ Change the key. Keep the account.
   </section>
   <section class="questions">
     <h2>Before you begin</h2>
-    <details><summary>Can I recover an account after losing my only key?</summary><p>This switch has to be authorized in advance. Someone with the original key could spend the funds or remove that authorization first. The demo creates a fresh test account to show exactly what a prepared handover does.</p></details>
-    <details><summary>Will the demo touch my wallet?</summary><p>No. Both keys are temporary and stay in this tab. The account uses test XLM with no monetary value. Closing or refreshing the page discards access. Never send funds to the demo account.</p></details>
-    <details><summary>Which path uses a post-quantum key?</summary><p>The live handover uses classic Stellar Ed25519 keys and keeps the same address. The <a href="/demo#lifeboat">recovery experiment</a> uses ML-DSA signatures on Soroban to release a limited amount to a different address. It needs a browser with ML-DSA-65 support.</p></details>
+    <details><summary>Can I get a payment back after it settles?</summary><p>No. Recovery stops future requests and cancels unreleased payments. You can still see every completed debit in the ledger.</p></details>
+    <details><summary>Where can I try the shared spending limit?</summary><p>The <a href="/protect">1,000-key challenge</a> creates a disposable Stellar Testnet account. It uses an experimental contract, a temporary allowance and a one-minute recovery wait. Don’t use real funds or enter any secret.</p></details>
+    <details><summary>What do I need to recover the account?</summary><p>Protection has to be set up before you lose access. In the challenge, your browser creates a proof using the test account’s original secret. If you lose that secret too, this proof can’t help.</p></details>
+    <details><summary>Will the challenge touch my wallet?</summary><p>No. The keys stay in this tab. Test XLM has no monetary value. Closing or refreshing the page discards access. Never send funds to the test account.</p></details>
+    <details><summary>Which browsers can run it?</summary><p>The challenge needs a browser that supports ML-DSA-65 signing and WebAssembly. You can also try the <a href="/demo">classic key handover</a> with standard Stellar keys or check the recorded transactions in the <a href="/dashboard">console</a>.</p></details>
   </section>
 </div>

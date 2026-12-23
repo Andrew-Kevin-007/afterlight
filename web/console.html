@@ -5,8 +5,9 @@
     <a class="selected" href="/dashboard">@@icon:table@@ Transaction log</a>
     <a href="/dashboard#verifyReceipt">@@icon:file@@ Verify a receipt</a>
     <a href="#inspect">@@icon:search@@ Account check</a>
-    <a href="/docs#handover">@@icon:book@@ Documentation</a>
+    <a href="/docs#shared-limit">@@icon:book@@ Documentation</a>
     <strong>New testnet run</strong>
+    <a href="/protect">@@icon:shield@@ 1,000 keys</a>
     <a href="/demo">@@icon:key@@ Key handover</a>
     <a href="/demo#challenge">@@icon:play@@ Custom payment</a>
     <a href="/demo#lifeboat">@@icon:shield@@ Recovery</a>
@@ -14,9 +15,9 @@
   <div class="document">
     <div class="crumb">@@icon:panel@@ Workspace <span>/</span> Transaction log <a href="/dashboard" aria-label="Open full console">&#8599;</a></div>
     <div class="pagebody">
-      <div class="dochead"><h2>Transaction log</h2><a class="primary" href="/demo">+ New run</a></div>
+      <div class="dochead"><h2>Transaction log</h2><a class="primary" href="/protect">+ New run</a></div>
       <p>Inspect a completed Stellar Testnet run or start your own.</p>
-      <div class="views"><button id="switchLog" aria-pressed="true">@@icon:key@@ Key handover</button><button id="rescueLog" aria-pressed="false">@@icon:shield@@ Recovery</button></div>
+      <div class="views"><button id="accountLog" aria-pressed="true">@@icon:shield@@ 1,000 keys</button><button id="switchLog" aria-pressed="false">@@icon:key@@ Key handover</button><button id="rescueLog" aria-pressed="false">@@icon:freeze@@ Frozen account</button></div>
       <table><thead><tr><th>Action</th><th>Result</th><th>Ledger</th></tr></thead><tbody id="ledgerRows"></tbody></table>
       <p id="note"></p>
       <button id="recheck">Check records with Stellar</button>

@@ -1,0 +1,39 @@
+# Changed for Afterlight: single-threaded and without the standard library.
+[package]
+name = "ed25519-pokos"
+description = "Prover and verifier of the post-quantum proof of knowledge of an Ed25519 seed (POKOS)"
+publish = false
+version = { workspace = true }
+edition = { workspace = true }
+authors = { workspace = true }
+repository = { workspace = true }
+homepage = { workspace = true }
+license = { workspace = true }
+
+[dependencies]
+ed25519-pokos-air = { workspace = true }
+num-bigint = { workspace = true }
+p3-air = { workspace = true }
+p3-challenger = { workspace = true }
+p3-commit = { workspace = true }
+p3-dft = { workspace = true }
+p3-field = { workspace = true }
+p3-fri = { workspace = true }
+p3-keccak = { workspace = true }
+p3-koala-bear = { workspace = true }
+p3-matrix = { workspace = true }
+p3-merkle-tree = { workspace = true }
+p3-symmetric = { workspace = true }
+p3-uni-stark = { workspace = true }
+rand = { workspace = true }
+sha2 = { workspace = true, features = ["zeroize"] }
+solana-ed25519 = { workspace = true }
+spin = { workspace = true }
+wincode = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]
+curve25519-dalek = "5.1"
+
+[lints]
+workspace = true

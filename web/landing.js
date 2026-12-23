@@ -1,4 +1,6 @@
-import {runs} from './runs.mjs';
+import {accountRun} from './account-run.mjs';
+import {drawPermissions} from './permissions.mjs';
+import {xlm} from './exposure.mjs';
 
 const el = id => document.getElementById(id);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -10,8 +12,10 @@ const replay = stage.querySelector('.replay');
 const overlay = stage.querySelector('.overlay');
 const play = el('motion');
 const heading = replay.querySelector('h2');
-const title = heading.textContent;
-heading.setAttribute('aria-label', title);
+const plot = el('filmMap');
+const money = n => xlm(BigInt(n)) + ' XLM';
+const observations = accountRun.snapshots;
+el('filmOwner').textContent = accountRun.owner.slice(0,6) + '…' + accountRun.owner.slice(-6);
 
 function setControl(button, enabled, name) {
   button.setAttribute('aria-pressed', String(enabled));
@@ -20,17 +24,25 @@ function setControl(button, enabled, name) {
 
 // The first chapter reveals the same historical records as the console.
 // Its clock is independent of network latency, video decoding and autoplay.
-const rows = runs[0].map(([action, ledger]) => {
+const timeline = [
+  ['Daily key paid 10 XLM', 'pay'],
+  ['1,000 app keys signed', 'grant'],
+  ['App key paid 1 XLM', 'spend'],
+  ['300 XLM requested', 'queue'],
+  ['Proof accepted', 'recover'],
+  ['New key paid 1 XLM', 'restore'],
+].map(([action,name])=>[action, observations.find(s=>s.action === name)]);
+const rows = timeline.map(([action, snapshot]) => {
   const row = document.createElement('div');
   const result = document.createElement('span');
-  result.textContent = ledger ? 'Ledger ' + ledger : 'tx_bad_auth';
-  result.className = ledger ? 'confirmed' : 'refused';
+  result.textContent = snapshot.action === 'grant' ? 'On device' : 'Ledger ' + snapshot.ledger;
+  result.className = 'confirmed';
   row.append(action, result);
   replay.querySelector('.history').append(row);
   return row;
 });
-const cues = [850, 1800, 3700, 5500, 8200];
-const duration = 11800;
+const cues = [700, 2100, 4900, 6700, 9300, 12700];
+const duration = 15800;
 let chapter = 'story', elapsed = 0, previous = 0, frame, step;
 let playing = automatic(), visible = false, skipFilm = false;
 let formats, watchdog, attempt = 0;
@@ -42,21 +54,27 @@ function showStep(index) {
     row.classList.toggle('seen', i <= index);
     row.classList.toggle('latest', i === index);
   });
-  const failed = index === 3;
-  overlay.classList.toggle('shown', [1, 3, 4].includes(index));
-  overlay.classList.toggle('declined', failed);
-  el('clipTitle').textContent = failed ? 'Payment refused' : 'Payment confirmed';
-  el('signer').textContent = index === 4 ? 'Backup' : 'Original';
-  el('clipCopy').textContent = failed ? 'The old key has zero weight. Stellar refused its signature.'
-    : index === 4 ? 'The backup paid from the same address.' : 'The original key could still pay.';
+  const s = timeline[index]?.[1] ?? observations[0];
+  heading.textContent = money(s.atRisk);
+  el('filmLedger').textContent = 'Ledger ' + s.ledger;
+  el('filmGrants').textContent = s.active ? '1,000 active app keys' : s.issued ? '1,000 keys revoked' : 'One daily key';
+  overlay.classList.toggle('shown', [1,3,4,5].includes(index));
+  overlay.classList.toggle('declined', index === 3);
+  el('clipTitle').textContent = index === 3 ? 'Waiting for release' : index === 4 ? 'Recovery confirmed' : index === 5 ? 'Payment confirmed' : 'Shared spending limit';
+  el('filmResult').textContent = index === 3 ? money(s.waiting) : index === 5 ? '1 XLM' : money(s.atRisk);
+  el('filmSent').textContent = money(s.settled);
+  el('filmWaiting').textContent = money(s.waiting);
+  el('signer').textContent = s.active ? '1,000 app keys' : s.issued ? 'Old keys revoked' : 'Daily key';
+  el('clipCopy').textContent = index===3 ? 'The request exceeds the instant limit. Nothing has left yet for this payment.'
+    : index===4 ? 'One proof cancelled the 300 XLM payment and closed all 1,000 permissions.'
+    : index===5 ? 'Both old requests failed. The new key paid from the same address.'
+    : 'Each key shares the remaining budget. Adding keys didn’t raise the limit.';
+  replay.querySelector('.phoneNote').textContent = index===1 ? el('clipCopy').textContent : '';
+  drawPermissions(plot,s.issued,s.issued > s.active,index>=2);
 }
 function tick(now) {
   if (previous) elapsed += Math.min(100, now - previous);
   previous = now;
-  if (!reduce.matches && elapsed < 1000) {
-    const text = title.slice(0, 1 + Math.floor(elapsed / 28));
-    if (text !== heading.textContent) heading.textContent = text;
-  }
   showStep(cues.findLastIndex(cue => elapsed >= cue));
   if (elapsed >= duration) return select(skipFilm ? 'story' : 'recording');
   frame = requestAnimationFrame(tick);
@@ -76,7 +94,7 @@ function nextSource() {
   if (!format) {
     skipFilm = true;
     select('story');
-    el('clipStatus').textContent = 'Film unavailable. Showing the recorded handover. Select Console film to retry.';
+    el('clipStatus').textContent = 'Film unavailable. Showing the recorded challenge. Select Console film to retry.';
     return;
   }
   const path = '/console-tour' + (phone.matches ? '-phone' : '');
@@ -98,7 +116,7 @@ function startFilm() {
   video.onerror = fallback;
   video.ontimeupdate = watch;
   video.onplaying = () => {
-    el('clipStatus').textContent = 'Recorded on Stellar Testnet';
+    el('clipStatus').textContent = 'Classic handover and frozen account · Stellar Testnet';
     watch();
   };
   watch();
@@ -132,7 +150,7 @@ function select(name) {
     nextSource();
   } else {
     elapsed = 0;
-    heading.textContent = title;
+    step = undefined;
     showStep(-1);
     sync();
   }
@@ -155,12 +173,16 @@ new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting;
   sync();
 }).observe(stage);
-if (!playing) elapsed = duration;
-showStep(playing ? -1 : 4);
+elapsed = playing ? cues[1] : duration;
+new ResizeObserver(() => {
+  const s = timeline[step]?.[1] ?? observations[0];
+  drawPermissions(plot,s.issued,s.issued > s.active,step>=2);
+}).observe(plot);
+showStep(1);
 sync();
 
 const choices = [
-  ['Test a recovery plan', ['Approve the backup', 'Switch keys', 'Retry the payment'], el('toolQuestion').textContent, el('description').textContent, 'Try the live demo','/demo'],
+  ['Protect a Stellar account', ['Share one limit', 'Prove ownership', 'Revoke old permissions'], el('toolQuestion').textContent, el('description').textContent, 'Try the challenge','/protect'],
   ['Sign with a wallet', ['Connect a wallet','Review the transaction','Sign'], 'How do I sign a payment?', 'Review a transaction from an app and sign it with your Stellar wallet.', 'Explore Varial','https://varialwallet.com/'],
   ['Build a transaction', ['Choose the source','Add operations','Inspect the envelope'], 'Can I build the change by hand?', 'Select the operations and parameters, inspect the envelope and sign the transaction.', 'Open Stellar Lab','https://lab.stellar.org/'],
   ['Require more approvals', ['Add a signer','Set thresholds','Review requests'], 'Can another signer review payments?', 'Add multisignature protection and review transactions with an additional signer.', 'Explore LOBSTR Vault','https://vault.lobstr.co/'],

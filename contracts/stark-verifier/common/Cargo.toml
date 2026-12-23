@@ -1,0 +1,25 @@
+[package]
+name = "pokos-common"
+description = "Shared types of the on-chain ed25519-pokos verifier: STARK configuration, field codec and the contract interfaces"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+soroban-sdk.workspace = true
+ed25519-pokos-air.workspace = true
+p3-challenger.workspace = true
+p3-commit.workspace = true
+p3-dft.workspace = true
+p3-field.workspace = true
+p3-fri.workspace = true
+p3-keccak.workspace = true
+p3-koala-bear.workspace = true
+p3-merkle-tree.workspace = true
+p3-symmetric.workspace = true
+p3-uni-stark.workspace = true
+rand_core.workspace = true
+
+[lints]
+workspace = true

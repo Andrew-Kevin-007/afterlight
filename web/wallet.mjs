@@ -1,4 +1,15 @@
 import {publicAddress} from './scenarios.mjs';
+import {loginMessage} from './login-message.mjs';
+
+export async function signLogin(address,{nonce,expires},consent,signal){
+  if(window.top!==window||!window.isSecureContext||expires<=Date.now()||expires>Date.now()+120000)throw new WalletError(changed);
+  await checkNetwork('public',signal);
+  const blob=loginMessage(location.origin,address,nonce,expires,consent);
+  const result=await ask({type:'SUBMIT_BLOB',blob,apiVersion:'6.0.2',accountToSign:address,networkPassphrase:passphrases.public},signal,90000);
+  if(result.signerAddress!==address||typeof result.signedBlob!=='string'||(await ask({type:'REQUEST_PUBLIC_KEY'},signal,5000)).publicKey!==address)throw new WalletError(changed);
+  await checkNetwork('public',signal);
+  return result.signedBlob;
+}
 import {check,message,passphrases} from './attest.mjs';
 
 export {passphrases};

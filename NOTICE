@@ -1,5 +1,9 @@
 Afterlight uses ed25519-pokos from the Solana Program project under Apache-2.0.
 https://github.com/solana-program/ed25519-pokos-program/tree/b86c9a2c86524e8c0c9f8e23f3acafb2061ac20b
 
-The upstream prover and verifier are linked as pinned dependencies.
-Afterlight supplies the Stellar checkpoint and recovery context.
+The original checkpoint links pinned dependencies. The separate Testnet
+account experiment includes adapted Anza ed25519-pokos sources under
+contracts/stark-prover/air and contracts/stark-prover/prover. Afterlight
+uses the proof for an account-bound recovery request, packages a browser
+Wasm prover, and verifies the proof across Soroban contracts. See
+contracts/stark-prover/LICENSE and the locked Cargo dependencies.

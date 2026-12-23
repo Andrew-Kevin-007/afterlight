@@ -3,6 +3,7 @@ Help center
   <aside aria-label="Help center">
     <b>Help center</b>
     <a href="#main">Browse topics</a>
+    <a href="#shared-limit">The 1,000-key challenge</a>
     <a href="#wallet-help">Wallet connection</a>
     <a href="#network">Network mismatch</a>
     <a href="#rejected">Rejected transactions</a>
@@ -48,9 +49,16 @@ Help center
     </section>
     <h2 id="questions">Questions and answers</h2>
     <p id="noMatch" role="status" hidden>No matching answer. Try “wallet”, “network” or “proof”.</p>
+    <details id="shared-limit">
+      <summary>What if I can’t start or finish the 1,000-key challenge?</summary>
+      <p>Use a recent browser with WebCrypto ML-DSA-65 and WebAssembly on HTTPS or localhost. The <a href="/demo">classic handover</a> works without ML-DSA. Testnet funding and ledger reads depend on public services. If a request times out, check your last transaction before starting again. A reload discards all temporary keys.</p>
+      <p>The receipt checker needs a completed payment after recovery. Interrupted or cancelled sessions have only partial logs. You can also inspect the <a href="/dashboard">recorded challenge</a> or <a href="/docs#shared-limit">read how recovery works</a>.</p>
+    </details>
     <details id="wallet-help">
       <summary>How do I connect my wallet?</summary>
-      <p>Use the Varial (Freighter) browser extension, unlocked, in the same browser. Open the <a href="/dashboard">wallet console</a> directly, not inside another page, over HTTPS or on this computer. Choose the network your wallet uses, then <b>Connect wallet</b>.</p>
+      <p>Get the official Varial (Freighter) extension for <a href="https://chromewebstore.google.com/detail/freighter/bcacfldlkkdogcmkkibnjlakofdplcbk" target="_blank" rel="noopener noreferrer">Chrome ↗</a> · <a href="https://addons.mozilla.org/en-US/firefox/addon/freighter/" target="_blank" rel="noopener noreferrer">Firefox ↗</a> · <a href="https://help.varialwallet.com/article/debwabbw3h-get-started-with-freighter" target="_blank" rel="noopener noreferrer">Setup guide ↗</a>. Create the wallet inside the extension. Keep your recovery phrase private.</p>
+      <p>For <a href="/wallet">Mainnet sign-in</a>, select Mainnet. A signed message starts a 15-minute server session. The separate local check below works without that session.</p>
+      <p>Use the Varial (Freighter) browser extension, unlocked, in the same browser. Open the <a href="/review#check">signer review</a> directly, not inside another page, over HTTPS or on this computer. Choose the network your wallet uses, then <b>Connect wallet</b>.</p>
       <p>Check the full address and site origin. Approve only the short-lived Afterlight message, which expires after 90 seconds. Reject any transaction prompt. If no wallet responds, unlock the extension and try again, or read a public address without signing.</p>
       <p>The signature is checked in this tab. It records a moment in time. It does not create an online account or prove spending authority. Clear the review to remove the result, then revoke the site connection in the extension if you no longer need it.</p>
     </details>
@@ -90,7 +98,7 @@ Help center
         <li>Never signs or submits a transaction for your account. Drills sign only with disposable testnet keys they create and then discard.</li>
         <li>Never holds funds or changes a real account. Account checks only read public data.</li>
         <li>Never freezes or restores a real wallet.</li>
-        <li>No server login, user database or analytics script.</li>
+        <li>Public address checks work without signing in. Wallet sign-in is optional.</li>
       </ul>
     </details>
     <details id="limits">
@@ -99,7 +107,7 @@ Help center
     </details>
     <details id="address-help">
       <summary>Why can’t I find my address?</summary>
-      <p>In your wallet, choose Receive and copy a public address beginning with G. Choose the matching network in <a href="/dashboard">Check an account</a>. A funded classic account has a public record on its own network. A testnet reset may remove that record.</p>
+      <p>In your wallet, choose Receive and copy a public address beginning with G. Choose the matching network in <a href="/review#check">Check an account</a>. A funded classic account has a public record on its own network. A testnet reset may remove that record.</p>
       <p>Contract addresses, muxed addresses, secret keys and recovery phrases are unsupported. If the account is correct and the service is unavailable, check <a href="https://status.stellar.org/">Stellar status</a>.</p>
     </details>
     <details id="device-help">
@@ -112,7 +120,7 @@ Help center
     </details>
     <details id="baseline">
       <summary>How do I compare or delete a saved baseline?</summary>
-      <p>In <a href="/dashboard">Check an account</a>, select <b>Load saved address</b> and then <b>Read account</b>. Compare the new weights with your saved copy. <b>Forget baseline</b> removes the saved copy. <b>Clear and change account</b> clears the current screen. Do both on a shared computer.</p>
+      <p>In <a href="/review#check">Check an account</a>, select <b>Load saved address</b> and then <b>Read account</b>. Compare the new weights with your saved copy. <b>Forget baseline</b> removes the saved copy. <b>Clear and change account</b> clears the current screen. Do both on a shared computer.</p>
       <p>Only one baseline is saved per browser profile and site. Private browsing or blocked storage may prevent saving. The saved copy is editable by anyone with access to the profile.</p>
     </details>
     <details id="funding">
@@ -130,11 +138,11 @@ Help center
     </details>
     <details id="proof-help">
       <summary>Does the browser run the recovery proof?</summary>
-      <p>No. The browser demonstrates review and the freeze, and ends with the old key’s payment. Successor-account recovery and the ML-DSA recovery proof are recorded testnet evidence from the native drill. Open the <a href="/drill#proof">recorded evidence</a> to inspect them. The <a href="/docs#technical">native exercise</a> can create new evidence on a machine with enough memory.</p>
+      <p>Yes. In the <a href="/protect">1,000-key challenge</a>, a browser worker generates a proof using the disposable account’s original secret. Stellar Testnet verifies it on Soroban. The <a href="/drill#proof">archived drill</a> used a separate native verifier and a committee. Its recording shows a different recovery design.</p>
     </details>
     <details id="privacy">
       <summary>What data leaves my device?</summary>
-      <p>Reading an account sends its public address to Stellar Horizon. The hosting provider can log ordinary page requests. Afterlight has no user database or analytics script. Device assignments and incident choices stay in the tab. Saving a baseline stores the public address and its settings in this browser: signers, thresholds, flags, home domain, sponsorship counts and trusted assets, without balances. Signer attestations and the key-holder map, including the names you type, also stay in this browser; each has its own Forget button. The drill log stores only public testnet receipts. Evidence reports leave the device only when you download them.</p>
+      <p>Reading an account sends its public address to Stellar Horizon. The hosting provider can log ordinary page requests. Signing in at /wallet sends your public address and a signed login message to Afterlight. We store the address in a session for up to 15 minutes of access and use a secure cookie. Expired rows are cleared on later sign-ins. We rate-limit requests using a short-lived hash of your IP and the current minute. If you opt in, we keep a hash of your address, first and latest review dates and a review count. Only aggregate totals are public. Device assignments and incident choices stay in the tab. Saving a baseline stores the public address and its settings in this browser: signers, thresholds, flags, home domain, sponsorship counts and trusted assets, without balances. Signer attestations and the key-holder map, including the names you type, also stay in this browser; each has its own Forget button. The drill log stores only public testnet receipts. Evidence reports leave the device only when you download them.</p>
       <p>Testnet runs contact Friendbot and Horizon. Transactions are public. A signer rehearsal uses fresh keys and the selected numbers. An unusual combination of weights may be recognizable. Browser test keys remain in memory. The local native runner writes public evidence under <code>out/</code>.</p>
       <p>Printed reviews can reveal account relationships and potential weaknesses. Check what is included before sharing any export.</p>
     </details>

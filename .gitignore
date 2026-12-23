@@ -2,6 +2,8 @@
 target/
 node_modules/
 web/dist/
+contracts/account/dist/
+contracts/stark-verifier/dist/
 # Optional, separately licensed webfont
 web/die-grotesk.woff2
 
@@ -29,4 +31,5 @@ Thumbs.db
 CLAUDE.md
 AGENTS.md
 .wrangler/
+.cloudflare/
 .vercel/

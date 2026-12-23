@@ -135,10 +135,11 @@ async function exercise(client,origin){
   for(const width of [390,1440]){
     await layout('initial page',width,width===390);
     await open('/');
-    assert.ok(await js('document.querySelectorAll(".evidence #ledgerRows a").length===4'),'Missing confirmed payment links');
+    assert.ok(await js('document.querySelectorAll(".evidence #ledgerRows a").length===11'),'Missing account transaction links');
     assert.ok(await js('document.querySelector("video").paused'));
     await js('document.querySelectorAll(".brands button")[2].click()');
     assert.equal(await text('toolName'),'Stellar Lab');
+    await js('document.querySelector(".cinema").scrollIntoView({block:"center",behavior:"instant"})');
     await click('motion');
     await waitFor('document.querySelectorAll(".history .seen").length === 2');
     await click('recording');
@@ -185,7 +186,7 @@ async function exercise(client,origin){
     await follow('/demo#lifeboat','',width===1440);
     await rescueReady();
   }
-  for(const path of ['/','/demo','/demo/#challenge','/demo/#lifeboat','/review/','/dashboard','/drill','/docs/','/support']){
+  for(const path of ['/','/wallet','/protect','/demo','/demo/#challenge','/demo/#lifeboat','/review/','/dashboard','/drill','/docs/','/support']){
     await open(path);
     assert.ok(await js('document.fonts.load("16px Inter").then(faces=>faces.length>0)'),path+' missing fallback webfont');
     for(const width of [320,390,768,1024,1440])await layout(path,width);
@@ -196,6 +197,42 @@ async function exercise(client,origin){
       assert.match(await text('answer'),/Nothing was sent/);
       assert.equal(await js('document.getElementById("address").value'),'');
       await untouched('/#inspect');
+    }
+    if(path==='/wallet'){
+      assert.deepEqual(await js('[...document.querySelectorAll("#getWallet a")].map(a=>a.hostname)'),['chromewebstore.google.com','addons.mozilla.org','help.varialwallet.com']);
+      assert.equal(await js('document.querySelector("#consentCount").checked'),false);
+      assert.ok(await js('document.querySelector("#connect").checkVisibility()'));
+    }
+    if(path==='/protect'){
+      await waitFor('document.querySelector("#go:enabled")?.checkVisibility()');
+      assert.equal(await js('document.querySelector("#activity").children.length'),0);
+      assert.equal(await js('document.querySelector("#branches").dataset.grants'),'0');
+      for(const width of [320,390,768,1024,1440]){
+        await layout(path,width);
+        assert.equal(await js('document.querySelector(".path").scrollWidth <= document.querySelector(".path").clientWidth'),true);
+      }
+      await js('document.querySelector("#go").focus()');
+      assert.equal(await js('document.activeElement.id'),'go');
+      await click('guardMode');
+      assert.match(await text('title'),/Disconnect one app/);
+      await click('guardMode');
+      assert.match(await text('title'),/stolen key/);
+      await js(`import('/permissions.mjs').then(({drawPermissions})=>{
+        const canvas=document.querySelector('#branches');
+        drawPermissions(canvas,1000,false,true);
+        canvas.focus();
+        canvas.dispatchEvent(new KeyboardEvent('keydown',{key:'End'}));
+      })`);
+      assert.match(await text('keyInfo'),/1,000/);
+      await untouched(path);
+      for(const part of [1,2,'payroll']){
+        await open('/protect?jury='+part);
+        await waitFor('document.querySelector("#jury")?.checkVisibility()');
+        assert.match(await text('title'),part==='payroll'?/payroll survive/:part===1?/Disconnect one app/:/stolen key/);
+        assert.equal(await js('document.querySelector("#steps").value'),0);
+        for(const width of [320,390,1440])await layout(path,width);
+        await untouched(path);
+      }
     }
     if(path==='/demo/#challenge'){
       await waitFor('document.querySelector("input#amount:enabled")?.checkVisibility()');
@@ -707,8 +744,44 @@ async function exercise(client,origin){
   await click('clearLog');
   await click('clearLog');
   assert.equal(await js('localStorage.length'),0);
+  await open('/wallet');
+  await js(`import('/onboard.js').then(({rotation})=>{
+    const address='GD5IXRHGX2QYU3KNJEBZT6SIIFUFMCVWLR7KQB372YAO3LFWPD3BF5VC';
+    window.settings={format:'afterlight-settings-v1',address,network:'public',other:0,ledger:123,
+      keys:[{key:address,weight:1,type:'ed25519_public_key'}],limits:{low_threshold:1,med_threshold:1,high_threshold:1}};
+    rotation(settings);
+    window.chooseFile=fields=>{
+      const transfer=new DataTransfer();
+      transfer.items.add(new File([JSON.stringify({...settings,...fields})],'settings.json'));
+      const input=document.querySelector('#previousReview');
+      input.files=transfer.files;
+      return input.onchange();
+    };
+  })`);
+  assert.match(await text('remaining'),/Payments possible/);
+  await js('document.querySelector("#devices input").click()');
+  assert.match(await text('remaining'),/Signer changes blocked/);
+  await js('chooseFile({network:"test"})');
+  assert.match(await text('difference'),/earlier settings/);
+  await js('chooseFile({limits:{...settings.limits,high_threshold:2}})');
+  assert.match(await text('difference'),/changes threshold from 2 to 1/);
+  await layout('/wallet',320);
+  await open('/protect?jury=receiver');
+  await waitFor('document.querySelector("#go:enabled")?.checkVisibility()');
+  assert.equal(await js('document.querySelector("#rememberKey").checked'),false);
+  assert.equal(await js(`import('/continuity.mjs').then(async m=>{
+    if(await m.savedRequest())return false;
+    const sdk=await import('/sdk.mjs');
+    await sdk.loadSdk();
+    const a=await m.receiver(window.StellarSdk,'save');
+    try{await m.receiver(window.StellarSdk,'save');return false;}catch{}
+    try{await m.forgetRequest('wrong');return false;}catch{}
+    const b=await m.receiver(window.StellarSdk,'resume');
+    await m.forgetRequest(a.request.key);
+    return a.request.key===b.request.key&&!(await m.savedRequest());
+  })`),true);
   assert.deepEqual(errors,[],'Uncaught browser or network errors');
-  console.log('Passed seven responsive pages, offline demo navigation, challenge and Lifeboat consent, docs anchors, compiler worker, firewall block, unsigned fix preview, account assurance, drift alerts, signer attestation, key holders, Tier C models, Tier D rehearsal and imports, evidence report, drill schedule, wallet signature verification, event inspection, scenario changes, public read fixture, consent, comparison, erase and console.');
+  console.log('Passed nine responsive pages, wallet consent, permission inspection, app isolation selection, film playback, review tools and receipt checks.');
 }
 
 await withPreview(exercise);

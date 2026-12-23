@@ -2,6 +2,10 @@ Documentation
 <div class="reading">
   <aside aria-label="Documentation">
     <b>Start</b>
+    <a href="#payroll">Interrupted payroll</a>
+    <a href="#jury">Jury demo</a>
+    <a href="#wallet-setup">Create a wallet</a>
+    <a href="#shared-limit">The 1,000-key challenge</a>
     <a href="#handover">Live key handover</a>
     <a href="#lifeboat">Post-quantum recovery</a>
     <a href="#concepts">Concepts</a>
@@ -43,7 +47,51 @@ Documentation
   </aside>
   <article class="book">
     <h1>How Afterlight works</h1>
-    <p class="lead">An account has an address and a list of keys allowed to act for it. Changing that list lets you keep the address when you retire a key.</p>
+    <p class="lead">See what can leave a Stellar account, who can spend it and how to keep the address when you need to take back control.</p>
+    <h2 id="wallet-settings">Check a wallet before rotating keys</h2>
+    <p>Open <a href="/wallet">Mainnet wallet review</a> and sign the login message. Select keys held on a single device to see whether the remaining keys can pay and change signers. Selecting keys only changes the calculation on this page.</p>
+    <p>Save signer settings before a change. After the change, refresh the review and select your earlier file. Afterlight compares active signing weights, thresholds and the count of other signer types. The file is an unsigned personal reference. It contains public addresses and stays on your device.</p>
+    <h2 id="standby">Recover after losing the original device</h2>
+    <p>This separate Testnet exercise uses an ordinary Ed25519 standby key and a time-limited contract allowance. It needs no proof from the lost device after setup. It cannot recover a wallet you already lost.</p>
+    <ol><li>On a private second device, <a href="/protect?jury=standby">create a standby key</a>. Copy its public G address. The key stays in that browser profile.</li>
+    <li>On the first device, <a href="/protect?jury=exit">set up a disposable account</a>. Check the standby address before confirming. Copy the exit code back to the second device. Now you can close the first browser.</li>
+    <li>On the standby page, enter the code and confirm. The browser waits for the allowance to expire, submits the preauthorized signer change and creates a fresh account with 2 test XLM from the original address. Check both transaction links.</li></ol>
+    <p>The code identifies an account, expiry ledger and sequence. Keep it with your records. The backup signer has full classic spending authority after activation. Anyone with that browser profile may use it. Removing the key or clearing site data can permanently lose access.</p>
+    <h2 id="payroll">Interrupted payroll</h2>
+    <p><a href="/protect?jury=payroll">Run the Testnet payroll</a>. The owner approves two fixed 150 XLM payments at setup. The contract uses the invoice index to prevent duplicate settlement across recovery. Anyone can submit either index until allowance expiry. The approvals are immediately executable and cannot be cancelled. A separate 100 XLM lifetime budget covers flexible payments. Oversized requests fail instead of queuing. The same tab plays both roles. No production funds or wallet are needed.</p>
+    <h3>Try recovery in another browser</h3>
+    <ol><li>On a second device, open <a href="/protect?jury=receiver" target="_blank" rel="noopener">Prepare recovery</a>. Create a temporary request or choose to save the key on a private device. Keep the tab open if you choose temporary access.</li>
+    <li>Run payroll on the first device through invoice A. Choose the request file, compare the codes on both devices and prepare the proof only if they match. Never accept someone else's request.</li>
+    <li>Load the proof on the second device. Confirm the account matches the sender in the first browser. Close the original tab and start recovery. The second browser retries the invoices and pays 1 test XLM to its disposable fee account after activation.</li></ol>
+    <p>Prepare before losing access. The files carry a public key and a proof bound to it. Keep them private. To resume a saved request, return to this page in the same browser profile, choose Resume saved request and load the proof again. Anyone using that profile can use its saved key. Clearing site data, storage eviction or losing the device can erase access. Remove the saved key after testing and close any remaining tabs. This flow checks outcomes through transaction links. For a single downloadable end-to-end receipt use the original one-tab path.</p>
+    <h2 id="jury">Two ways to stop a payment</h2>
+    <p><a href="/protect?jury=1"><b>Start the jury demo →</b></a> Use a browser with ML-DSA-65 support. Each part creates a separate disposable Stellar Testnet account. You need no wallet, deposit or sign-in. Keep the tab open and download each receipt before leaving.</p>
+    <h3>Part 1 · Can one app lose access while another keeps paying?</h3>
+    <p>Connect three apps. Pay 1 test XLM with app 1, then have it request 6 against its 5 XLM cap. Watch the active count drop from three to two. The revocation transaction succeeds while the amount sent stays unchanged. Pay with app 2 immediately. Check both ledger entries.</p>
+    <p>Automatic disconnect is opt-in. A valid signed request above the grant’s full cap must reach the contract. Using up a remaining allowance only declines a payment. A single revoked grant leaves other grants intact, including separate grants to the same app.</p>
+    <h3>Part 2 · What if the daily key itself is stolen?</h3>
+    <p><a href="/protect?jury=2">Start the recovery test</a>. Compare the address and permission epoch before and after recovery. Retry the two old permissions, then pay with the replacement. The countdown gives the owner a chance to stop activation. The old permissions already expired when the proof was accepted.</p>
+    <p>Choose <b>Verify on Stellar</b> after each completed run. The browser fetches the included transactions again and checks their operations and outcomes. For a separate check, import the JSON in the <a href="/dashboard#verifyReceipt">receipt verifier</a>. If Testnet is unavailable, the console also offers a recorded run. Older transactions may expire from RPC history.</p>
+    <p>On a fresh run, try releasing the waiting payment after it matures, or cancel recovery with the stop code. These choices change the outcome. A cancelled recovery ends the exercise early.</p>
+    <h2 id="wallet-setup">Create a wallet and review your account</h2>
+    <p>Afterlight connects to the Varial (Freighter) browser extension. Official downloads and instructions are available here.</p>
+    <p><a href="https://chromewebstore.google.com/detail/freighter/bcacfldlkkdogcmkkibnjlakofdplcbk" target="_blank" rel="noopener noreferrer">Chrome ↗</a> · <a href="https://addons.mozilla.org/en-US/firefox/addon/freighter/" target="_blank" rel="noopener noreferrer">Firefox ↗</a> · <a href="https://help.varialwallet.com/article/debwabbw3h-get-started-with-freighter" target="_blank" rel="noopener noreferrer">Setup guide ↗</a></p>
+    <ol>
+      <li>Create the wallet inside the extension. Store its recovery phrase privately offline. Never enter it in Afterlight.</li>
+      <li>Select Mainnet, unlock the extension and reload <a href="/wallet">Wallet review</a>. A newly created address may have no active Stellar record yet. You can run the entire jury demo without funding anything.</li>
+      <li>Connect and check the origin, account and consent in the login message. Reject any transaction request. The one-use challenge expires after 90 seconds. Sign out when finished or the session expires after 15 minutes.</li>
+    </ol>
+    <p>This review reads public signer rules. It does not enable spending controls. Counting is optional. With consent, a successful review updates an address hash, dates and review count. <a href="/wallet#usage">Public totals</a> count wallets and reviews. A person can have several wallets. See <a href="/support#privacy">data and privacy</a>.</p>
+    <h2 id="shared-limit">The 1,000-key challenge</h2>
+    <p>Open the <a href="/protect">live challenge</a> in a browser with ML-DSA-65 support. It creates a fresh Testnet account. A Soroban contract gets a temporary allowance for test XLM. The original key loses its signing weight. A separate sponsor pays fees.</p>
+    <ol>
+      <li>Spend 10 XLM. The instant budget falls from 100 to 90. Your browser signs 1,000 app permissions. They share that same 90 XLM. Each has a 5 XLM cap, an expiry and its own payment counter.</li>
+      <li>Pay 1 XLM with the first app key. Request 300 XLM with the daily key. That request must wait for 60 seconds and six ledgers. When both have passed, the amount that could leave rises from 89 to 389 XLM. Release the payment or recover first.</li>
+      <li>Your browser uses the original secret to make a proof for this account and the replacement key. The contract checks it, freezes spending and changes the permission epoch. All earlier app permissions and unreleased payments expire together. Completed transfers stay with the recipient.</li>
+      <li>After the wait, activate the replacement. Submit two requests prepared under the old epoch. The console checks both failures for contract error 5. Pay 1 XLM from the same address. The new key inherits the remaining budget.</li>
+    </ol>
+    <p>The <a href="/dashboard">console</a> checks 11 included transactions in the recorded run. The <a href="https://stellar.expert/explorer/testnet/tx/53a5bab3195e11e8afbf17fcc7760b2b7cecefa68a30f740c163774aae9596b1">recovery transaction</a> carried a 96,957-byte proof and declared one writable entry. The ledger records the permissions exercised. It cannot independently count the 1,000 signatures created in the tab.</p>
+    <p class="boundary"><b>Testnet only.</b> The stop code can cancel a pending recovery. It restores the daily key and permanently disables proof recovery for this account. The one-tab exercise keeps all temporary credentials in memory. Closing it discards access. Never import an existing secret. The spending figure covers this contract only. Separate approvals can survive and the contract allowance can expire.</p>
     <h2 id="handover">Live key handover</h2>
     <p>Start a disposable account on Stellar Testnet. The original key signs the setup. It approves a single future transaction by its hash. A separate trigger account supplies its sequence number so paying from the original account does not invalidate it. A signed payload gates the switch.</p>
     <p>When the switch lands, one SetOptions operation sets the master weight to zero and installs the backup at weight one. Compare the first payment with the old key’s next attempt and the backup payment. A refusal before inclusion has no ledger record. Recheck included transactions independently in the receipt.</p>
@@ -97,7 +145,7 @@ Documentation
 
     <h3 id="read">Read an account</h3>
     <ol>
-      <li>In the <a href="/dashboard">wallet console</a>, choose the public network or testnet. Paste the 56-character address beginning with G from your wallet’s receive screen. Never enter a secret key or recovery phrase.</li>
+      <li>In the <a href="/review#check">signer review</a>, choose the public network or testnet. Paste the 56-character address beginning with G from your wallet’s receive screen. Never enter a secret key or recovery phrase.</li>
       <li>Choose <b>Read account</b>. Your browser sends the public address directly to Stellar Horizon. Check the network, address and time displayed above the keys.</li>
       <li>Under <b>Group keys by device</b>, give keys stored together the same letter. The map stays in this tab and assumes each key lives on exactly one device.</li>
       <li>Mark a key <b>Lost</b> to remove it from use, or <b>Exposed</b> to give its weight to an attacker and remove it from your side.</li>
@@ -105,9 +153,9 @@ Documentation
     <p>Before a planned signer rotation, choose <b>Save baseline</b> to keep one snapshot in this browser. After the change, read the account again to compare keys, weights and thresholds. <b>Forget baseline</b> removes the saved copy.</p>
 
     <h3 id="verification">Verify a wallet</h3>
-    <p>Open the <a href="/dashboard">wallet console</a> and choose the network matching your Varial (Freighter) extension. Select <b>Connect wallet</b>. Compare the public address and origin before choosing <b>Verify key</b>. Approve only the Afterlight message. Reject any transaction prompt.</p>
+    <p>Open the <a href="/review#check">signer review</a> and choose the network matching your Varial (Freighter) extension. Select <b>Connect wallet</b>. Compare the public address and origin before choosing <b>Verify key</b>. Approve only the Afterlight message. Reject any transaction prompt.</p>
     <p>The browser verifies a <a href="https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md">Stellar signed message</a> bound to this site, address, network, a random nonce and a 90-second expiry. The signature stays in memory during the check. The result proves possession of the address key at the time shown. Even a disabled master key can sign a message. The account’s signing rules still determine authority.</p>
-    <p>Afterlight has no server login. Clear the review to discard its local result. Remove site permissions separately in the wallet. To use another wallet, skip verification and read a public address.</p>
+    <p>The public address checker works without signing in. The separate wallet review uses a 15-minute session. Clear the review to discard its local result. Remove site permissions separately in the wallet. To use another wallet, skip verification and read a public address.</p>
 
     <h3 id="guided-tour">Guided tour</h3>
     <p>On the practice review, choose <b>Take the 60-second tour</b>. Six steps use the real engine on the three-key example: the keys, a lost laptop, a stolen laptop, the attack paths, the top ranked fix and a risky threshold change. Each step sets the same controls you can use yourself and shows one short caption. The result named in a caption is read from the page, not written in advance.</p>
@@ -337,7 +385,7 @@ Documentation
 
     <h2 id="recovery">Recovery evidence</h2>
     <p class="sub">What the browser shows, and what was recorded on testnet.</p>
-    <p>The browser demonstrates signer review and the freeze: it ends when the old key’s payment is refused. Successor-account recovery and the ML-DSA recovery proof are not performed in the browser. They are recorded testnet evidence from the native drill. In the <a href="/drill#proof">recorded recovery evidence</a>, a Soroban registry confirms control of a previously enrolled ML-DSA-65 key. A local verifier checks proof of seed knowledge. Two committee keys controlled by one operator attest to the result. The contract verifies their signatures.</p>
+    <p>The original freeze drill ends when Stellar refuses the old key’s payment. Its <a href="/drill#proof">recorded recovery evidence</a> comes from the native exercise. A Soroban registry confirms control of a previously enrolled ML-DSA-65 key, a local verifier checks proof of seed knowledge and two committee keys held by one operator attest to the result. The newer <a href="#shared-limit">1,000-key challenge</a> generates a proof in the browser and checks it on Soroban without the committee.</p>
     <p>Restoring spending authority is a local reference model. The protected test account stays locked. Afterlight cannot freeze or restore a real wallet.</p>
     <h3 id="technical">Run the native exercise</h3>
     <p>Use Node.js 26, npm and stable Rust with edition 2024 support. The compiled contract is included. Run these commands from the repository root.</p>

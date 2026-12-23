@@ -1,0 +1,21 @@
+[package]
+name = "pokos-periodic"
+description = "Contract C of the ed25519-pokos verifier: evaluates the AIR's periodic columns at a point"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk.workspace = true
+pokos-common = { path = "../common" }
+ed25519-pokos-air.workspace = true
+p3-field.workspace = true
+p3-koala-bear.workspace = true
+
+[lints]
+workspace = true

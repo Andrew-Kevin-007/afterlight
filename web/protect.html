@@ -1,0 +1,95 @@
+The 1,000-key challenge
+<div class="protection wrap">
+  <nav class="path" aria-label="Experiments"><a href="/protect" aria-current="page">1,000 keys</a><a href="/demo">Handover</a><a href="/demo#challenge">Custom<span> payment</span></a><a href="/demo#lifeboat">Freeze<span> &amp; recover</span></a></nav>
+  <section class="trade">
+    <div class="directive">
+      <div id="jury" hidden>
+        <a href="/docs#jury" target="_blank" rel="noopener">Jury guide ↗</a>
+        <strong id="chapter"></strong>
+        <progress id="steps" aria-label="Confirmed steps"></progress>
+        <div id="delta" aria-live="polite"></div>
+      </div>
+      <div class="onchain"><img src="/stellar.svg" width="19" height="19" alt=""> Stellar Testnet <span id="act">· Live challenge</span></div>
+      <h1 id="title">How much could a stolen key spend?</h1>
+      <p class="lead" id="prompt">Try it on a fresh Stellar account. Spend with a copy of its key, give 1,000 more keys access, then take back control.</p>
+      <div id="exitPanel" hidden>
+        <p id="backupAddress"></p>
+        <label id="exitLabel" for="exitInput"></label>
+        <input id="exitInput" autocomplete="off" spellcheck="false" maxlength="100">
+        <button id="eraseExit" hidden>Remove standby key</button>
+      </div>
+      <div id="retention" hidden>
+        <label id="saveLabel"><input type="checkbox" id="rememberKey"> Save this Testnet key in this browser</label>
+        <span id="savedNote" hidden>Saved on this device</span>
+        <button id="forgetKey" hidden>Remove saved key</button>
+        <small>Use a private device. Anyone with this browser profile can use a saved key. Clearing site data loses it. Keep the proof file separately.</small>
+      </div>
+      <button class="primary" id="go" disabled>Start the challenge →</button>
+      <button id="guardMode">Try automatic disconnect with 3 apps</button>
+      <div id="transfer" hidden>
+        <p id="pairExplain"></p>
+        <input id="pairFile" type="file" accept=".json" aria-label="Afterlight pairing file">
+        <p id="pairFingerprint"></p>
+        <label id="confirmLabel" hidden><input id="confirmPair" type="checkbox"> The code matches my other device.</label>
+        <button hidden id="pairAction"></button>
+      </div>
+      <p id="progress" role="status"></p>
+      <div id="inspectRun" hidden>
+        <button id="checkRun">Verify on Stellar</button>
+        <p id="checkResult" role="status"></p>
+        <a href="#evidence">Inspect ledger evidence ↓</a>
+        <a id="nextChapter"></a>
+      </div>
+      <button id="release" hidden>Release 300 test XLM instead</button>
+      <button id="veto" hidden>Cancel this recovery instead</button>
+      <details id="consequence" hidden><summary>What cancelling does</summary><p>The one-time stop code keeps the original daily key active and permanently disables proof recovery. Old app permissions stay revoked. This ends the challenge.</p><button id="cancelProof">Use the stop code</button></details>
+      <a href="/protect" id="restart" hidden>Start a new session →</a>
+      <small id="consent">Test XLM only. No wallet needed. Transactions are public. Closing this tab discards the temporary keys.</small>
+      <a id="pairGuide" hidden href="/protect?jury=receiver" target="_blank" rel="noopener">Prepare recovery on another device</a>
+      <noscript>Enable JavaScript to use the live challenge.</noscript>
+    </div>
+    <div class="scene">
+      <div class="pocket">
+        <div class="pocketTitle"><img src="/mark.svg" alt="" width="20"> Afterlight <span id="stamp">Setup</span></div>
+        <div class="bound">
+          <small id="scope">Starting limit</small>
+          <div id="figure"><span id="value">100</span> <span>XLM</span></div>
+          <canvas id="branches" role="slider" aria-label="Inspect an app key" aria-valuemin="0" aria-valuenow="0" aria-valuemax="0"></canvas>
+          <small id="keyInfo">One daily key</small>
+        </div>
+        <div class="facts" id="facts">
+          <div>Shared limit <b>100 XLM</b></div>
+          <div>Large payments <b>60-second wait</b></div>
+          <div>Recovery <b>Same address</b></div>
+        </div>
+        <div class="facts" id="totals" hidden>
+          <div>Active app keys <b id="grants"></b></div>
+          <div>Waiting <b id="hold"></b></div>
+          <div>Ready to release <b id="ready"></b></div>
+          <div>Already sent <b id="spent"></b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="verification" id="evidence">
+    <div class="proofHead"><h2>Ledger evidence</h2><button id="download" hidden>Download receipt ↓</button></div>
+    <div id="origin" hidden>
+      <div>Same account <a id="sender" target="_blank" rel="noopener noreferrer"></a></div>
+      <div>Contract <a id="contractId" target="_blank" rel="noopener noreferrer"></a></div>
+      <div>Permission epoch <strong id="epoch"></strong></div>
+    </div>
+    <p id="info">Each confirmed action will link to a public transaction. Local signatures and requests rejected before inclusion have no ledger entry.</p>
+    <ol id="activity"></ol>
+    <p id="proofData" hidden></p>
+    <details>
+      <summary>How is the number calculated?</summary>
+      <p>All app keys share the daily key’s instant spending budget. Add payments ready for release, then cap the result at the contract allowance and balance. The figure covers this contract at the displayed ledger. Other approvals on an existing account would need a separate check.</p>
+      <p>The contract remembers instant payments for at least 24 hours in hourly buckets. An over-limit daily payment waits for both 60 seconds and six ledgers. After that, anyone can release it. A recovery invalidates every unreleased payment in the old epoch. Settled transfers stay settled.</p>
+    </details>
+    <details><summary>What is this proof?</summary>
+      <p>Your device proves knowledge of the temporary account’s original secret. The proof is bound to this account, contract, network, permission epoch and replacement key. The secret stays on this device. The app signs with ML-DSA-65 and Stellar checks the proof in three Soroban contracts.</p>
+      <p>This unaudited experiment keeps a temporary stop code and the keys in one tab for the exercise. Real recovery needs independent storage. It uses a short-lived allowance. Never send funds here.</p>
+    </details>
+    <a href="/demo">Try the classic handover instead →</a>
+  </section>
+</div>

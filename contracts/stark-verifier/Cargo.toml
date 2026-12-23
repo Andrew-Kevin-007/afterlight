@@ -1,0 +1,52 @@
+# The on-chain verifier of the ed25519-pokos STARK, split over three Soroban contracts that
+# are called in one transaction: `periodic` (C), `constraints` (A) and `verifier` (B).
+# This is its own workspace, like `contracts/recovery`.
+[workspace]
+resolver = "2"
+members = ["common", "periodic", "constraints", "verifier", "tests"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.93"
+publish = false
+
+[workspace.dependencies]
+soroban-sdk = { version = "=30.0.0", default-features = false, features = ["alloc"] }
+ed25519-pokos-air = { path = "../stark-prover/air" }
+p3-air = { version = "=0.9.0-rc.2", default-features = false }
+p3-challenger = { version = "=0.9.0-rc.2", default-features = false }
+p3-commit = { version = "=0.9.0-rc.2", default-features = false }
+p3-dft = { version = "=0.9.0-rc.2", default-features = false }
+p3-field = { version = "=0.9.0-rc.2", default-features = false }
+p3-fri = { version = "=0.9.0-rc.2", default-features = false }
+p3-keccak = { version = "=0.9.0-rc.2", default-features = false }
+p3-koala-bear = { version = "=0.9.0-rc.2", default-features = false }
+p3-merkle-tree = { version = "=0.9.0-rc.2", default-features = false }
+p3-symmetric = { version = "=0.9.0-rc.2", default-features = false }
+p3-uni-stark = { version = "=0.9.0-rc.2", default-features = false }
+rand_core = { version = "0.10", default-features = false }
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+
+# Built with `cargo build --release --target wasm32v1-none`. Speed matters here: the verify
+# runs close to the per-transaction CPU limit, and size-optimised Wasm is 2-7 times slower.
+[profile.release]
+opt-level = 3
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
+
+# The verifier contract is over the 128 KiB contract limit at opt-level 3: build it with `--profile small`.
+[profile.small]
+inherits = "release"
+opt-level = "s"
+
+# Proving and checking are far too slow without optimisation.
+[profile.test]
+opt-level = 2

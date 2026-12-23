@@ -1,6 +1,7 @@
 Live key handover
 <div class="run wrap">
   <nav aria-label="Run type" class="modes">
+    <a href="/protect">1,000 keys</a>
     <a href="/demo" id="guided">Part 1 · Guided run</a>
     <a href="/demo#challenge" id="custom">Part 2 · Your challenge</a>
     <a href="/demo#lifeboat" id="pq">Post-quantum recovery</a>
@@ -9,44 +10,62 @@ Live key handover
   <section class="stage">
     <div class="direction">
       <div class="network"><img src="/stellar.svg" width="17" height="17" alt="">Stellar Testnet <span>·</span> <span id="step">Step 1 of 5</span></div>
-      <h1 id="headline">Can the old key still pay?</h1>
-      <p class="lead" id="instruction">Start with a temporary account. Pay once, change the key and try the same payment again.</p>
+      <h1 id="headline">Someone copied your key.</h1>
+      <p class="lead" id="instruction">Can you stop the copy from spending and still pay from the same address?</p>
       <div id="choice" hidden>
         <label for="amount">Amount per payment in test XLM</label>
         <input id="amount" inputmode="decimal" value="2.50" maxlength="4" aria-describedby="bounds" autocomplete="off">
         <small id="bounds">Choose 1 to 5 XLM, up to two decimal places.</small>
       </div>
-      <button id="advance" class="primary" disabled>Start a live run</button>
+      <button id="advance" class="primary" disabled>Start a live run →</button>
       <noscript>Enable JavaScript to run the live transactions.</noscript>
       <p id="status" role="status"></p>
+      <div id="decision" hidden>
+        <div>@@icon:check@@ Signature valid <span>Checked in this tab</span></div>
+        <div>@@icon:close@@ Payment refused <span>tx_bad_auth</span></div>
+        <small id="unchanged"></small>
+      </div>
+      <a id="nextMode" href="/demo#challenge" target="_blank" rel="noopener noreferrer" hidden>Continue to Part 2 ↗</a>
       <button class="secondary" id="restart" hidden>Start over with fresh keys</button>
       <p class="fine">Only disposable test funds. Both keys live in this tab. Refreshing loses access. Never send funds here.</p>
     </div>
+    <div id="canvas">
     <div class="account" id="account">
+      <div class="sheet-title"><img src="/mark.svg" width="20" alt="">Afterlight <span>Stellar Testnet</span></div>
       <div class="intro" id="intro">
-        <h2>One rule to remember</h2>
-        <p>A signature identifies a key. Stellar checks whether that key has enough weight to spend.</p>
+        <small>Amount per payment</small>
+        <div class="money"><span id="planned">1</span> <span>XLM</span></div>
+        <div class="plan">@@icon:key@@<span>Pay with the original key</span></div>
+        <div class="plan">@@icon:shield@@<span>Activate the backup</span></div>
+        <div class="plan">@@icon:history@@<span>Try both keys on the same account</span></div>
+        <small>Starting creates a fresh test account and approves one specific signer change.</small>
       </div>
       <div id="state" hidden>
-        <div class="account-top"><b>Same Stellar account</b><a id="identity" target="_blank" rel="noopener noreferrer"></a></div>
+        <div class="account-top"><b>Balance</b><a id="identity" target="_blank" rel="noopener noreferrer"></a></div>
         <div class="money"><span id="balance"></span> <span>XLM</span></div>
-        <div class="key" id="original"><span>Original key</span><b></b></div>
-        <div class="key" id="backup"><span>Backup key</span><b></b></div>
+        <div class="key" id="original">@@icon:key@@<span>Original key</span><b></b></div>
+        <div class="key" id="backup">@@icon:key@@<span>Backup key</span><b></b></div>
         <p id="explain"></p>
-        <details><summary>See the public keys</summary><dl id="keys"></dl></details>
+        <details><summary>Inspect the public keys</summary><dl id="keys"></dl></details>
       </div>
     </div>
+    </div>
+  </section>
+  <section id="comparison" hidden>
+    <h2>One recipient. Three attempts.</h2>
+    <p id="route"></p>
+    <div id="attempts"></div>
   </section>
   <section id="proof">
     <h2>Check the evidence</h2>
     <p id="scope">Your receipts appear here as Stellar responds. Open a confirmed transaction to check it independently.</p>
     <ol id="events"></ol>
-    <div class="actions">
+    <div class="actions" id="receiptActions">
       <button class="secondary" id="verify" hidden>Check ledger records</button>
       <button class="secondary" id="save" hidden>Download receipt ↓</button>
     </div>
     <p role="status" id="checked"></p>
-    <p id="nextRun" hidden>Save your receipt to <a href="/dashboard#verifyReceipt" target="_blank" rel="noopener noreferrer">verify it in a separate tab ↗</a>. <a id="nextMode" href="/demo#challenge">Continue to Part 2 →</a></p>
+    <p id="nextRun" hidden>Save your receipt to <a href="/dashboard#verifyReceipt" target="_blank" rel="noopener noreferrer">verify it in a separate tab ↗</a>.</p>
   </section>
   <section class="questions">
     <h2>How the switch works</h2>

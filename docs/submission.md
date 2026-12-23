@@ -1,4 +1,37 @@
-# Afterlight • Change the key. Keep the account.
+# Afterlight / Lose the key. Keep payday.
+
+[Run payroll on Testnet](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=payroll) in a browser supporting WebCrypto ML-DSA-65. No wallet or deposit required.
+
+A payroll operator approves two invoices at setup. A disposable daily key and 1,000 locally signed app permissions share one finite budget. The first invoice settles. Recovery removes discretionary access and invalidates the old requests. Retrying the batch skips the first invoice and pays the second before activation. The replacement pays from the same address. Fixed payroll does not grant its executor general withdrawal power.
+
+## Reproduce it
+
+Use Node 26. Run these commands from the repository root.
+
+~~~sh
+npm ci --prefix drill --ignore-scripts
+node drill/payroll.mjs verify web/payroll.receipt.json
+node drill/live-account.mjs --testnet --payroll
+~~~
+
+The first verification reads public Testnet RPC history. The final command writes public disposable transactions. The [receipt](../web/payroll.receipt.json) includes public addresses and hashes. Only 13 transactions were included. The original key refusal happened before ledger inclusion. The validator checks the specific trace, including fixed recipients and transfer events. Local grant counts are client observations. Testnet history may expire.
+
+## Independent worker and second device
+
+A worker can execute invoice index 0 or 1 using a public payroll receipt. Running the command below sends a real disposable transaction. A paid invoice returns false. An unpaid one can pay only the recipient and amount in its owner-approved row.
+
+~~~sh
+node drill/payroll.mjs --settle-testnet web/payroll.receipt.json 1
+node drill/device-test.mjs --testnet
+~~~
+
+The second command runs two processes. A public pairing key goes to the first process. It prepares a bound proof and exits. The receiver uses its own key, pays Testnet fees, completes payroll and activates the replacement. [See the browser instructions](https://afterlight-stellar.afterlight-stellar.workers.dev/docs#payroll).
+
+## Limits
+
+This experiment requires advance preparation. Any caller can execute approved payroll at once until expiry. A business that approves duplicate rows creates two obligations. Only the relay retry of an identical row is idempotent. Temporary receiver tabs must stay open. An opt-in non-exportable replacement key can survive navigation in IndexedDB on the same browser profile. This requires the original proof file. Storage eviction, other profile users and scripts running on this origin remain risks. No production lock, independent backup, financial guarantee or audit is claimed. Public wallet review is read-only. Additional experiments follow.
+
+## Earlier experiments • Change the key. Keep the account.
 
 Someone copied the key your team uses to send payments. You still have it. So do they. How do you make their copy useless and still send the next payment?
 
@@ -6,7 +39,7 @@ Afterlight lets Stellar payment operators run two real Testnet experiments on di
 
 ## What to try
 
-1. Open the live demo. Send a payment, retire the original signer and try that key again while there is still enough money. Pay with the backup. Compare the sender address on both successful payments.
+1. Open the live demo. Send a payment, retire the original signer and try that key again while there is still enough money. The browser verifies the signature locally. Stellar refuses the payment because the key has zero weight. Pay with the backup and compare the three attempts.
 2. Open **Your challenge**. Choose an amount and repeat with fresh keys. Check the signed envelopes and committed transaction using the receipt verifier.
 3. Open **Post-quantum recovery** in a browser with WebCrypto ML-DSA-65. Freeze the account and use the contract to recover the approved 10 XLM to a new address. It started with 5 XLM. Send 8 XLM to prove the recovered money can move.
 

@@ -1,0 +1,203 @@
+use crate::Context;
+use p3_challenger::{HashChallenger, SerializingChallenger32};
+use p3_commit::ExtensionMmcs;
+use p3_dft::Radix2DitParallel;
+use p3_field::extension::BinomialExtensionField;
+use p3_fri::{FriParameters, HidingFriPcs};
+use p3_keccak::Keccak256Hash;
+use p3_koala_bear::KoalaBear;
+use p3_merkle_tree::MerkleTreeHidingMmcs;
+use p3_symmetric::{CompressionFunctionFromHasher, SerializingHasher};
+use p3_uni_stark::{Proof, StarkConfig};
+use rand::SeedableRng;
+use rand::rngs::StdRng;
+
+#[cfg(test)]
+mod security;
+
+pub(crate) type Val = KoalaBear;
+type ByteHash = Keccak256Hash;
+type FieldHash = SerializingHasher<ByteHash>;
+pub(crate) use ed25519_pokos_air::settings::DIGEST_BYTES;
+use ed25519_pokos_air::settings::{self, MERKLE_SALT_ELEMS, NUM_RANDOM_CODEWORDS};
+type MyCompress = CompressionFunctionFromHasher<ByteHash, 2, DIGEST_BYTES>;
+type ValMmcs = MerkleTreeHidingMmcs<
+    Val,
+    u8,
+    FieldHash,
+    MyCompress,
+    StdRng,
+    2,
+    DIGEST_BYTES,
+    MERKLE_SALT_ELEMS,
+>;
+pub(crate) type Challenge = BinomialExtensionField<Val, 4>;
+type ChallengeMmcs = ExtensionMmcs<Val, Challenge, ValMmcs>;
+type Challenger = SerializingChallenger32<Val, HashChallenger<u8, ByteHash, DIGEST_BYTES>>;
+type Dft = Radix2DitParallel<Val>;
+type Pcs = HidingFriPcs<Val, Dft, ValMmcs, ChallengeMmcs, StdRng>;
+const MIN_VERIFIER_LOG_FINAL_POLY_LEN: usize = 4;
+const MIN_VERIFIER_LOG_BLOWUP: usize = 3;
+const MIN_VERIFIER_NUM_QUERIES: usize = 2;
+const MIN_VERIFIER_COMMIT_POW_BITS: usize = 1;
+const MIN_VERIFIER_QUERY_POW_BITS: usize = 1;
+
+/// Concrete Plonky3 STARK configuration used by this crate.
+pub(crate) type SeedChainStarkConfig = StarkConfig<Pcs, Challenge, Challenger>;
+
+/// A Plonky3 STARK proof under [`SeedChainStarkConfig`].
+pub(crate) type SeedChainStarkProof = Proof<SeedChainStarkConfig>;
+
+/// FRI and transcript parameters for the STARK prover and verifier.
+///
+/// Both prover and verifier must use identical settings.  A proof does not carry them:
+/// they are fixed by the protocol, and a proof made under other settings does not verify.
+///
+/// The defaults are those of [`ed25519_pokos_air::settings`], which the on-chain verifier
+/// reads as well.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ProofSettings {
+    /// Log2 of FRI blowup factor.
+    pub(crate) log_blowup: usize,
+    /// Log2 of FRI final polynomial length.
+    pub(crate) log_final_poly_len: usize,
+    /// Log2 of the largest FRI folding arity.
+    pub(crate) max_log_arity: usize,
+    /// Number of FRI queries.
+    pub(crate) num_queries: usize,
+    /// Commit-phase proof-of-work bits.
+    pub(crate) commit_proof_of_work_bits: usize,
+    /// Query-phase proof-of-work bits.
+    pub(crate) query_proof_of_work_bits: usize,
+    /// Proof-of-work bits ground before the challenge that batches every opened column into
+    /// one FRI instance.  That challenge's error grows with the number of opened columns,
+    /// which is large for this AIR.
+    pub(crate) batch_proof_of_work_bits: usize,
+    /// Height of the Merkle cap sent in place of each root: `2^h` digests per commitment,
+    /// `h` fewer per authentication path.
+    pub(crate) merkle_cap_height: usize,
+    /// Seed for the Fiat-Shamir transcript challenger.
+    pub(crate) rng_seed: u64,
+}
+
+impl Default for ProofSettings {
+    fn default() -> Self {
+        Self {
+            log_blowup: settings::LOG_BLOWUP,
+            log_final_poly_len: settings::LOG_FINAL_POLY_LEN,
+            max_log_arity: settings::MAX_LOG_ARITY,
+            num_queries: settings::NUM_QUERIES,
+            commit_proof_of_work_bits: settings::COMMIT_POW_BITS,
+            query_proof_of_work_bits: settings::QUERY_POW_BITS,
+            batch_proof_of_work_bits: settings::BATCH_POW_BITS,
+            merkle_cap_height: settings::MERKLE_CAP_HEIGHT,
+            rng_seed: settings::RNG_SEED,
+        }
+    }
+}
+
+/// Where a [`SeedChainStarkConfig`] draws the randomness that blinds its commitments.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Blinding {
+    /// Fresh operating-system entropy.  The prover must use this for every proof: anyone who
+    /// can predict the masks and salts can strip them and recover the witness.
+    Fresh,
+    /// A fixed, public stream.  Use it only where nothing is committed: verifying a proof.
+    Public,
+}
+
+impl Blinding {
+    fn rng(self, stream: u64) -> StdRng {
+        match self {
+            Self::Fresh => rand::make_rng(),
+            Self::Public => StdRng::seed_from_u64(stream),
+        }
+    }
+}
+
+impl ProofSettings {
+    /// The settings `gen_pokos` proves with and `verify_pokos` requires.
+    ///
+    /// Unit tests swap the memory-hungry defaults for a cheap profile so they can run in
+    /// parallel; one test still proves and verifies under the real defaults.
+    pub(crate) fn active() -> Self {
+        #[cfg(not(test))]
+        return Self::default();
+        #[cfg(test)]
+        return Self {
+            log_blowup: 3,
+            log_final_poly_len: 5,
+            max_log_arity: 1,
+            num_queries: 8,
+            commit_proof_of_work_bits: 1,
+            query_proof_of_work_bits: 1,
+            batch_proof_of_work_bits: 0,
+            merkle_cap_height: 0,
+            rng_seed: 1,
+        };
+    }
+}
+
+/// Constructs a [`SeedChainStarkConfig`] from the given `settings`.
+///
+/// Instantiates the hiding FRI/Merkle parameters, the DFT, and the Fiat-Shamir
+/// challenger.  Both prover and verifier must call this with identical
+/// `settings` and `context` for the proof to verify; `blinding` only selects where the
+/// zero-knowledge masks come from and does not affect verification.
+///
+/// The transcript starts from `context`, so every challenge depends on it: a proof made
+/// for one context does not verify under another.
+pub(crate) fn setup_config(
+    settings: ProofSettings,
+    blinding: Blinding,
+    context: &Context,
+) -> SeedChainStarkConfig {
+    let byte_hash = ByteHash {};
+    let field_hash = FieldHash::new(byte_hash);
+    let compress = MyCompress::new(byte_hash);
+    let val_mmcs = ValMmcs::new(
+        field_hash,
+        compress,
+        settings.merkle_cap_height,
+        blinding.rng(0),
+    );
+    let fri_params = fri_parameters(settings, ChallengeMmcs::new(val_mmcs.clone()));
+    let pcs = Pcs::new(
+        Dft::default(),
+        val_mmcs,
+        fri_params,
+        NUM_RANDOM_CODEWORDS,
+        blinding.rng(1),
+    );
+    let mut transcript_seed = settings.rng_seed.to_le_bytes().to_vec();
+    transcript_seed.extend_from_slice(context);
+    let challenger = Challenger::from_hasher(transcript_seed, byte_hash);
+    SeedChainStarkConfig::new(pcs, challenger)
+}
+
+fn fri_parameters<M>(settings: ProofSettings, mmcs: M) -> FriParameters<M> {
+    FriParameters {
+        log_blowup: settings.log_blowup,
+        log_final_poly_len: settings.log_final_poly_len,
+        max_log_arity: settings.max_log_arity,
+        num_queries: settings.num_queries,
+        batch_proof_of_work_bits: settings.batch_proof_of_work_bits,
+        commit_proof_of_work_bits: settings.commit_proof_of_work_bits,
+        query_proof_of_work_bits: settings.query_proof_of_work_bits,
+        mmcs,
+    }
+}
+
+/// Returns `true` if `settings` satisfy all minimum security thresholds the
+/// verifier enforces.
+///
+/// The verifier rejects proofs whose settings are weaker than the minimums
+/// defined by the `MIN_VERIFIER_*` constants, regardless of whether the proof
+/// is otherwise structurally valid.
+pub(crate) fn meets_minimum_verifier_policy(settings: ProofSettings) -> bool {
+    settings.log_final_poly_len >= MIN_VERIFIER_LOG_FINAL_POLY_LEN
+        && settings.log_blowup >= MIN_VERIFIER_LOG_BLOWUP
+        && settings.num_queries >= MIN_VERIFIER_NUM_QUERIES
+        && settings.commit_proof_of_work_bits >= MIN_VERIFIER_COMMIT_POW_BITS
+        && settings.query_proof_of_work_bits >= MIN_VERIFIER_QUERY_POW_BITS
+}

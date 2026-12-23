@@ -2,26 +2,36 @@
 
 ## Public architecture
 
-The public app consists of seven static pages. JavaScript in the visitor’s browser
-reads public account data from Horizon, creates fresh testnet accounts for
-drills, and checks receipts. No operator wallet, database, API secret,
-shared worker or server-side session is required. A public account lookup
-never feeds an address to the transaction builder. The builder generates its
-own issuer, source, recipients and gate for each run. Only the testnet
-passphrase is used for signing.
+The public app has nine HTML routes. The Cloudflare Worker serves the wallet API on the same origin. A static-only build runs the Testnet exercises without authentication. The Mainnet wallet review requires the Worker and D1. Only disposable Testnet accounts can submit transactions. Connected wallets sign a login message only.
+
+### Wallet service
+
+Use the installed cf CLI. The database binding in `cloudflare.config.ts` points to the project database. For a fresh environment create an empty D1 database, update the binding and apply `service/schema.sql` using `cf d1 raw`. Build from the repository root in PowerShell after installing the existing drill dependencies.
+
+```powershell
+$env:CF_MODULES = (npm.cmd root -g)
+node drill/build-site.mjs
+node scripts/worker-build.mjs
+cf.cmd deploy --prebuilt --dry-run
+```
+
+For an authorized release run `cf.cmd deploy --prebuilt`. Verify the HTTPS origin, CSP, sign-in, address binding, review and logout. The isolated CLI build uses the config and build-output packages supplied with cf 1.1.0.
+
+The server issues a 90-second single-use challenge bound to a secure cookie and verifies the Stellar signed message with Ed25519. Successful login rotates the cookie and opens a 15-minute address-scoped session. Logout deletes the session. Expired entries become unusable immediately and are cleaned up on subsequent challenges. A per-minute IP hash limits writes. Successful reviews only contribute to `/api/usage` after explicit opt-in. The counter records a deterministic wallet hash, dates and review count. Hashes of public addresses are linkable. These numbers measure wallet activity and cannot establish unique human users.
 
 | Capability | Where it runs | What leaves the browser |
 | --- | --- | --- |
+| Shared limit at `/protect` | Browser, proof worker and Testnet contracts | Friendbot request, public reads, signed transactions, exercised permissions and a proof bound to the replacement key |
 | Live key handover at `/demo` | Browser with ephemeral keys | Friendbot funding request, public account reads and signed classic Testnet transactions |
 | Verify address key | Browser and Varial extension | Origin-bound SEP-53 challenge to the wallet, then a public account lookup on success |
 | Rehearse signer rules | Browser | Fresh testnet keys, numeric policy and signed testnet operations |
 | Check signer weights | Browser | Selected public address to the selected Horizon network |
 | New drill | Browser | Temporary public keys, Friendbot request, signed testnet envelopes |
-| Check receipts | Browser | Successful transaction hashes to testnet Horizon |
+| Check receipts | Browser | Included transaction hashes to Testnet RPC or Horizon |
 | Browse example | Browser | Static asset and report requests |
 | Full ML-DSA and seed proof exercise | Local CLI and loopback server | Public testnet transactions via the native workflow |
 
-The live handover keeps the same address. The separate Lifeboat experiment requires WebCrypto ML-DSA-65 and Soroban Testnet RPC. It recovers a bounded amount to a new address. Verify the deployed origin with a fresh run of each before publishing any availability claim.
+The 1,000-key challenge and the classic handover keep the same address. The challenge needs WebCrypto ML-DSA-65, a module worker, WebAssembly and Testnet RPC. Serve `/pokos_web.wasm` as `application/wasm` and preserve the generated content security policy. The worker checks the prover hash. Submissions use pinned Testnet contract identifiers. History and contract data can expire after a reset. The separate Lifeboat experiment uses ML-DSA-65 to recover a bounded amount at a new address. Verify each flow on the deployed origin before publishing an availability claim.
 
 The older freeze exercise uses a separate temporary trigger key. It demonstrates
 containment. It does not reproduce the full registry-bound trigger or verify
@@ -39,7 +49,7 @@ node drill/build-site.mjs
 
 Publish only **web/dist** at the origin root over HTTPS. Use the two commands
 above as one build command joined with `&&`, as `vercel.json` does. The output includes the SDK,
-fonts and art, seven HTML routes, public example JSON, licenses and a Pages
+fonts and art, nine HTML routes, the prover, public example JSON, licenses and a Pages
 headers file. Vercel settings are in `vercel.json`. No framework preset,
 SPA fallback, secrets or environment variables are needed. Keep deployment
 artifacts clean by building in a fresh working tree. Never publish the
@@ -160,7 +170,7 @@ The output includes only public hashes, ledgers and authorization outcomes.
 
 ## Acceptance checks
 
-1. Load `/`, `/demo/`, `/dashboard/`, `/review/`, `/drill/`, `/docs/` and `/support/` directly over HTTPS.
+1. Load `/`, `/protect/`, `/demo/`, `/dashboard/`, `/review/`, `/drill/`, `/docs/` and `/support/` directly over HTTPS.
    Check CSP, no-sniff and referrer headers on the deployed host.
 2. Open the recorded freeze drill and filter by Rejected. Expect two events. Choose
    Recovery to inspect the recorded public successor digest.
@@ -173,6 +183,7 @@ The output includes only public hashes, ledgers and authorization outcomes.
 5. Block Horizon in browser developer tools and confirm the UI reports an
    error. Check narrow screens, keyboard focus and reduced motion. Confirm
    that /api/run, /.git/config and /.env do not serve private content.
+6. In the 1,000-key challenge, check that no funding or signing happens before consent. Recover before releasing the queued payment. Confirm that both old requests fail with contract error 5 and the new key pays from the original address. Download the receipt and check it in the console. Expect 11 included transactions, or 12 if the payment was released first.
 
 ## Wallet and operator sign-off
 
@@ -208,7 +219,7 @@ on the actual HTTPS origin before promoting a build.
 
 Saving a baseline is opt-in. It stores public account information in local
 storage. The profile owner can inspect or change it. No login cookie is created. A tab holds browser results until closed or reloaded. The UI
-prevents overlapping starts and spaces attempts by one minute per page.
+prevents overlapping starts. The older freeze drill also spaces attempts by one minute per page.
 This is a usability safeguard. Public service quotas and provider rate
 limits still apply. Horizon and Friendbot availability, CORS, resets and
 indexing delays can interrupt drills. The host can log static requests.
