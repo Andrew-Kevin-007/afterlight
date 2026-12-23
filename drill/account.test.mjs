@@ -149,3 +149,12 @@ test('recovery request is bound to the receiver and test network',async()=>{
   assert.throws(()=>readKey({...a.request,network:sdk.Networks.PUBLIC}));
   await assert.rejects(a.resume(b.request));
 });
+
+test('standby codes are bounded public account coordinates, never transactions',async()=>{
+  const {parseExit}=await import('../web/continuity.mjs');
+  const {owner}=accountRun;
+  assert.deepEqual(parseExit(sdk,owner+'.100.9007199254740993'),{owner,expiry:100,seq:9007199254740993n});
+  for(const code of ['bad.1.2',owner+'.100.2.3',owner+'.4294967295.1',owner+'.0.3',
+    owner+'.100.-1',owner+'.100.9223372036854775807',owner+'.100.01',owner+'.1.1e3'])
+    assert.throws(()=>parseExit(sdk,code));
+});

@@ -51,6 +51,12 @@ Documentation
     <h2 id="wallet-settings">Check a wallet before rotating keys</h2>
     <p>Open <a href="/wallet">Mainnet wallet review</a> and sign the login message. Select keys held on a single device to see whether the remaining keys can pay and change signers. Selecting keys only changes the calculation on this page.</p>
     <p>Save signer settings before a change. After the change, refresh the review and select your earlier file. Afterlight compares active signing weights, thresholds and the count of other signer types. The file is an unsigned personal reference. It contains public addresses and stays on your device.</p>
+    <h2 id="standby">Recover after losing the original device</h2>
+    <p>This separate Testnet exercise uses an ordinary Ed25519 standby key and a time-limited contract allowance. It needs no proof from the lost device after setup. It cannot recover a wallet you already lost.</p>
+    <ol><li>On a private second device, <a href="/protect?jury=standby">create a standby key</a>. Copy its public G address. The key stays in that browser profile.</li>
+    <li>On the first device, <a href="/protect?jury=exit">set up a disposable account</a>. Check the standby address before confirming. Copy the exit code back to the second device. Now you can close the first browser.</li>
+    <li>On the standby page, enter the code and confirm. The browser waits for the allowance to expire, submits the preauthorized signer change and creates a fresh account with 2 test XLM from the original address. Check both transaction links.</li></ol>
+    <p>The code identifies an account, expiry ledger and sequence. Keep it with your records. The backup signer has full classic spending authority after activation. Anyone with that browser profile may use it. Removing the key or clearing site data can permanently lose access.</p>
     <h2 id="payroll">Interrupted payroll</h2>
     <p><a href="/protect?jury=payroll">Run the Testnet payroll</a>. The owner approves two fixed 150 XLM payments at setup. The contract uses the invoice index to prevent duplicate settlement across recovery. Anyone can submit either index until allowance expiry. The approvals are immediately executable and cannot be cancelled. A separate 100 XLM lifetime budget covers flexible payments. Oversized requests fail instead of queuing. The same tab plays both roles. No production funds or wallet are needed.</p>
     <h3>Try recovery in another browser</h3>

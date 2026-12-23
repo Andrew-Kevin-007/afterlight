@@ -12,7 +12,7 @@ Mainnet supports wallet message login and read-only signer review. Fixed payroll
 
 ### Open before real custody
 
-Establish recovery after total device loss, exercise allowance expiry and archival restoration, and validate an exit procedure that restores signing authority. Quantify external allowances and account liabilities before claiming a wallet-wide bound. Obtain independent review of contract, proof system, signer transitions and web origin. Record findings, remediation and retest evidence here.
+The 30-ledger Testnet exercise in scripts/live-exit.mjs covers loss of the first profile and a post-expiry payment. Its standby Ed25519 signer has full spending authority after activation. The exit depends on an unchanged sequence, a surviving standby profile, a usable transaction fee and an exit code saved in advance. It cannot rescue an already lost account. Validate total device loss, real-duration renewals, archival restoration and exit under failed or delayed submissions. Quantify external allowances and account liabilities before claiming a wallet-wide bound. Obtain independent review of contract, proof system, signer transitions and web origin. Record findings, remediation and retest evidence here.
 
 ## Earlier review
 

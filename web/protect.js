@@ -409,3 +409,66 @@ if(receiving||payroll){
     finally{running=submit.disabled=go.disabled=input.disabled=false;}
   };
 }
+
+if(part==='standby'||part==='exit'){
+  document.querySelectorAll('.verification details').forEach(item=>item.hidden=true);
+  const standby=part==='standby',input=el('exitInput'),address=el('backupAddress'),erase=el('eraseExit');
+  document.querySelector('.protection').classList.add('receiving');
+  el('guardMode').hidden=true;
+  el('exitPanel').hidden=false;
+  document.title=el('title').textContent=standby?'Prepare a standby device.':'Lose the first device.';
+  el('prompt').textContent=standby?
+    'Save a separate key in this browser. Give its public address to the first device. Bring back its exit code to regain access after the allowance expires.':
+    'Open the standby page on another device. Paste its public address here to create a disposable account with a 30-ledger allowance. Keep the exit code on the standby device before closing this tab.';
+  el('pairGuide').hidden=standby;
+  el('pairGuide').href='/protect?jury=standby';
+  el('pairGuide').textContent='Open the standby page';
+  el('consent').textContent=standby?
+    'Testnet only. Anyone with this browser profile can use this key. Clearing site data can erase it. Activation sends 2 test XLM to a fresh disposable account.':
+    'Testnet only. This disables the original signer on a newly funded account. Check the entire standby address first.';
+  el('info').textContent='Public Testnet transactions from this device.';
+  el('exitLabel').textContent=standby?'Exit code from the first device':'Standby public address (G...)';
+  input.disabled=standby;
+  go.textContent=standby?'Create or open standby key':'Set up test account';
+  let key;
+  erase.onclick=async()=>{
+    if(running||!confirm('Remove this standby key? Any account depending on it may become inaccessible.'))return;
+    try{
+      const {removeStandby}=await import('./continuity.mjs');
+      await removeStandby(key.id);
+      location.reload();
+    }catch{status('Could not remove the saved key. Reload and check.');}
+  };
+  go.onclick=async()=>{
+    if(running)return;
+    running=go.disabled=input.disabled=erase.disabled=true;
+    status('Checking Testnet setup...');
+    try{
+      await loadSdk();
+      const sdk=globalThis.StellarSdk;
+      const {standbyKey,prepareExit,finishExit}=await import('./continuity.mjs');
+      if(!standby){
+        if(!sdk.StrKey.isValidEd25519PublicKey(input.value.trim()))return status('Enter the public address from the standby page.');
+        address.textContent=await prepareExit(sdk,input.value.trim(),eventRow);
+        go.hidden=true;
+        status('Copy the exit code above to the standby device. You can now close this tab.');
+      }else if(!key){
+        key=await standbyKey(sdk);
+        address.textContent=key.id;
+        erase.hidden=false;
+        go.textContent='Activate and send 2 test XLM';
+        status('The standby address is ready. Keep this browser profile.');
+      }else{
+        const owner=await finishExit(sdk,key,input.value.trim(),eventRow,status);
+        go.hidden=true;
+        el('title').textContent='Standby signer active.';
+        el('prompt').textContent='The original address '+short(owner)+' sent 2 test XLM after expiry.';
+        status('Inspect the confirmed transactions below.');
+      }
+    }catch{status('Could not confirm this step. Check the device, code and ledger history before retrying.');}
+    finally{
+      running=go.disabled=erase.disabled=false;
+      input.disabled=go.hidden||(standby&&!key);
+    }
+  };
+}

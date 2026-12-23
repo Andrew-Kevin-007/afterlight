@@ -8,7 +8,7 @@ const unhex = s => Uint8Array.from(s.match(/../g), v => parseInt(v,16));
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const threshold = {masterWeight:0, lowThreshold:1, medThreshold:1, highThreshold:1};
 
-// The address, endpoint, asset and recipients are generated here. No caller-supplied XDR or keys.
+// The address, endpoint, asset and recipients are generated here. The short exit exercise accepts only a public backup address.
 export function accountTransport(sdk, record) {
   const chain = transport(sdk);
   const {server, entries, id, client, bytes, u32, build} = chain;
@@ -62,7 +62,8 @@ export function accountTransport(sdk, record) {
     const {values:[source]} = await entries([payer], last);
     return read(op,source);
   }
-  async function open(key, stop, wait, autoDisconnect=false,payroll=false) {
+  async function open(key, stop, wait, autoDisconnect=false,payroll=false,backup=null) {
+    if(backup!==null)check(!payroll&&!autoDisconnect&&sdk.StrKey.isValidEd25519PublicKey(backup)&&backup!==ownerId);
     const accountHash=payroll?payrollHash:standardHash;
     const staff=payroll?[Keypair.random(),Keypair.random()]:[];
     check((await server.getNetwork()).passphrase === network && chain.network === network);
@@ -73,7 +74,7 @@ export function accountTransport(sdk, record) {
     await chain.fund(payer);
     last = await classic('Create disposable accounts', [owner,recipient,trial,unused,...staff].map(k =>
       Operation.createAccount({destination:id(k), startingBalance:k === owner ? '1000' : '10'})));
-    expires = last + 10000;
+    expires = last + (backup ? 30 : 10000);
     // The owner is the transaction source, including the constructor's nested SAC approval.
     const result = await invoke('Set the shared limit', Operation.createCustomContract({
       address:new Address(ownerId), wasmHash:unhex(accountHash), salt:random32(),
@@ -93,10 +94,11 @@ export function accountTransport(sdk, record) {
     check(e.now === daily && e.daily === daily && e.waiting === 0n && e.ready === 0n && e.allowance >= e.balance);
     // Only this exact independent exit can add the fresh local signer after expiry.
     exit = new TransactionBuilder(new Account(ownerId, String(a.seqNum)), {fee:'10000',networkPassphrase:network})
-      .addOperation(Operation.setOptions({signer:{ed25519PublicKey:id(exitKey), weight:1}}))
+      .addOperation(Operation.setOptions({signer:{ed25519PublicKey:backup??id(exitKey), weight:1}}))
       .setLedgerbounds(expires + 1, 0).setTimeout(0).build();
     lock = {seq:a.seqNum, hash:exit.hash()};
     return {owner:ownerId, to, contract:contract.contractId(), asset, expires, exitHash:hex(lock.hash),
+      ...(backup?{sequence:String(lock.seq)}:{}),
       ...(payroll?{staff:staff.map(k=>id(k))}:{})};
   }
   function locked(a) {

@@ -95,3 +95,9 @@
 #retention small{display:block;max-width:54ch;margin-top:6px;color:#585855}
 #rememberKey{accent-color:#105b43}
 #forgetKey{background:none;border:none;text-decoration:underline;color:#8e3025;cursor:pointer;padding:8px}
+
+#exitPanel{margin-bottom:24px;overflow-wrap:anywhere;line-height:1.55}
+#backupAddress{font:15px/1.5 monospace;user-select:all;background:#f2f6f3;border-radius:12px;padding:16px;margin-bottom:16px}
+#backupAddress:empty{display:none}
+#exitInput{display:block;border:1px solid #bbb;border-radius:10px;padding:12px;width:100%;box-sizing:border-box}
+#eraseExit{background:none;border:none;text-decoration:underline;padding:10px 0;color:#983623}

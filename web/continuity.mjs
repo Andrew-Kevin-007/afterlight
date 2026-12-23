@@ -14,7 +14,7 @@ export function readKey(request){
 export const fingerprint=(sdk,request)=>hex(sdk.hash(readKey(request))).slice(0,24);
 
 // One slot per browser profile. add() prevents competing tabs overwriting a saved key.
-async function slot(op,value){
+async function slot(op,value,index=network){
   const db=await new Promise((resolve,reject)=>{
     const open=indexedDB.open('afterlight-testnet-receiver',1);
     open.onupgradeneeded=()=>open.result.createObjectStore('keys');
@@ -25,12 +25,12 @@ async function slot(op,value){
     return await new Promise((resolve,reject)=>{
       const tx=db.transaction('keys',op==='get'?'readonly':'readwrite');
       const keys=tx.objectStore('keys');
-      const query=keys.get(network);
+      const query=keys.get(index);
       query.onsuccess=()=>{
-        if(op==='add')keys.add(value,network);
+        if(op==='add')keys.add(value,index);
         if(op==='delete'){
           if(query.result?.id!==value)tx.abort();
-          else keys.delete(network);
+          else keys.delete(index);
         }
       };
       tx.oncomplete=()=>resolve(query.result);
@@ -122,4 +122,91 @@ export async function receiver(sdk,mode='temporary'){
     return owner;
   }
   return {request,resume};
+}
+
+// Standby exit is separate from proof recovery. Its classic signer becomes usable only after expiry.
+const standbySlot=network+'/standby-v1';
+export const removeStandby=id=>slot('delete',id,standbySlot);
+
+export async function standbyKey(sdk){
+  let saved=await slot('get',null,standbySlot);
+  if(!saved){
+    const pair=await crypto.subtle.generateKey('Ed25519',false,['sign','verify']);
+    const id=sdk.StrKey.encodeEd25519PublicKey(new Uint8Array(await crypto.subtle.exportKey('raw',pair.publicKey)));
+    await slot('add',{id,pair},standbySlot);
+    saved=await slot('get',null,standbySlot);
+  }
+  const {id,pair}=saved;
+  check(!pair.privateKey.extractable&&pair.privateKey.algorithm.name==='Ed25519');
+  async function sign(bytes){
+    const sig=new Uint8Array(await crypto.subtle.sign('Ed25519',pair.privateKey,bytes));
+    check(sdk.Keypair.fromPublicKey(id).verify(bytes,sig));
+    return sig;
+  }
+  await sign(crypto.getRandomValues(new Uint8Array(32)));
+  return {id,sign};
+}
+
+export async function prepareExit(sdk,address,record){
+  check(sdk.StrKey.isValidEd25519PublicKey(address));
+  const session=accountTransport(sdk,(step,event)=>record({step,...event}));
+  const daily=await dailyKey();
+  const info=await session.open(daily.key,sdk.hash(crypto.getRandomValues(new Uint8Array(32))),60,false,false,address);
+  await session.freeze();
+  return [info.owner,info.expires,info.sequence].join('.');
+}
+
+export function parseExit(sdk,code){
+  const fields=code.split('.');
+  const [owner,expiry,seq]=fields;
+  check(fields.length===3&&sdk.StrKey.isValidEd25519PublicKey(owner)&&
+    /^[1-9][0-9]{0,9}$/.test(expiry)&&Number(expiry)<4294967295&&
+    /^[1-9][0-9]{0,18}$/.test(seq)&&BigInt(seq)<9223372036854775805n);
+  return {owner,expiry:Number(expiry),seq:BigInt(seq)};
+}
+
+export async function finishExit(sdk,key,code,record,progress){
+  const {owner,expiry,seq}=parseExit(sdk,code);
+  const {Account,TransactionBuilder,Operation,Keypair}=sdk;
+  const chain=transport(sdk),account=Keypair.fromPublicKey(owner);
+  const recipient=Keypair.random();
+  const {submit}=chain.client(recipient,(step,event)=>record({step,...event}));
+  const exit=new TransactionBuilder(new Account(owner,String(seq)),{fee:'10000',networkPassphrase:network})
+    .addOperation(Operation.setOptions({signer:{ed25519PublicKey:key.id,weight:1}}))
+    .setLedgerbounds(expiry+1,0).setTimeout(0).build();
+  check((await chain.server.getNetwork()).passphrase===network);
+  let current=await chain.entries([account]);
+  if(current.values[0].seqNum===seq){
+    const a=current.values[0],s=a.signers[0];
+    check(hex(a.thresholds.value)==='00010101'&&a.signers.length===1&&s.weight===1&&
+      s.key.type==='signerKeyTypePreAuthTx'&&hex(s.key.preAuthTx.value)===hex(exit.hash()));
+    for(let n=0;current.ledger<=expiry;n++){
+      check(n<90&&expiry-current.ledger<=30);
+      progress('Waiting for allowance expiry. Ledger '+current.ledger+' of '+(expiry+1)+'.');
+      await new Promise(r=>setTimeout(r,3000));
+      current=await chain.entries([account]);
+    }
+    const ledger=await submit('Activated standby signer',exit);
+    current=await chain.entries([account],ledger);
+  }else{
+    // On resume, require the exact exit in history. A pasted sequence alone
+    // must never turn the standby key into a general payment signer.
+    check(current.values[0].seqNum===seq+1n);
+    const hash=hex(exit.hash());
+    const result=await chain.server.getTransaction(hash);
+    check(result.status==='SUCCESS'&&result.txHash===hash&&result.ledger>expiry&&
+      hex(TransactionBuilder.fromXDR(result.envelopeXdr.toXdr('base64'),network).hash())===hash);
+  }
+  const a=current.values[0],s=a.signers[0];
+  check(current.ledger>expiry&&a.seqNum===seq+1n&&hex(a.thresholds.value)==='00010101'&&
+    a.signers.length===1&&s.weight===1&&s.key.type==='signerKeyTypeEd25519'&&
+    hex(s.key.ed25519.value)===hex(sdk.StrKey.decodeEd25519PublicKey(key.id)));
+  // The only signed transfer creates a fresh disposable account. A retry cannot advance the sequence.
+  const tx=chain.build(account,a.seqNum,[Operation.createAccount({destination:recipient.publicKey(),startingBalance:'2'})]);
+  const sig=await key.sign(tx.hash());
+  tx.addSignature(key.id,btoa(String.fromCharCode(...sig)));
+  const ledger=await submit('Sent 2 test XLM from the original address',tx);
+  const {values:[after,dest]}=await chain.entries([account,recipient],ledger);
+  check(after.seqNum===seq+2n&&dest.balance===2n*unit);
+  return owner;
 }
