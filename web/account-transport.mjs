@@ -11,30 +11,36 @@ const threshold = {masterWeight:0, lowThreshold:1, medThreshold:1, highThreshold
 // Reject a lock if the account or verifier could be archived before the
 // exit window. Ledger TTL and asset allowance are independent clocks.
 export function storageFootprint(sdk,contract,hash){
-  const {Contract,xdr}=sdk;
   check([standardHash,payrollHash].includes(hash));
+  return contractFootprint(sdk,[[contract,hash],[verifier,verifierHash],...proofDependencies]);
+}
+export function contractFootprint(sdk,pairs){
+  const {Contract,xdr}=sdk;
   const code=h=>xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({hash:unhex(h)}));
-  const pairs=[[contract,hash],[verifier,verifierHash],...proofDependencies];
   const keys=pairs.flatMap(([id,h])=>[new Contract(id).getFootprint(),code(h)]);
   return {pairs,keys};
 }
-export async function checkLifetime(sdk,server,contract,hash,expires){
-  check(Number.isSafeInteger(expires)&&expires>0);
-  const {pairs,keys}=storageFootprint(sdk,contract,hash);
+export async function inspectStorage(sdk,server,{pairs,keys}){
   const {entries,latestLedger}=await server.getLedgerEntries(...keys);
   check(Number.isSafeInteger(latestLedger)&&latestLedger>0&&entries.length===keys.length,
     'The contract or verifier is unavailable. Check storage before locking.');
   const until=keys.map((key,i)=>{
     const row=entries.find(e=>e.key.toXdr('hex')===key.toXdr('hex'));
     const expected=pairs[Math.floor(i/2)][1];
-    check(row&&Number.isSafeInteger(row.liveUntilLedgerSeq)&&row.liveUntilLedgerSeq>=latestLedger);
+    check(row&&Number.isSafeInteger(row.liveUntilLedgerSeq)&&row.liveUntilLedgerSeq>=0);
     if(i%2===0){
       const executable=row.val.value.val.value.executable;
       check(executable.type==='contractExecutableWasm'&&hex(executable.value.value)===expected);
     }else check(hex(sdk.hash(row.val.value.code))===expected);
     return row.liveUntilLedgerSeq;
   });
-  return {ledger:latestLedger,expiry:expires,account:until[0],accountCode:until[1],
+  return {ledger:latestLedger,until,archived:keys.filter((_,i)=>until[i]<latestLedger)};
+}
+export async function checkLifetime(sdk,server,contract,hash,expires){
+  check(Number.isSafeInteger(expires)&&expires>0);
+  const {ledger,until,archived}=await inspectStorage(sdk,server,storageFootprint(sdk,contract,hash));
+  check(!archived.length,'Storage is archived. Restore it before locking.');
+  return {ledger,expiry:expires,account:until[0],accountCode:until[1],
     verifier:until[2],verifierCode:until[3],periodic:until[4],periodicCode:until[5],
     constraints:until[6],constraintsCode:until[7],margin:Math.min(...until)-expires};
 }

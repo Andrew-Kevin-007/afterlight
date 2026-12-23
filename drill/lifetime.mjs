@@ -1,7 +1,7 @@
 // Read-only by default. Writes only through a fresh disposable Testnet sponsor.
 import {readFileSync} from 'node:fs';
 import * as sdk from '@stellar/stellar-sdk';
-import {checkLifetime,storageFootprint} from '../web/account-transport.mjs';
+import {checkLifetime,storageFootprint,contractFootprint,inspectStorage} from '../web/account-transport.mjs';
 import {validateAccountReceipt} from '../web/verify-account.mjs';
 import {accountHash,payrollHash} from '../web/account-deployment.mjs';
 import {check,network,hex,unit} from '../web/account-keys.mjs';
@@ -9,21 +9,28 @@ import {transport} from '../web/lifeboat-transport.mjs';
 
 const [file,mode,...extra]=process.argv.slice(2);
 if(!file||extra.length||![undefined,'--extend-testnet','--restore-testnet'].includes(mode))
-  throw Error('Usage: node drill/lifetime.mjs receipt.json [--extend-testnet | --restore-testnet]');
-const report=JSON.parse(readFileSync(file,'utf8'));
-validateAccountReceipt(report);
+  throw Error('Usage: node drill/lifetime.mjs receipt.json|--gate1 [--extend-testnet | --restore-testnet]');
+const gate=file==='--gate1';
+const report=gate?null:JSON.parse(readFileSync(file,'utf8'));
+if(!gate)validateAccountReceipt(report);
+else check(mode!=='--extend-testnet');
+
 const chain=transport(sdk),{server}=chain;
 check((await server.getNetwork()).passphrase===network);
-const hash=report.staff?payrollHash:accountHash;
-const read=()=>checkLifetime(sdk,server,report.contract,hash,report.expires);
+const hash=report?.staff?payrollHash:accountHash;
+// Project-owned Gate 1a deployment, pinned by transaction cc0efa92 in docs/gates/results.md.
+const footprint=gate?contractFootprint(sdk,[[
+  'CAPQGCXDCIKRCGRXGMP5ZAKSVKICFILKTQCB6FTX3Z6PLJF4X6C4ORRT',
+  '24d45e0fff822b3d619123968fab276bc5c4f80e47030d33d31fc6d92a23b3f9'
+]]):storageFootprint(sdk,report.contract,hash);
+const read=()=>gate?inspectStorage(sdk,server,footprint):checkLifetime(sdk,server,report.contract,hash,report.expires);
 const target=130000;
 async function maintain(){
   const restore=mode==='--restore-testnet';
-  const {keys}=storageFootprint(sdk,report.contract,hash);
+  const {keys}=footprint;
   const encode=k=>k.toXdr('hex');
-  const {entries}=await server.getLedgerEntries(...keys);
-  const missing=keys.filter(key=>!entries.some(e=>encode(key)===encode(e.key)));
-  if(restore&&!missing.length){console.log('No missing entries. No transaction submitted.');return;}
+  const {archived}=await inspectStorage(sdk,server,footprint);
+  if(restore&&!archived.length){console.log('No archived entries. No transaction submitted.');return;}
   if(!restore){
     const before=await read();
     if(before.margin+report.expires-before.ledger>=target-100){
@@ -31,7 +38,7 @@ async function maintain(){
       return;
     }
   }
-  const selected=restore?missing:keys;
+  const selected=restore?archived:keys;
   const data=new sdk.SorobanDataBuilder();
   if(restore)data.setReadWrite(selected);
   else data.setReadOnly(selected);
@@ -59,10 +66,15 @@ async function maintain(){
   check(result.status==='SUCCESS'&&result.txHash===id,'Storage transaction unconfirmed.');
   console.log(mode,result.ledger,id);
   const after=await read();
-  check(after.ledger>=result.ledger&&(restore||after.margin+report.expires>=result.ledger+target-1));
+  check(!after.archived?.length&&after.ledger>=result.ledger&&(restore||after.margin+report.expires>=result.ledger+target-1));
 }
 if(mode)await maintain();
 const status=await read();
-const remaining=report.expires-status.ledger;
-console.log(JSON.stringify({...status,remaining,expirySource:'supplied receipt'},null,2));
-if(status.margin<100||remaining<=100)process.exitCode=2;
+if(gate){
+  console.log({ledger:status.ledger,until:status.until,archived:status.archived.length});
+  if(status.archived.length)process.exitCode=2;
+}else{
+  const remaining=report.expires-status.ledger;
+  console.log(JSON.stringify({...status,remaining,expirySource:'supplied receipt'},null,2));
+  if(status.margin<100||remaining<=100)process.exitCode=2;
+}
