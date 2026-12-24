@@ -37,7 +37,7 @@ The verification reads public Testnet records. RPC keeps them for seven days, th
 
 ## Your own payday
 
-[Enter your own people](https://afterlight-stellar.afterlight-stellar.workers.dev/payday). Each one gets a link that checks on the ledger whether their pay is locked in, and collects it without the company. A stolen or lost company key cannot redirect or withhold it while payday is open.
+[Enter your own people](https://afterlight-stellar.afterlight-stellar.workers.dev/payday). Each one gets a link that checks on the ledger whether their pay is locked in, and collects it without the company. The account's own key is switched off while payday is open. The page also names what it cannot see: permissions given to other contracts before setup.
 
 ## Deployed contracts
 

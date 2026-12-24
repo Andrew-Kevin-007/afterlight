@@ -1,7 +1,7 @@
 // A payday with the visitor's own rows, and the reading that lets a payee check it.
 // Links carry public values only. Nothing here accepts a secret or a network.
 import {check,dailyKey,hex,network,random32,unit} from './account-keys.mjs';
-import {accountTransport,exitTransaction} from './account-transport.mjs';
+import {accountTransport,contractFootprint,exitTransaction,inspectStorage} from './account-transport.mjs';
 import {transport} from './lifeboat-transport.mjs';
 import {submitContract} from './account-fees.mjs';
 import {payrollHash} from './account-deployment.mjs';
@@ -71,7 +71,7 @@ export async function openPayday(sdk,{lines,exit,record,progress}){
 }
 
 // Pure. Every condition is reported separately, and an unmet one is never softened.
-export function assess(sdk,{exit,account,batch,exposure}){
+export function assess(sdk,{exit,account,batch,exposure,storedUntil}){
   const {lines,paid,reserved,expires}=batch,{ledger}=exposure.at;
   const rows=lines.map(([to,amount],i)=>({to,amount,paid:(paid&1<<i)!==0}));
   const owed=rows.reduce((sum,r)=>r.paid?sum:sum+r.amount,0n);
@@ -80,10 +80,14 @@ export function assess(sdk,{exit,account,batch,exposure}){
   const locked=hex(account.thresholds.value)==='00010101'&&account.signers.length===1&&
     signer.key.type==='signerKeyTypePreAuthTx'&&hex(signer.key.preAuthTx.value)===
       hex(exitTransaction(sdk,exposure.owner,account.seqNum,exit,expires).hash());
-  const minimum=BigInt(2+account.numSubEntries)*unit/2n;
-  const funded=exposure.allowance>=owed&&account.balance-minimum>=owed;
+  // The exit signer must be the only entry the account owns. An open offer could sell the balance to anyone.
+  const v1=account.ext.value,v2=v1?.ext.value;
+  const plain=account.numSubEntries===1&&(v1?.liabilities.selling??0n)===0n&&(v2?.numSponsoring??0)===0;
+  const minimum=3n*unit/2n;
+  const funded=plain&&exposure.allowance>=owed&&account.balance-minimum>=owed;
+  const stored=storedUntil>=expires;
   const open=ledger<=expires;
-  return {rows,owed,expires,ledger,locked,funded,open,guaranteed:locked&&funded&&open,owner:exposure.owner,
+  return {rows,owed,expires,ledger,locked,funded,open,stored,guaranteed:locked&&funded&&open&&stored,owner:exposure.owner,
     closeCode:[exposure.owner,expires,account.seqNum].join('.')};
 }
 
@@ -101,6 +105,7 @@ export async function readPayday(sdk,{contract,exit}){
       'Stellar could not read this payday. Try again.');
     return scValToNative(result.result.retval);
   };
+  const {until:[storedUntil]}=await inspectStorage(sdk,server,contractFootprint(sdk,[[contract,payrollHash]]));
   for(let attempt=0;attempt<5;attempt++){
     const {account:rules,at}=await read('state');
     check(rules.assets.length===1&&rules.assets[0]===asset);
@@ -110,7 +115,7 @@ export async function readPayday(sdk,{contract,exit}){
     const exposure=await read('exposure',new Address(asset).toScVal());
     // A payment between these reads moves the revision or the balance. Read again.
     if(exposure.at.revision!==at.revision||exposure.balance!==account.balance||exposure.at.ledger<ledger)continue;
-    return assess(sdk,{exit,account,batch,exposure:{...exposure,owner:rules.owner}});
+    return assess(sdk,{exit,account,batch,storedUntil,exposure:{...exposure,owner:rules.owner}});
   }
   throw Error('The ledger changed during the read. Try again.');
 }

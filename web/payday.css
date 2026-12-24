@@ -3,7 +3,7 @@
 .payday .onchain img{filter:brightness(0)}
 .payday h1{font:600 clamp(40px,5.4vw,68px)/1.03 "Die Grotesk",Inter,sans-serif;letter-spacing:-.055em;margin:22px 0;overflow-wrap:anywhere}
 .payday h2{font-size:24px;font-weight:600;letter-spacing:-.04em;margin:0 0 8px}
-.payday .lead{color:#545450;font-size:clamp(18px,1.6vw,21px);line-height:1.45;letter-spacing:-.025em;max-width:32em;margin-bottom:34px}
+.payday .lead{overflow-wrap:anywhere;color:#545450;font-size:clamp(18px,1.6vw,21px);line-height:1.45;letter-spacing:-.025em;max-width:32em;margin-bottom:34px}
 .payday label{font-weight:570;font-size:17px;display:block}
 .payday .hint,.payday .note{color:var(--muted);font-size:15px;line-height:1.5;margin:6px 0 12px}
 .payday textarea,.payday input{display:block;box-sizing:border-box;width:100%;border:1px solid #b9b9b5;border-radius:12px;padding:14px;font:15px/1.6 ui-monospace,Consolas,monospace;background:white;color:inherit}
@@ -23,6 +23,8 @@
 #problems.ok{color:#17664a}
 #checks li{display:flex;gap:12px;padding:9px 0;line-height:1.45}
 #checks li::before{content:"✓";color:#137755;font-weight:700}
+#checks li[data-caution]{color:#6b5210}
+#checks li[data-caution]::before{content:"!";color:inherit;width:.7em;text-align:center}
 #checks li[data-failed]{color:#a13628}
 #checks li[data-failed]::before{content:"✕";color:inherit}
 #rows li{display:grid;grid-template-columns:1fr auto auto;gap:4px 18px;align-items:center;border-top:1px solid var(--line);padding:15px 0}

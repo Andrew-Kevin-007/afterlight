@@ -48,8 +48,9 @@ test('links round trip and reject anything else',()=>{
 function ledgerState(){
   const owner=person(),exit=person(),expires=5000,seqNum=77n;
   const hash=exitTransaction(sdk,owner,seqNum,exit,expires).hash();
-  return {exit,
-    account:{balance:55n*unit,seqNum,numSubEntries:1,thresholds:{value:new Uint8Array([0,1,1,1])},
+  return {exit,storedUntil:expires,
+    account:{balance:55n*unit,seqNum,numSubEntries:1,
+      ext:{value:{liabilities:{selling:0n},ext:{value:{numSponsoring:0}}}},thresholds:{value:new Uint8Array([0,1,1,1])},
       signers:[{weight:1,key:{type:'signerKeyTypePreAuthTx',preAuthTx:{value:hash}}}]},
     batch:{lines:[[asha,30n*unit],[ben,50n*unit]],paid:1,reserved:50n*unit,remaining:1n,expires},
     exposure:{owner,allowance:1n<<100n,at:{ledger:4000}}};
@@ -72,6 +73,10 @@ test('pay is locked in only while every condition holds',()=>{
     'a used sequence':s=>{s.account.seqNum++;},
     'a short allowance':s=>{s.exposure.allowance=50n*unit-1n;},
     'a balance the reserve blocks':s=>{s.account.balance=515n*unit/10n-1n;},
+    'an open offer':s=>{s.account.numSubEntries=2;},
+    'money promised to a trade':s=>{s.account.ext.value.liabilities.selling=1n;},
+    'a sponsored reserve':s=>{s.account.ext.value.ext.value.numSponsoring=1;},
+    'storage that ends early':s=>{s.storedUntil=4999;},
     'a closed payday':s=>{s.exposure.at.ledger=5001;},
   };
   for(const [reason,edit] of Object.entries(edits)){

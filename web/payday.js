@@ -51,17 +51,19 @@ function draw(view){
   el('title').textContent=done?(mine?'You were paid '+waiting+'.':'Everyone is paid.'):
     !view.open?'This payday has closed.':view.guaranteed?waiting+(mine?' is locked in for you.':' is locked in.'):
       'Not confirmed. Ask before you rely on it.';
-  el('lead').textContent=done?(mine?'Stellar sent it to '+short(mine.to)+'.':paid+' payments made. None can be repeated.'):
-    mine?'Only '+short(mine.to)+' can receive it. You can collect it now, without the company.':
+  el('lead').textContent=done?(mine?'Stellar sent it to '+mine.to+'.':paid+' payments made. None can be repeated.'):
+    mine?'Check that this is your address: '+mine.to+'. You can collect now, without the company.':
       paid+' of '+view.rows.length+' people paid. Send each person their link, or pay everyone now.';
   if(!done){
     const note=(ok,yes,no)=>{add('checks',ok?yes:no).toggleAttribute('data-failed',!ok);};
     add('checks',mine?'Your address and amount are fixed on Stellar.':'Every address and amount is fixed on Stellar.');
     note(view.locked,'The company’s own key is switched off until payday closes.','The company’s key may still be able to move this money.');
-    note(view.funded,'The money for every unpaid person is there.','There is not enough money for every unpaid person.');
+    note(view.funded,'The money for every unpaid person is there.','The money for every unpaid person is not secured.');
+    if(!view.stored)note(false,'','Stellar may archive this payday before it closes.');
     const hours=Math.max(1,Math.round((view.expires-view.ledger)*5/3600));
     note(view.open,'Open for about '+(hours<48?hours+(hours===1?' more hour.':' more hours.'):Math.round(hours/24)+' more days.'),'Closed at ledger '+view.expires+'.');
   }
+  if(!done&&view.guaranteed)add('checks','Stellar does not list permissions the company gave to other contracts before setup. If you do not trust the company, collect now.').dataset.caution='';
   const button=el('collect');
   button.hidden=done||!view.open;
   button.textContent=mine?'Collect my pay':left===1?'Pay the last person':'Pay everyone';
@@ -90,7 +92,7 @@ function draw(view){
   el('after').hidden=!!mine||!view.locked||unclaimed;
   el('closer').textContent=short(ref.exit);
   el('closeCode').textContent=view.closeCode;
-  el('note').textContent='Read from Stellar Testnet at ledger '+view.ledger+'. Approvals the account gave to other contracts before setup would not show here. Test XLM only. No independent audit.';
+  el('note').textContent='Read from Stellar Testnet at ledger '+view.ledger+'. Test XLM only. No independent audit.';
 }
 
 // Ignore a slow answer if the visitor has moved to another link.
