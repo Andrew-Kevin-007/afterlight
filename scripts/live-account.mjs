@@ -24,7 +24,7 @@ await withPreview(async (client,url)=>{
     writeFileSync('out/film/'+n+'.png',Buffer.from(data,'base64'));
   }
   const deadline=Date.now()+360000;
-  let steps=0;
+  let steps=0,cheated=false;
   while (Date.now()<deadline) {
     await pause(400);
     const state = await js(`(()=>{
@@ -47,6 +47,7 @@ await withPreview(async (client,url)=>{
       assert.equal(state.links,payroll?13:guard?7:11);
       assert.equal(state.balance,'88');
       assert.equal(await js('document.documentElement.scrollWidth<=innerWidth'),true);
+      if(!guard)assert.ok(cheated);
       if(!guard)assert.match(await js("document.querySelector('#proofData').textContent"),/One writable ledger entry/);
       assert.ok(await js("document.querySelector('#checkRun').checkVisibility()"));
       await js("document.querySelector('#checkRun').click()");
@@ -61,6 +62,19 @@ await withPreview(async (client,url)=>{
       console.log('Jury chapter complete. Verified transactions',state.links);
       return;
     }
+    // The verifier accepts the visitor's proof and refuses a changed copy during the activation wait.
+    if(!guard&&!cheated&&await js("document.querySelector('#cheat').checkVisibility()")){
+      cheated=true;
+      await js("document.querySelector('#forge').click()");
+      while(await js("document.querySelector('#forge').disabled")&&Date.now()<deadline)await pause(400);
+      const verdicts=await js("Array.from(document.querySelectorAll('#verdicts li'),li=>li.textContent)");
+      assert.equal(verdicts[0],'Your proof: accepted');
+      assert.match(verdicts[1],/^Byte [\d,]+ changed from [0-9a-f]{2} to [0-9a-f]{2}: refused$/);
+      assert.match(await js("document.querySelector('#proofFacts').innerText"),/bytes[^]*seconds[^]*% of Stellar’s limit/);
+      continue;
+    }
+    if(!guard&&await js("document.querySelector('#refusals').checkVisibility()"))
+      assert.equal(await js("document.querySelectorAll('#refusals a[href*=\"/tx/\"]').length"),2);
     if(state.ready) {
       await capture(steps);
       console.log('Step',++steps,'displayed',state.balance,'receipts',state.links);

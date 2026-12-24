@@ -79,9 +79,10 @@ export async function verifyAccountReceipt(input,sdk=globalThis.StellarSdk) {
     const inner=wrapper.innerTransaction ?? wrapper;
     const ops=inner.operations;
     if (row.proofBytes!==undefined) {
-      const f=inner.toEnvelope().value.tx.ext.value.resources.footprint;
+      const {footprint:f,instructions}=inner.toEnvelope().value.tx.ext.value.resources;
       check(ops[0].func.value.functionName.toString()==='recover' &&
         row.proofBytes===sdk.scValToNative(ops[0].func.value.args[0]).length &&
+        (row.instructions===undefined || row.instructions===instructions) &&
         row.writable===f.readWrite.length && row.feeStroops===String(tx.resultXdr.feeCharged));
     }
     rows.push({...result,ledger:row.ledger,source:inner.source,ops,op:ops[0]});

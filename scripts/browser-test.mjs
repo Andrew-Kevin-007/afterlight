@@ -216,6 +216,10 @@ async function exercise(client,origin){
       await waitFor('document.querySelector("#create")?.checkVisibility()');
       const rows=value=>js('document.querySelector("#people").value='+JSON.stringify(value)+';document.querySelector("#people").dispatchEvent(new Event("input"))');
       assert.equal(await js('document.querySelector("#lock").disabled'),true);
+      assert.ok(await js('document.querySelector("#leftover").checkVisibility()'),'The locked balance warning is hidden');
+      await js('document.querySelector("#exit").value="G";document.querySelector("#exit").dispatchEvent(new Event("input"))');
+      assert.equal(await js('document.querySelector("#leftover").checkVisibility()'),false);
+      await js('document.querySelector("#exit").value="";document.querySelector("#exit").dispatchEvent(new Event("input"))');
       await click('sample');
       await waitFor('document.querySelector("#problems").children.length===1');
       assert.equal(await text('problems'),'3 people, 450.5 XLM in total.');
@@ -263,7 +267,16 @@ async function exercise(client,origin){
         await waitFor('document.querySelector("#jury")?.checkVisibility()');
         assert.match(await text('title'),part==='payroll'?/payroll survive/:part===1?/Disconnect one app/:/stolen key/);
         assert.equal(await js('document.querySelector("#steps").value'),0);
+        assert.equal(await js('document.querySelector("#juryGuide").getAttribute("href")'),part==='payroll'?'/docs#payroll':'/docs#part-'+part);
         for(const width of [320,390,1440])await layout(path,width);
+        // These panels open only during a live run. Check that their longest contents fit.
+        await js(`for(const [id,text] of [['cheat'],['proofFacts'],['due','Plus 300 XLM of approved payroll that can still go out'],['role','You are the payroll worker'],
+          ['refusals','Unused key 1,000 refused'],['proofShare','91% of Stellar’s limit (363 of 400 million instructions)']]){
+          const node=document.getElementById(id);
+          node.hidden=false;
+          if(text)node.textContent=text;
+        }`);
+        for(const width of [320,390,1440])await layout(path+' live panels',width);
         await untouched(path);
       }
     }

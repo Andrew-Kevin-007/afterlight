@@ -2,6 +2,7 @@ import {check, hex, network, random32, unit} from './account-keys.mjs';
 import {transport} from './lifeboat-transport.mjs';
 import {exposureAt} from './exposure.mjs';
 import {submitContract} from './account-fees.mjs';
+import {instructionLimit,verifyProof} from './proof-check.mjs';
 import {accountHash as standardHash, payrollHash, verifier, verifierHash, proofDependencies} from './account-deployment.mjs';
 
 const unhex = s => Uint8Array.from(s.match(/../g), v => parseInt(v,16));
@@ -93,9 +94,10 @@ export function accountTransport(sdk, record) {
     if (name === 'Recover with one proof') {
       const envelope = TransactionBuilder.fromXDR(res.envelopeXdr.toXdr('base64'),network);
       const tx = envelope.innerTransaction ?? envelope;
-      const footprint = tx.toEnvelope().value.tx.ext.value.resources.footprint;
+      const {footprint,instructions} = tx.toEnvelope().value.tx.ext.value.resources;
       metering.proofBytes = scValToNative(tx.operations[0].func.value.args[0]).length;
       metering.writable = footprint.readWrite.length;
+      metering.instructions = instructions;
     }
     record(name,{result:'success',hash:res.txHash,ledger:last,...metering});
     return res;
@@ -229,6 +231,7 @@ export function accountTransport(sdk, record) {
   }
   return {open,freeze,snapshot,reserve,transaction,inspect,waitFor,call,struct,bytes,
     settle:i=>call('settle',u32(i)),
+    verify:(...proof)=>verifyProof(sdk,server,...proof),limit:()=>instructionLimit(sdk,server),
     ownerId,to,asset,proofInput:()=>Uint8Array.from(owner.rawSecretKey()),
     release:id=>call('release',address(asset),u32(id))};
 }
