@@ -2,6 +2,13 @@
 
 [Watch the captioned 60-second walkthrough](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-payroll.webm) · [Download the recording](../web/afterlight-payroll.webm)
 
+**Live site:** https://afterlight-stellar.afterlight-stellar.workers.dev
+**Source:** https://github.com/Andrew-Kevin-007/afterlight
+
+## Who it is for
+
+Teams that pay people from a Stellar account and cannot stop paying when a key leaks.
+
 ## Pitch
 
 Imagine your payroll key leaks after the first employee gets paid. Freezing everything leaves the second employee waiting. Leaving the key active risks the treasury. Afterlight separates two decisions. Who can choose a new payment? Who can finish an invoice the owner already approved?
@@ -27,6 +34,17 @@ node drill/live-account.mjs --testnet --payroll
 ~~~
 
 The verification reads public Testnet records. RPC keeps them for seven days, then the checker uses Horizon and the results saved in the receipt. The final command writes public disposable transactions. The [receipt](../web/payroll.receipt.json) includes public addresses and hashes. Only 13 transactions were included. The original key refusal happened before ledger inclusion. The validator checks the specific trace, including fixed recipients and transfer events. Local grant counts are client observations. A Testnet reset would remove the records.
+
+## Deployed contracts
+
+| Contract | Testnet address |
+| --- | --- |
+| Payroll account of the [sample receipt](../web/payroll.receipt.json) | [`CCL5M6ONAX5QBXDR4JDPUSNXI2TW3QYEF5DHZ6YHDQ4UWPOZ7BDI6VU4`](https://stellar.expert/explorer/testnet/contract/CCL5M6ONAX5QBXDR4JDPUSNXI2TW3QYEF5DHZ6YHDQ4UWPOZ7BDI6VU4) |
+| Proof verifier | [`CB6PL6KVMJEG445HYHCXPMAILM2APL77U4AERINVBTWJ6QGLGSWKONAH`](https://stellar.expert/explorer/testnet/contract/CB6PL6KVMJEG445HYHCXPMAILM2APL77U4AERINVBTWJ6QGLGSWKONAH) |
+| Verifier constraints | [`CC2XCJHKL6L3F7FJBGFKXBWB4UNAMDN557BUJEVRKBW7ZWE3Y52HLTFN`](https://stellar.expert/explorer/testnet/contract/CC2XCJHKL6L3F7FJBGFKXBWB4UNAMDN557BUJEVRKBW7ZWE3Y52HLTFN) |
+| Verifier periodic columns | [`CDJ4N7W3BWAVPBKSZR4APWTQU54IMAJJ7WTJEDYM6C5SWGF5TCT7OFWK`](https://stellar.expert/explorer/testnet/contract/CDJ4N7W3BWAVPBKSZR4APWTQU54IMAJJ7WTJEDYM6C5SWGF5TCT7OFWK) |
+
+Every run deploys its own account contract. The Wasm hashes and upload transactions are in the [payroll manifest](../drill/payroll-deploy.receipt.json).
 
 ## Independent worker and second device
 

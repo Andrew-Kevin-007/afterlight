@@ -253,6 +253,7 @@ async function exercise(client,origin){
       await waitFor('document.querySelector("#receiptResult").textContent.startsWith("Could not verify the receipt")');
     }
     if(path==='/docs/'){
+      assert.ok(await js('document.querySelector(".book .actions a[href=\\"https://github.com/Andrew-Kevin-007/afterlight\\"]").checkVisibility()'),'Docs page lacks its source link');
       assert.equal(await js('[...document.querySelectorAll(\'a[href^="#"]\')].filter(a=>!document.getElementById(a.hash.slice(1))).length'),0,'Docs link to a missing anchor');
       for(const id of ['concepts','compiler','fix-rules','firewall','transactions','drills','drift','attestation','organisation','evidence','sdk','smart-accounts','sep30-recovery','key-assurance','post-quantum','presets','agent-guardrails','key-ceremony','incident-runbooks','training-mode','guardian-templates','import-multisig','recovery','limits','standards'])
         assert.ok(await js('!!document.getElementById('+JSON.stringify(id)+')'),'Docs section missing: '+id);
