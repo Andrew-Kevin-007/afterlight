@@ -70,7 +70,7 @@ cargo test --manifest-path contracts/stark-verifier/Cargo.toml --locked --test r
 node --test drill/account.test.mjs
 ```
 
-`node drill/contracts-check.mjs` compares these builds with the deployed hashes and the browser module. It reports a verifier whose functions are only in another order as the same program. The Wasm export and entropy interface belongs to a separate vendored prover workspace. Its native memory boundary needs independent review. See [NOTICE](../../NOTICE) and [the license](../stark-prover/LICENSE). The ordinary site build uses the packaged prover and never deploys contracts.
+`node drill/contracts-check.mjs` compares these builds with the hashes used by the payroll account and the verifiers, and with the browser module. It does not compare the standard account deployment. It reports a verifier whose functions are only in another order as the same program. The Wasm export and entropy interface belongs to a separate vendored prover workspace. Its native memory boundary needs independent review. See [NOTICE](../../NOTICE) and [the license](../stark-prover/LICENSE). The ordinary site build uses the packaged prover and never deploys contracts.
 
 ## Calls that change something
 

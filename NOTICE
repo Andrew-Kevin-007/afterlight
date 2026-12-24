@@ -12,7 +12,9 @@ account experiment includes adapted Anza ed25519-pokos sources under
 contracts/stark-prover/air and contracts/stark-prover/prover. Afterlight
 uses the proof for an account-bound recovery request, packages a browser
 Wasm prover, and verifies the proof across Soroban contracts. See
-contracts/stark-prover/LICENSE and the locked Cargo dependencies.
+contracts/stark-prover/LICENSE and the locked Cargo dependencies. The
+verifier configuration and periodic columns in contracts/stark-verifier
+also mirror ed25519-pokos.
 
 Plonky3, under MIT or Apache-2.0
 https://github.com/Plonky3/Plonky3
