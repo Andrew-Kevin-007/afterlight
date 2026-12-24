@@ -1,0 +1,36 @@
+Run your own payday
+<div class="payday wrap">
+  <div class="onchain"><img src="/stellar.svg" width="19" height="19" alt=""> Stellar Testnet</div>
+  <h1 id="title">Lock in payday.</h1>
+  <p class="lead" id="lead">Fix who gets paid and how much. After that a stolen company key cannot redirect it, and each person can collect their own pay.</p>
+  <form id="create" hidden>
+    <label for="people">People to pay</label>
+    <p class="hint" id="format">One per line: name, Stellar address, amount in XLM. Paste straight from a spreadsheet.</p>
+    <textarea id="people" rows="6" spellcheck="false" autocomplete="off" aria-describedby="format problems" placeholder="Asha, G…, 150"></textarea>
+    <button type="button" class="link" id="sample">Use three test people</button>
+    <ul id="problems" role="status"></ul>
+    <details>
+      <summary>Get leftover money back later</summary>
+      <label for="exit">Your Testnet wallet address</label>
+      <p class="hint">This wallet can take the account over after payday closes, in about five days. Leave it empty and any leftover test XLM stays locked.</p>
+      <input id="exit" maxlength="56" spellcheck="false" autocomplete="off">
+      <button type="button" class="link" id="wallet">Use my Varial (Freighter) wallet</button>
+    </details>
+    <button class="primary" id="lock" disabled>Lock in payday</button>
+  </form>
+  <section id="sheet" hidden aria-label="Payday">
+    <ul id="checks"></ul>
+    <div class="acts"><button class="primary" id="collect" hidden></button> <button class="secondary" id="share" hidden>Copy the payday link</button></div>
+    <ol id="rows"></ol>
+    <div id="after" hidden>
+      <h2>After payday closes</h2>
+      <p>The wallet named at setup, <span id="closer"></span>, can take back what is left. Keep this code. <a href="/protect?jury=relay">Use it here</a>.</p>
+      <code id="closeCode"></code>
+    </div>
+  </section>
+  <button class="secondary" id="again" hidden>Check again</button>
+  <p id="progress" role="status"></p>
+  <ol id="activity" aria-label="Transactions"></ol>
+  <p class="note" id="note">Test XLM only. Addresses and amounts are public on Stellar. Names stay in this tab. No independent audit.</p>
+  <noscript>Enable JavaScript to run a payday.</noscript>
+</div>

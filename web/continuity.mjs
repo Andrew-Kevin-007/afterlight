@@ -1,6 +1,6 @@
 // One public pairing request and one account-bound proof. Neither private key crosses devices.
 import {dailyKey,generatePair,check,hex,unit,network,digests} from './account-keys.mjs';
-import {accountTransport} from './account-transport.mjs';
+import {accountTransport,exitTransaction} from './account-transport.mjs';
 import {transport} from './lifeboat-transport.mjs';
 import {submitContract} from './account-fees.mjs';
 import {payrollHash,verifier,verifierHash} from './account-deployment.mjs';
@@ -171,12 +171,10 @@ export async function activateExit(sdk,id,code,record,progress){
   check(sdk.StrKey.isValidEd25519PublicKey(id));
   const key={id};
   const {owner,expiry,seq}=parseExit(sdk,code);
-  const {Account,TransactionBuilder,Operation,Keypair}=sdk;
+  const {TransactionBuilder,Keypair}=sdk;
   const chain=transport(sdk),account=Keypair.fromPublicKey(owner);
   const {submit}=chain.client(account,(step,event)=>record({step,...event}));
-  const exit=new TransactionBuilder(new Account(owner,String(seq)),{fee:'10000',networkPassphrase:network})
-    .addOperation(Operation.setOptions({signer:{ed25519PublicKey:key.id,weight:1}}))
-    .setLedgerbounds(expiry+1,0).setTimeout(0).build();
+  const exit=exitTransaction(sdk,owner,seq,key.id,expiry);
   check((await chain.server.getNetwork()).passphrase===network);
   let current=await chain.entries([account]);
   if(current.values[0].seqNum===seq){

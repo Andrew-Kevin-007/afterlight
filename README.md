@@ -74,6 +74,19 @@ Run it from the repository root with Rust 1.93 or newer, Node.js 26 and a networ
 
 The ownership proof needs free memory: 6 GB, or 4.5 GB on Windows with 6 GB left to commit. With less, the drill says so and stops after the key confirmation. The full record is saved under `out/`. This drill leaves the frozen funds locked. The payroll run below is the one that keeps paying from the same address.
 
+### Run your own payday
+
+Open [`/payday`](https://afterlight-stellar.afterlight-stellar.workers.dev/payday), or run the same flow from the terminal:
+
+```sh
+npm ci --prefix drill --ignore-scripts
+node drill/payday.mjs --testnet
+```
+
+Paste names, addresses and amounts, up to 32 payments. The contract fixes them and the account's own key is switched off. Each person gets a link that checks the ledger and lets them collect their pay without the company. The check rebuilds the one change the account still permits and confirms that it waits until payday closes. It cannot see approvals the account gave to other contracts before setup.
+
+A [recorded run](https://stellar.expert/explorer/testnet/contract/CBDCEYPK4G7TDIDRTCPJP7FO4QYLOLQ7MTZWFVJHTUTBLYHY3NYC2T4D) paid three new addresses once each through relays that held no company key. A repeated request paid nothing.
+
 ### Browser demo
 
 [Start the two-part jury demo](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=1). Disconnect one app and keep another paying, then recover a separate account with 1,000 app permissions. Use **Verify on Stellar** at the end of each part. Download each receipt before changing pages. [Read the walkthrough](https://afterlight-stellar.afterlight-stellar.workers.dev/docs#jury).
