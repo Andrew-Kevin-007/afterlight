@@ -1,9 +1,28 @@
-Afterlight uses ed25519-pokos from the Solana Program project under Apache-2.0.
-https://github.com/solana-program/ed25519-pokos-program/tree/b86c9a2c86524e8c0c9f8e23f3acafb2061ac20b
+Afterlight
+Copyright 2026 Kevin Andrew
 
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+This work includes or follows software from other projects.
+
+ed25519-pokos, from the Solana Program project under Apache-2.0
+https://github.com/solana-program/ed25519-pokos-program/tree/b86c9a2c86524e8c0c9f8e23f3acafb2061ac20b
 The original checkpoint links pinned dependencies. The separate Testnet
 account experiment includes adapted Anza ed25519-pokos sources under
 contracts/stark-prover/air and contracts/stark-prover/prover. Afterlight
 uses the proof for an account-bound recovery request, packages a browser
 Wasm prover, and verifies the proof across Soroban contracts. See
 contracts/stark-prover/LICENSE and the locked Cargo dependencies.
+
+Plonky3, under MIT or Apache-2.0
+https://github.com/Plonky3/Plonky3
+The verifier in contracts/stark-verifier follows p3-uni-stark 0.9.0-rc.2.
+The browser prover links the p3 crates pinned in contracts/stark-prover.
+
+Stellar JavaScript SDK, under Apache-2.0
+https://github.com/stellar/js-stellar-sdk
+The website serves it with its license.
+
+Fonts under web/ keep the SIL Open Font License in the matching OFL file.
+Names, logos and icons of other products belong to their owners. The Apache
+License of this repository does not cover them.
