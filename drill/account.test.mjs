@@ -195,3 +195,22 @@ test('storage inspection detects archived rows even when RPC returns their value
   entries.pop();
   await assert.rejects(read(),/unavailable/);
 });
+
+test('uploaded code can be watched without a contract that uses it',async()=>{
+  const {contractFootprint,inspectStorage}=await import('../web/account-transport.mjs');
+  const code=Uint8Array.of(1,2,3),digest=Buffer.from(sdk.hash(code)).toString('hex');
+  const footprint=contractFootprint(sdk,[[null,digest]]);
+  assert.deepEqual(footprint.keys.map(k=>k.type),['contractCode']);
+  assert.deepEqual(footprint.hashes,[digest]);
+  // A shared set lists each contract as two entries and each code-only item as one, in order.
+  const mixed=contractFootprint(sdk,[[null,accountHash],[verifier,verifierHash]]);
+  assert.deepEqual(mixed.keys.map(k=>k.type),['contractCode','contractData','contractCode']);
+  assert.deepEqual(mixed.hashes,[accountHash,verifierHash,verifierHash]);
+  const entry={key:footprint.keys[0],liveUntilLedgerSeq:20,val:{value:{code}}};
+  const read=()=>inspectStorage(sdk,{getLedgerEntries:async()=>({latestLedger:20,entries:[entry]})},footprint);
+  assert.deepEqual((await read()).archived,[]);
+  entry.liveUntilLedgerSeq=19;
+  assert.deepEqual((await read()).archived,footprint.keys);
+  entry.val.value.code=Uint8Array.of(1,2,4);
+  await assert.rejects(read(),/inconsistent/);
+});

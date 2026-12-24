@@ -25,8 +25,13 @@ export const files=[...new Set([
   ...(licensed?['die-grotesk.woff2','die-grotesk.css']:[]),
   ...published(media),
 ])];
-export const sdk=new URL('node_modules/@stellar/stellar-sdk/',import.meta.url);
-export const vendor=new Map([['stellar-sdk.js','dist/stellar-sdk.min.js'],['stellar-license.txt','LICENSE']]);
+const sdk=new URL('node_modules/@stellar/stellar-sdk/',import.meta.url);
+const repo=new URL('../',import.meta.url);
+// Files served from outside web/. The prover module is Apache-2.0 work, so its license and notice travel with it.
+export const vendor=new Map([
+  ['stellar-sdk.js',new URL('dist/stellar-sdk.min.js',sdk)],['stellar-license.txt',new URL('LICENSE',sdk)],
+  ['license.txt',new URL('LICENSE',repo)],['notice.txt',new URL('NOTICE',repo)],
+]);
 export const policy="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://horizon-testnet.stellar.org https://friendbot.stellar.org https://horizon.stellar.org https://soroban-testnet.stellar.org; base-uri 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'none'";
 const load=file=>readFileSync(new URL(file,web),'utf8');
 export function page(path,hosted=false){

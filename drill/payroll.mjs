@@ -13,7 +13,7 @@ if(!path||extras.length||!(mode==='verify'&&!index||mode==='--settle-testnet'&&[
 const r=JSON.parse(readFileSync(path,'utf8'));
 check(r.network===network&&r.format==='afterlight-account-v1'&&r.staff?.length===2);
 if(mode==='verify'){
-  check(await verifyAccountReceipt(r,sdk)===13);
+  check((await verifyAccountReceipt(r,sdk)).count===13);
   console.log('13 Stellar Testnet transactions matched. A paid once. A retry skipped. B paid during recovery.');
 }else{
   const chain=transport(sdk);

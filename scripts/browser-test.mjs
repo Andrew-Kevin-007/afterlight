@@ -239,14 +239,18 @@ async function exercise(client,origin){
     }
     if(path==='/demo/#lifeboat')await rescueReady();
     if(path==='/dashboard'){
-      await js(`(() => {
+      const upload=body=>js(`(async() => {
         const data = new DataTransfer();
-        data.items.add(new File(['{"complete":false}'], 'incomplete.json'));
+        data.items.add(new File([${body}], 'receipt.json'));
         document.querySelector('#receiptFile').files = data.files;
         document.querySelector('#receiptForm').requestSubmit();
       })()`);
+      await upload(`'{"complete":false}'`);
       await waitFor('document.querySelector("#receiptResult").textContent.includes("No hashes were sent")');
       await untouched(path);
+      // The published sample passes the size and shape checks. Blocked requests then stop it, never a success message.
+      await upload('await (await fetch("/payroll.receipt.json")).text()');
+      await waitFor('document.querySelector("#receiptResult").textContent.startsWith("Could not verify the receipt")');
     }
     if(path==='/docs/'){
       assert.equal(await js('[...document.querySelectorAll(\'a[href^="#"]\')].filter(a=>!document.getElementById(a.hash.slice(1))).length'),0,'Docs link to a missing anchor');

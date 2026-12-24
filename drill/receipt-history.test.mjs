@@ -1,0 +1,232 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import * as sdk from '@stellar/stellar-sdk';
+import {validateAccountReceipt,verifyAccountReceipt} from '../web/verify-account.mjs';
+import {accountRun} from '../web/account-run.mjs';
+import {hex,network} from '../web/account-keys.mjs';
+
+const {xdr}=sdk;
+const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
+const receipt=JSON.parse(read('../web/payroll.receipt.json'));
+// Horizon's public records of three recorded runs, saved on 23 December 2026.
+const records=JSON.parse(read('fixtures/payroll-horizon.json'));
+const standard={receipt:accountRun,records:JSON.parse(read('fixtures/standard-horizon.json'))};
+const isolation=JSON.parse(read('fixtures/isolation-run.json'));
+const step=name=>{
+  const at=receipt.transactions.findIndex(t=>t.step===name);
+  assert.ok(at>=0,name);
+  return at;
+};
+const parse=outcome=>xdr.InvokeHostFunctionSuccessPreImage.fromXDR(outcome,'base64');
+
+// Answers from RPC, or none once its history has rolled off. Horizon keeps answering from `rows`.
+async function verify(t,{report=receipt,rows=records,rpc=()=>({status:'NOT_FOUND'}),missing=404}={}) {
+  const asked=[];
+  class Server {
+    async getNetwork(){return {passphrase:network};}
+    async getTransaction(hash){return rpc(hash);}
+  }
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    assert.equal(options.credentials,'omit');
+    const hash=/^https:\/\/horizon-testnet\.stellar\.org\/transactions\/([0-9a-f]{64})$/.exec(url)[1];
+    asked.push(hash);
+    const row=rows.find(r=>r.hash===hash);
+    return row?Response.json(row):new Response('{}',{status:missing});
+  });
+  try { return {...await verifyAccountReceipt(report,{...sdk,rpc:{...sdk.rpc,Server}}),asked}; }
+  finally { t.mock.restoreAll(); }
+}
+// Copy a run, change some rows of the copy and verify it.
+function altered(t,change,run={receipt,records}) {
+  const report=structuredClone(run.receipt),rows=structuredClone(run.records);
+  const row=name=>{
+    const entry=report.transactions.find(r=>r.step===name);
+    assert.ok(entry,name);
+    return {entry,record:rows.find(r=>r.hash===entry.hash)};
+  };
+  change(row,rows);
+  return verify(t,{report,rows});
+}
+const refused=(t,change,reason=/does not match Stellar Testnet/,run)=>assert.rejects(altered(t,change,run),reason);
+// Rewrite what a call returned or emitted, and make Horizon commit to the forgery as well.
+function forge({entry,record},edit) {
+  const outcome=parse(entry.outcome),before=hex(sdk.hash(outcome.toXdr()));
+  const changed=new xdr.InvokeHostFunctionSuccessPreImage({returnValue:outcome.returnValue,events:outcome.events,...edit(outcome)});
+  const bytes=Buffer.from(record.result_xdr,'base64').toString('hex');
+  assert.equal(bytes.split(before).length,2);
+  record.result_xdr=Buffer.from(bytes.replace(before,hex(sdk.hash(changed.toXdr()))),'hex').toString('base64');
+  entry.outcome=changed.toXdr('base64');
+}
+
+// Sign nothing: change the call in the public envelope, then use its new hash everywhere.
+function rewrite({entry,record},edit) {
+  const envelope=xdr.TransactionEnvelope.fromXDR(record.envelope_xdr,'base64');
+  edit(envelope.value.tx.operations[0].body.value.hostFunction.value);
+  assert.notEqual(envelope.toXdr('base64'),record.envelope_xdr);
+  record.envelope_xdr=envelope.toXdr('base64');
+  entry.hash=record.hash=hex(sdk.TransactionBuilder.fromXDR(record.envelope_xdr,network).hash());
+}
+const set=(struct,name,value)=>{struct.value.find(e=>e.key.value.toString()===name).val=value;};
+const get=(struct,name)=>struct.value.find(e=>e.key.value.toString()===name);
+const u32=xdr.ScVal.scvU32,number=(value,type)=>sdk.nativeToScVal(value,{type});
+
+test('a published receipt still verifies after Testnet RPC drops its history',async t=>{
+  const {count,asked}=await verify(t);
+  assert.equal(count,13);
+  assert.deepEqual(asked,receipt.transactions.filter(r=>r.hash).map(r=>r.hash));
+  // The console accepts the same file.
+  assert.ok(Buffer.byteLength(read('../web/payroll.receipt.json'))<=32768);
+  assert.match(read('../web/lookup.js'),/file\.size > 32768/);
+});
+
+test('without saved results an expired receipt is refused, never assumed',async t=>{
+  for(const {outcome,step:name} of receipt.transactions)
+    if(outcome)await refused(t,row=>{delete row(name).entry.outcome;},/no copy/);
+  await refused(t,(_,rows)=>{rows.pop();},/no record/);
+  await assert.rejects(verify(t,{rows:[],missing:503}),/did not answer/);
+});
+
+test('a saved result must match the hash that Stellar recorded',async t=>{
+  for(const {outcome,step:name} of receipt.transactions) if(outcome) await refused(t,row=>{
+    const {entry}=row(name),bytes=Buffer.from(entry.outcome,'base64');
+    bytes[bytes.length-1]^=1;
+    entry.outcome=bytes.toString('base64');
+  });
+  await refused(t,row=>{
+    const a=row('Pay invoice A').entry,b=row('Pay invoice B during recovery').entry;
+    [a.outcome,b.outcome]=[b.outcome,a.outcome];
+  });
+});
+
+test('a matching hash does not replace the payment and recovery checks',async t=>{
+  const yes=xdr.ScVal.scvBool(true),no=xdr.ScVal.scvBool(false);
+  const transfers=parse(receipt.transactions[step('Pay invoice A')].outcome).events;
+  await refused(t,row=>forge(row('Skip paid invoice A'),()=>({returnValue:yes})));
+  await refused(t,row=>forge(row('Skip paid invoice A'),({events})=>({events:[...transfers,...events]})));
+  await refused(t,row=>forge(row('Pay invoice B during recovery'),()=>({returnValue:no})));
+  await refused(t,row=>forge(row('Pay invoice B during recovery'),()=>({events:transfers})));
+  for(const name of receipt.transactions.filter(r=>r.outcome).slice(1).map(r=>r.step))
+    await refused(t,row=>forge(row(name),()=>({events:[]})));
+  // The contract says it paid, but the token reports no transfer.
+  await refused(t,row=>forge(row('Daily key paid 10 XLM'),({events})=>({events:
+    events.filter(e=>e.body.value.topics[0].value.toString()!=='transfer')})));
+  // An unedited rewrite still passes, so the refusals above come from the edits.
+  const report=structuredClone(receipt),rows=structuredClone(records);
+  const entry=report.transactions[step('Skip paid invoice A')];
+  forge({entry,record:rows.find(r=>r.hash===entry.hash)},()=>({}));
+  assert.equal((await verify(t,{report,rows})).count,13);
+});
+
+test('a refused request must have failed in the contract under a replaced epoch',async t=>{
+  const failed=receipt.transactions.filter(r=>r.result==='failed on ledger');
+  assert.equal(failed.length,2);
+  for(const {step:name} of failed){
+    await refused(t,row=>{row(name).record.successful=true;});
+    // The same envelope refused for resources says nothing about the permission.
+    await refused(t,row=>{
+      const {record}=row(name),bytes=Buffer.from(record.result_xdr,'base64');
+      const code=bytes.length-8;
+      assert.equal(bytes.readInt32BE(code),-2);
+      bytes.writeInt32BE(-3,code);
+      record.result_xdr=bytes.toString('base64');
+    });
+  }
+  // Payments belong to the epoch they were made in, before and after the recovery.
+  await refused(t,row=>rewrite(row('Daily key paid 10 XLM'),call=>set(call.args[0],'epoch',u32(1))));
+  await refused(t,row=>rewrite(row('Replacement key paid 1 XLM'),call=>set(call.args[0],'epoch',u32(0))));
+});
+
+test('a refused request must be a complete payment request for a replaced epoch',async t=>{
+  // Horizon reports a malformed call as the same failure, so only the request itself can tell them apart.
+  for(const [name,at] of [['Old daily key refused',0],['Unused key 1,000 refused',2]]){
+    for(const edit of [
+      call=>{call.args[at]=xdr.ScVal.scvMap([get(call.args[at],'epoch')]);},
+      call=>{call.args.pop();},
+      call=>{call.args.push(call.args.at(-1));},
+      call=>{call.args[call.args.length-1]=xdr.ScVal.scvBytes(new Uint8Array(3308));},
+      call=>set(call.args[at],'epoch',xdr.ScVal.scvVoid()),
+      call=>set(call.args[at],'epoch',u32(1)),
+      call=>set(call.args[at],'amount',number(0,'i128')),
+      call=>set(call.args[at],'to',get(call.args[at],'asset').val),
+      call=>set(call.args[at],'asset',get(call.args[at],'to').val),
+    ])await refused(t,row=>rewrite(row(name),edit));
+    // A field that the checker does not judge may change, so the refusals above come from the edits.
+    assert.equal((await altered(t,row=>rewrite(row(name),call=>set(call.args[at],'nonce',number(9,'u64'))))).count,13);
+  }
+  // An old order says nothing about a permission issued after the recovery.
+  await refused(t,row=>rewrite(row('Unused key 1,000 refused'),call=>set(call.args[0],'epoch',u32(1))));
+  await refused(t,row=>rewrite(row('Unused key 1,000 refused'),call=>set(call.args[0],'asset',get(call.args[2],'to').val)));
+});
+
+test('the permission that moved nothing is the one that paid before',async t=>{
+  const [paid,revoked,other]=isolation.receipt.transactions.slice(5).map(r=>r.step);
+  assert.deepEqual([paid,other],['App 1 paid 1 XLM','App 2 paid 1 XLM']);
+  assert.equal((await altered(t,()=>{},isolation)).count,7);
+  // The same app can hold a second permission. Revoking that one leaves the first alive.
+  await refused(t,row=>rewrite(row(revoked),call=>set(call.args[0],'serial',number(7,'u64'))),undefined,isolation);
+  await refused(t,row=>rewrite(row(other),call=>{
+    const {args}=xdr.TransactionEnvelope.fromXDR(row(paid).record.envelope_xdr,'base64')
+      .value.tx.operations[0].body.value.hostFunction.value;
+    set(call.args[0],'key',get(args[0],'key').val);
+  }),undefined,isolation);
+});
+
+test('a receipt tells whether the waiting payment could have left before the recovery',async t=>{
+  const outcome=async change=>{
+    const {count,stopped}=await altered(t,change,standard);
+    return [count,stopped];
+  };
+  assert.deepEqual(await outcome(()=>{}),[11,true]);
+  const {ledger}=accountRun.transactions.find(r=>r.step==='Recover with one proof');
+  for(const [ready,stopped] of [[ledger+1,true],[ledger,false],[ledger-1,false]])
+    assert.deepEqual(await outcome(row=>forge(row('Queue 300 XLM'),({events})=>{
+      set(events.find(e=>e.body.value.topics[0].value.toString()==='waiting').body.value.data,'ready_ledger',u32(ready));
+    })),[11,stopped]);
+  assert.equal((await verify(t)).stopped,false);
+});
+
+test('the ledger, the outcome and the result code must all agree',async t=>{
+  const last='Replacement key paid 1 XLM',lock='Disable the original key';
+  await refused(t,row=>{row(last).entry.ledger++;});
+  await refused(t,row=>{row(last).record.successful=false;});
+  await refused(t,row=>{row(last).record.successful='true';});
+  await refused(t,row=>{
+    const {record}=row(lock),bytes=Buffer.from(record.result_xdr,'base64');
+    assert.equal(bytes.readInt32BE(8),0);
+    bytes.writeInt32BE(-1,8);
+    record.result_xdr=bytes.toString('base64');
+  });
+});
+
+test('recent history needs the exact revoked-permission error',async t=>{
+  const answer=code=>hash=>{
+    const row=receipt.transactions.find(r=>r.hash===hash),record=records.find(r=>r.hash===hash);
+    const outcome=row.outcome&&parse(row.outcome);
+    return {txHash:hash,ledger:row.ledger,status:record.successful?'SUCCESS':'FAILED',
+      envelopeXdr:xdr.TransactionEnvelope.fromXDR(record.envelope_xdr,'base64'),
+      resultXdr:xdr.TransactionResult.fromXDR(record.result_xdr,'base64'),
+      returnValue:outcome?.returnValue,resultMetaXdr:{value:{operations:[{events:outcome?.events??[]}]}},
+      diagnosticEventsXdr:record.successful?[]:[{event:{body:{value:{topics:[
+        {type:'scvError',value:{type:'sceContract',contractCode:code}}]}}}}]};
+  };
+  const {count,asked}=await verify(t,{rpc:answer(5)});
+  assert.deepEqual([count,asked],[13,[]]);
+  await assert.rejects(verify(t,{rpc:answer(4)}));
+  // Receipts saved before results were copied keep working while RPC has them.
+  const older=structuredClone(receipt);
+  for(const row of older.transactions)delete row.outcome;
+  assert.equal((await verify(t,{report:older,rpc:answer(5)})).count,13);
+});
+
+test('saved results are bounded base64 on successful rows only',()=>{
+  const at=step('Daily key paid 10 XLM');
+  for(const outcome of ['','%%%%',42,null,'A'.repeat(4100),{}]){
+    const report=structuredClone(receipt);
+    report.transactions[at].outcome=outcome;
+    assert.throws(()=>validateAccountReceipt(report));
+  }
+  const report=structuredClone(receipt);
+  report.transactions.find(r=>r.result==='failed on ledger').outcome='AAAA';
+  assert.throws(()=>validateAccountReceipt(report));
+});

@@ -14,27 +14,33 @@ export function storageFootprint(sdk,contract,hash){
   check([standardHash,payrollHash].includes(hash));
   return contractFootprint(sdk,[[contract,hash],[verifier,verifierHash],...proofDependencies]);
 }
+// Each pair names a contract and its code. A pair without a contract pins uploaded code alone.
 export function contractFootprint(sdk,pairs){
   const {Contract,xdr}=sdk;
-  const code=h=>xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({hash:unhex(h)}));
-  const keys=pairs.flatMap(([id,h])=>[new Contract(id).getFootprint(),code(h)]);
-  return {pairs,keys};
+  const hashes=[],keys=[];
+  for(const [id,hash] of pairs){
+    if(id)keys.push(new Contract(id).getFootprint());
+    keys.push(xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({hash:unhex(hash)})));
+    while(hashes.length<keys.length)hashes.push(hash);
+  }
+  return {keys,hashes};
 }
-export async function inspectStorage(sdk,server,{pairs,keys}){
+export async function inspectStorage(sdk,server,{keys,hashes}){
   const {entries,latestLedger}=await server.getLedgerEntries(...keys);
   check(Number.isSafeInteger(latestLedger)&&latestLedger>0&&entries.length===keys.length,
     'The contract or verifier is unavailable. Check storage before locking.');
-  const until=keys.map((key,i)=>{
+  const rows=keys.map((key,i)=>{
     const row=entries.find(e=>e.key.toXdr('hex')===key.toXdr('hex'));
-    const expected=pairs[Math.floor(i/2)][1];
     check(row&&Number.isSafeInteger(row.liveUntilLedgerSeq)&&row.liveUntilLedgerSeq>=0);
-    if(i%2===0){
+    if(key.type==='contractCode')check(hex(sdk.hash(row.val.value.code))===hashes[i]);
+    else{
       const executable=row.val.value.val.value.executable;
-      check(executable.type==='contractExecutableWasm'&&hex(executable.value.value)===expected);
-    }else check(hex(sdk.hash(row.val.value.code))===expected);
-    return row.liveUntilLedgerSeq;
+      check(executable.type==='contractExecutableWasm'&&hex(executable.value.value)===hashes[i]);
+    }
+    return row;
   });
-  return {ledger:latestLedger,until,archived:keys.filter((_,i)=>until[i]<latestLedger)};
+  const until=rows.map(row=>row.liveUntilLedgerSeq);
+  return {ledger:latestLedger,until,rows,archived:keys.filter((_,i)=>until[i]<latestLedger)};
 }
 export async function checkLifetime(sdk,server,contract,hash,expires){
   check(Number.isSafeInteger(expires)&&expires>0);
@@ -73,7 +79,8 @@ export function accountTransport(sdk, record) {
   async function invoke(name, op, source = payer) {
     const res = await submitContract(sdk, chain, source, payer, op, {limit:8500n * unit});
     last = res.ledger;
-    const metering = {feeStroops:String(res.resultXdr.feeCharged)};
+    const metering = {feeStroops:String(res.resultXdr.feeCharged),
+      outcome:outcomeOf(sdk,res).toXdr('base64')};
     if (name === 'Recover with one proof') {
       const envelope = TransactionBuilder.fromXDR(res.envelopeXdr.toXdr('base64'),network);
       const tx = envelope.innerTransaction ?? envelope;
@@ -212,6 +219,12 @@ export function accountTransport(sdk, record) {
     settle:i=>call('settle',u32(i)),
     ownerId,to,asset,proofInput:()=>Uint8Array.from(owner.rawSecretKey()),
     release:id=>call('release',address(asset),u32(id))};
+}
+
+// The result of a successful call is the SHA-256 of these bytes, so a copy outlives RPC history.
+export function outcomeOf({xdr},{returnValue,resultMetaXdr}) {
+  return new xdr.InvokeHostFunctionSuccessPreImage({returnValue,
+    events:resultMetaXdr.value.operations[0].events});
 }
 
 // Require the contract's Dead error. A fee, timeout or resource failure proves nothing about access.
