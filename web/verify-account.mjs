@@ -1,6 +1,7 @@
 import {hex, network, unit} from './account-keys.mjs';
 import {accountHash,legacyHash,payrollHash,verifier} from './account-deployment.mjs';
 import {outcomeOf,wasRevoked} from './account-transport.mjs';
+import {answered,failure,horizonRecord} from './testnet-read.mjs';
 
 function check(ok, reason = 'The receipt is incomplete or does not match Stellar Testnet.') {
   if (!ok) throw Error(reason);
@@ -30,12 +31,7 @@ export function validateAccountReceipt(report) {
 
 // Testnet RPC drops results after about a week. Horizon keeps the envelope and result code.
 async function fromHorizon({TransactionEnvelope,TransactionResult},hash) {
-  const response=await fetch('https://horizon-testnet.stellar.org/transactions/'+hash,{
-    cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',
-    signal:AbortSignal.timeout(20000)});
-  check(response.ok,response.status===404?'Stellar Testnet has no record of a transaction in this receipt.':
-    'Stellar Horizon did not answer. Try again later.');
-  const r=await response.json();
+  const r=await horizonRecord(hash);
   check(typeof r.successful==='boolean');
   return {txHash:r.hash,ledger:r.ledger,status:r.successful?'SUCCESS':'FAILED',
     envelopeXdr:TransactionEnvelope.fromXDR(r.envelope_xdr,'base64'),
@@ -46,7 +42,7 @@ async function fromHorizon({TransactionEnvelope,TransactionResult},hash) {
 // are therefore as good as the ledger's own. Only RPC can explain why a call was refused.
 async function included(sdk,server,row) {
   const {xdr}=sdk, success=row.result==='success';
-  const recent=await server.getTransaction(row.hash), expired=recent.status==='NOT_FOUND';
+  const recent=await answered(server.getTransaction(row.hash)), expired=recent.status==='NOT_FOUND';
   const tx=expired?await fromHorizon(xdr,row.hash):recent;
   check(tx.txHash===row.hash && tx.ledger===row.ledger && tx.status===(success?'SUCCESS':'FAILED'));
   const outer=tx.resultXdr.result;
@@ -55,8 +51,8 @@ async function included(sdk,server,row) {
   const {type,value}=result.value[0].value;
   if (type!=='invokeHostFunction') return {tx};
   if (!success) return {tx,refused:expired?value.type==='invokeHostFunctionTrapped':wasRevoked(tx)};
-  check(value.type==='invokeHostFunctionSuccess' && (row.outcome || !expired),
-    'Testnet no longer serves this result and the receipt has no copy.');
+  check(value.type==='invokeHostFunctionSuccess');
+  if (expired && !row.outcome) throw failure('missing','Testnet no longer serves a result in this receipt, and the receipt has no copy.');
   const outcome=row.outcome?xdr.InvokeHostFunctionSuccessPreImage.fromXDR(row.outcome,'base64'):outcomeOf(sdk,tx);
   check(hex(sdk.hash(outcome.toXdr()))===hex(value.value.value));
   return {tx,returnValue:outcome.returnValue,logs:outcome.events};
@@ -64,16 +60,18 @@ async function included(sdk,server,row) {
 
 // Reconstruct the operations and check their result events. Local key counts and
 // pre-inclusion refusals cannot be independently attested from transaction hashes.
+// An error with a `reason` says that Stellar could not settle the question. Any other error is a
+// mismatch, and `row` counts the transaction that differs when a single one does.
 // `stopped` means that recovery came before the waiting payment could be released.
 export async function verifyAccountReceipt(input,sdk=globalThis.StellarSdk) {
   const r=validateAccountReceipt(input);
   check(sdk.Networks.TESTNET===network && sdk.Asset.native().contractId(network)===r.asset);
   const server=new sdk.rpc.Server('https://soroban-testnet.stellar.org',{timeout:30000});
-  check((await server.getNetwork()).passphrase===network);
+  check((await answered(server.getNetwork())).passphrase===network);
   const rows=[];
-  for (const row of r.transactions) {
+  for (const [i,row] of r.transactions.entries()) {
     if (!row.hash) continue;
-    const {tx,...result}=await included(sdk,server,row);
+    const {tx,...result}=await included(sdk,server,row).catch(error=>{throw Object.assign(error,{row:i+1});});
     const wrapper=sdk.TransactionBuilder.fromXDR(tx.envelopeXdr.toXdr('base64'),network);
     check(hex(wrapper.hash())===row.hash);
     const inner=wrapper.innerTransaction ?? wrapper;
