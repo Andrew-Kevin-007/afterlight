@@ -123,17 +123,21 @@ if (receiptForm) {
     if (submit.disabled) return;
     const [file] = picker.files;
     submit.disabled = picker.disabled = true;
-    let report;
+    let report, stage = 'file';
     try {
       if (!file || file.size > 32768) throw Error();
-      const {verifyHandover, validateHandover} = await import('./verify-handover.mjs');
       const input=JSON.parse(await file.text());
+      stage = 'load';
+      const {verifyHandover, validateHandover} = await import('./verify-handover.mjs');
       if(input.format==='afterlight-account-v1'){
         const {verifyAccountReceipt,validateAccountReceipt}=await import('./verify-account.mjs');
+        stage = 'file';
         report=validateAccountReceipt(input);
+        stage = 'load';
         output.textContent='Checking the account, payments and recovery proof transaction…';
         const {loadSdk}=await import('./sdk.mjs');
         await loadSdk();
+        stage = 'ledger';
         const {count,stopped}=await verifyAccountReceipt(report);
         output.textContent=count===13?'13 transactions match. Invoice A settled once and its retry moved nothing. Invoice B settled during recovery.':count===7?'7 transactions match. The over-cap request moved nothing and ended that app’s permission. A different app then paid from the same address.':
           count+' transactions match. Two requests for the replaced permissions failed on the ledger, then the same account paid. '+
@@ -141,10 +145,13 @@ if (receiptForm) {
           ' The ledger cannot confirm who signed the refused requests, the number of local grants or the refusal at submission.';
         return;
       }
+      stage = 'file';
       report = validateHandover(input);
+      stage = 'load';
       output.textContent = 'Checking the signatures and payment records…';
       const {loadSdk} = await import('./sdk.mjs');
       await loadSdk();
+      stage = 'ledger';
       await verifyHandover(report);
       const summary = document.createElement('strong');
       summary.textContent = 'Both ' + report.amount + ' XLM payments match.';
@@ -152,10 +159,27 @@ if (receiptForm) {
       address.textContent = report.account;
       output.replaceChildren(summary, address,
         'Same sender and recipient. The signatures and approved key change match Stellar. The refused attempt has no ledger entry and cannot be verified independently.');
-    } catch {
-      output.textContent = report
-        ? 'Could not verify the receipt. Check the file and connection. Testnet history can expire.'
-        : 'Choose a complete Afterlight receipt (up to 32 KB). No hashes were sent.';
+    } catch (error) {
+      const verdict = document.createElement('strong');
+      let detail;
+      if (stage === 'file') {
+        verdict.textContent = 'This is not a complete Afterlight receipt.';
+        detail = 'The file is unfinished, was changed or is over 32 KB. No hashes were sent.';
+      } else if (stage === 'load') {
+        verdict.textContent = 'The checker did not load.';
+        detail = 'This says nothing about your receipt. Check your connection and try again.';
+      } else if (error.reason === 'unavailable') {
+        verdict.textContent = 'Could not reach Stellar.';
+        detail = 'This says nothing about your receipt. Check your connection and try again.';
+      } else if (error.reason === 'missing') {
+        verdict.textContent = 'Stellar has no matching record.';
+        detail = error.message + ' The receipt may have been changed, or Testnet may have been reset since the run.';
+      } else {
+        verdict.textContent = 'This receipt does not match Stellar.';
+        detail = (error.row ? 'Transaction ' + error.row + ' in the file differs from the ledger.' : 'Its details differ from the ledger.') +
+          ' The file was probably changed or damaged after the run.';
+      }
+      output.replaceChildren(verdict, ' ' + detail);
     } finally {
       submit.disabled = picker.disabled = false;
     }

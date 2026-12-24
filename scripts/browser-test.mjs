@@ -296,7 +296,9 @@ async function exercise(client,origin){
       await untouched(path);
       // The published sample passes the size and shape checks. Blocked requests then stop it, never a success message.
       await upload('await (await fetch("/payroll.receipt.json")).text()');
-      await waitFor('document.querySelector("#receiptResult").textContent.startsWith("Could not verify the receipt")');
+      await waitFor('document.querySelector("#receiptResult").textContent.startsWith("Could not reach Stellar.")');
+      assert.match(await js('document.querySelector("#receiptResult").textContent'),/says nothing about your receipt/);
+      for(const width of [320,390,1440])await layout(path+' receipt verdict',width);
     }
     if(path==='/docs/'){
       assert.ok(await js('document.querySelector(".book .actions a[href=\\"https://github.com/Andrew-Kevin-007/afterlight\\"]").checkVisibility()'),'Docs page lacks its source link');

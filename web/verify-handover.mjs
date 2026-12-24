@@ -1,4 +1,5 @@
 import {receipt} from './receipt.mjs';
+import {horizonRecord} from './testnet-read.mjs';
 
 const network = 'Test SDF Network ; September 2015';
 const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
@@ -25,12 +26,7 @@ export function validateHandover(input) {
 }
 
 async function lookup(sdk, {hash, ledger, feeStroops}) {
-  const response = await fetch('https://horizon-testnet.stellar.org/transactions/' + hash, {
-    cache:'no-store', redirect:'error', credentials:'omit', referrerPolicy:'no-referrer',
-    signal:AbortSignal.timeout(20000),
-  });
-  if (!response.ok) throw Error('A transaction is unavailable on Stellar Testnet. Try again later.');
-  const record = await response.json();
+  const record = await horizonRecord(hash);
   check(record?.hash === hash && record.successful === true &&
     Number.isInteger(record.ledger) && record.ledger > 0 && (!ledger || record.ledger === ledger) &&
     typeof record.envelope_xdr === 'string' && record.envelope_xdr.length <= 16384 &&

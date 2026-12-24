@@ -3,6 +3,7 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import * as sdk from '@stellar/stellar-sdk';
 import {validateAccountReceipt,verifyAccountReceipt} from '../web/verify-account.mjs';
+import {horizonRecord} from '../web/testnet-read.mjs';
 import {accountRun} from '../web/account-run.mjs';
 import {hex,network} from '../web/account-keys.mjs';
 
@@ -21,10 +22,10 @@ const step=name=>{
 const parse=outcome=>xdr.InvokeHostFunctionSuccessPreImage.fromXDR(outcome,'base64');
 
 // Answers from RPC, or none once its history has rolled off. Horizon keeps answering from `rows`.
-async function verify(t,{report=receipt,rows=records,rpc=()=>({status:'NOT_FOUND'}),missing=404}={}) {
+async function verify(t,{report=receipt,rows=records,rpc=()=>({status:'NOT_FOUND'}),missing=404,network:passphrase=()=>network}={}) {
   const asked=[];
   class Server {
-    async getNetwork(){return {passphrase:network};}
+    async getNetwork(){return {passphrase:passphrase()};}
     async getTransaction(hash){return rpc(hash);}
   }
   t.mock.method(globalThis,'fetch',async(url,options)=>{
@@ -85,6 +86,36 @@ test('without saved results an expired receipt is refused, never assumed',async 
     if(outcome)await refused(t,row=>{delete row(name).entry.outcome;},/no copy/);
   await refused(t,(_,rows)=>{rows.pop();},/no record/);
   await assert.rejects(verify(t,{rows:[],missing:503}),/did not answer/);
+});
+
+test('an outage, a missing record and a mismatch are told apart',async t=>{
+  const last=receipt.transactions.at(-1);
+  const fails=async(run,reason,row)=>assert.rejects(run,error=>{
+    assert.deepEqual([error.reason,error.row],[reason,row]);
+    return true;
+  });
+  const down=()=>{throw TypeError('fetch failed');};
+  await fails(verify(t,{rows:[],missing:503}),'unavailable',1);
+  await fails(verify(t,{rows:[],missing:429}),'unavailable',1);
+  await fails(verify(t,{rpc:down}),'unavailable',1);
+  await fails(verify(t,{network:down}),'unavailable',undefined);
+  await fails(verify(t,{rows:[]}),'missing',1);
+  await fails(altered(t,row=>{delete row(last.step).entry.outcome;}),'missing',receipt.transactions.length);
+  await fails(altered(t,row=>{row(last.step).entry.ledger++;}),undefined,receipt.transactions.length);
+  await fails(altered(t,()=>{},{receipt:{...receipt,staff:[...receipt.staff].reverse()},records}),undefined,undefined);
+});
+
+test('a public record is read once, and every failure to read it says why',async t=>{
+  const read=async answer=>{
+    const fetch=t.mock.method(globalThis,'fetch',answer);
+    try{return await horizonRecord('a'.repeat(64));}
+    finally{assert.equal(fetch.mock.callCount(),1);t.mock.restoreAll();}
+  };
+  assert.deepEqual(await read(async()=>Response.json({ledger:1})),{ledger:1});
+  const reason=expected=>error=>error.reason===expected;
+  await assert.rejects(read(async()=>new Response('{}',{status:404})),reason('missing'));
+  for(const answer of [async()=>new Response('{}',{status:500}),async()=>new Response('<html>'),async()=>{throw TypeError('offline');}])
+    await assert.rejects(read(answer),reason('unavailable'));
 });
 
 test('a saved result must match the hash that Stellar recorded',async t=>{
