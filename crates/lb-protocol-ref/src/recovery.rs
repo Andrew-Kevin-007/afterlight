@@ -209,4 +209,66 @@ mod tests {
         );
         assert!(state.delegated().is_none());
     }
+
+    /// The checkpoint, target and proof of the published Testnet run.
+    fn recorded() -> (Snapshot, Target, Vec<u8>) {
+        let report: serde_json::Value =
+            serde_json::from_str(include_str!("../../../out/example/report.json"))
+                .expect("published report");
+        let claim = &report["claim"];
+        let bytes =
+            |name: &str| hex::decode(claim[name].as_str().expect("hex text")).expect("hex digits");
+        let id = |name: &str| Key::try_from(bytes(name)).expect("32 bytes");
+        let ledger = |name: &str| claim[name].as_u64().expect("ledger") as u32;
+        let pin = Anchor {
+            network: Sha256::digest(b"Test SDF Network ; September 2015").into(),
+            account: id("account"),
+            ledger: ledger("ledger"),
+            digest: id("checkpoint"),
+        };
+        let target = Target {
+            registry: id("registry"),
+            successor: id("successor"),
+            epoch: 1,
+            nonce: 1,
+        };
+        let snapshot = Snapshot::import(pin, &bytes("entry"), ledger("firstBreak"))
+            .expect("published checkpoint");
+        (snapshot, target, bytes("proof"))
+    }
+
+    #[test]
+    fn a_recorded_proof_delegates_once_and_leaves_holdings_alone() {
+        let (snapshot, target, proof) = recorded();
+        let account = snapshot.anchor.account;
+        let mut state = Retired::new(account, 7, target);
+        state
+            .recover(&snapshot, &[(account, &proof)])
+            .expect("the owner's proof");
+        assert_eq!(state.delegated(), Some(target.successor));
+        assert_eq!(state.holdings(), &7);
+        assert!(state.recover(&snapshot, &[(account, &proof)]).is_err());
+    }
+
+    #[test]
+    fn a_recorded_proof_serves_no_other_claim() {
+        let (mut snapshot, target, proof) = recorded();
+        let account = snapshot.anchor.account;
+        let refuses = |snapshot: &Snapshot, account, target, proofs: &[(Key, &[u8])]| {
+            let mut state = Retired::new(account, (), target);
+            assert!(state.recover(snapshot, proofs).is_err());
+            assert_eq!(state.delegated(), None);
+        };
+        let one: &[(Key, &[u8])] = &[(account, &proof)];
+        let thief = Target {
+            successor: [9; 32],
+            ..target
+        };
+        refuses(&snapshot, account, thief, one);
+        refuses(&snapshot, [9; 32], target, one);
+        refuses(&snapshot, account, target, &[one[0], one[0]]);
+        refuses(&snapshot, account, target, &[]);
+        snapshot.high = snapshot.master + 1;
+        refuses(&snapshot, account, target, one);
+    }
 }

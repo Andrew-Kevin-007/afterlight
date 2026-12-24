@@ -54,6 +54,7 @@ cargo test --workspace --locked
 node --test drill/report.test.mjs
 node drill/proof-check.mjs
 python scripts/mutations.py
+python scripts/contract_mutations.py
 python scripts/scan.py
 ```
 
@@ -61,7 +62,9 @@ Build the release CLI first. The proof check needs 6 GiB free and exits 2
 when that memory is unavailable. It uses a fresh synthetic account and makes
 no network requests. The scanner checks tracked paths and local Git history
 for common credential formats. It is a limited check, not a security audit.
-The mutation script runs a baseline and six specific checkpoint policy changes.
+The first mutation script runs a baseline and six specific checkpoint policy
+changes. The second plants 27 faults in the account contract's spending and
+recovery rules and 8 in the succession model. The tests must notice each one.
 The manual Linux workflow also targets 80% Rust workspace line coverage.
 
 ### Windows GNU coverage

@@ -14,6 +14,8 @@ use soroban_sdk::{Error, IntoVal, InvokeError, Symbol, TryIntoVal, vec, xdr};
 
 use super::*;
 
+mod refusals;
+
 const START: u32 = 1_000;
 const SECONDS_PER_LEDGER: u64 = 5;
 /// Outlives a lapse, which is some 121 000 ledgers.
@@ -26,7 +28,7 @@ const WAIT_SECONDS: u32 = 60;
 const STOP_CODE: [u8; 32] = [9; 32];
 
 /// Stands in for `contracts/stark-verifier` and proves nothing: it accepts an envelope that is
-/// nothing but the context it is asked about.
+/// nothing but the context it is asked about, and traps on an empty one.
 #[contract]
 struct StubChecker;
 
@@ -38,6 +40,7 @@ impl StubChecker {
         _public_key: BytesN<32>,
         context: BytesN<32>,
     ) -> Result<(), Refusal> {
+        assert!(!envelope.is_empty());
         if envelope == Bytes::from(context) {
             Ok(())
         } else {
@@ -143,6 +146,10 @@ struct Fixture {
 impl Fixture {
     /// An account with `invoices` payroll lines, paid to Alice and Bob in turn.
     fn new(invoices: u32, live_until: u32) -> Self {
+        Self::with(invoices, live_until, false)
+    }
+
+    fn with(invoices: u32, live_until: u32, auto_disconnect: bool) -> Self {
         let e = Env::new_with_config(EnvTestConfig {
             capture_snapshot_at_drop: false,
         });
@@ -175,7 +182,7 @@ impl Fixture {
                 live_until,
                 WAIT_SECONDS,
                 e.register(StubChecker, ()),
-                false,
+                auto_disconnect,
                 lines,
             ),
         );

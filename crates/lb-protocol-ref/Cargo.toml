@@ -14,3 +14,7 @@ lb-crypto = { path = "../lb-crypto" }
 lb-proof = { path = "../lb-proof" }
 sha2 = "0.11"
 stellar-xdr = "=30.0.0"
+
+[dev-dependencies]
+hex = "0.4"
+serde_json = "1"
