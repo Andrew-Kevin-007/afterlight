@@ -447,20 +447,21 @@ if(part==='standby'||part==='exit'||part==='relay'){
       if(running)return;
       running=go.disabled=choose.disabled=input.disabled=true;
       status('Select a dedicated Testnet account and sign the wallet check.');
+      let bridge;
       try{
-        const {selectWallet,verifyWallet}=await import('./wallet.mjs');
+        bridge=await import('./wallet.mjs');
         const signal=AbortSignal.timeout(110000);
-        const wallet=await selectWallet('test',signal);
+        const wallet=await bridge.selectWallet('test',signal);
         await loadSdk();
-        await verifyWallet(wallet,signal,globalThis.StellarSdk.Keypair);
+        await bridge.verifyWallet(wallet,signal,globalThis.StellarSdk.Keypair);
         input.value=wallet.address;
         input.readOnly=true;
         choose.textContent='Choose another Testnet wallet';
         status('Wallet verified. Confirm you can restore it independently before setting up this test account.');
-      }catch{
+      }catch(error){
         input.value='';
         input.readOnly=false;
-        status('Could not verify the standby wallet. Choose Testnet in your wallet or use the standby page.');
+        status(bridge?bridge.walletError(error):'Could not load the wallet check. Paste the address or use the standby page.');
       }finally{running=go.disabled=choose.disabled=input.disabled=false;}
     };
   }

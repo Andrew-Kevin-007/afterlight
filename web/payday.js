@@ -182,14 +182,15 @@ el('wallet').onclick=async()=>{
   if(!sdk&&!await review())return;
   button.disabled=true;
   status('Choose a Testnet account in your wallet and sign the check.');
+  let wallet;
   try{
-    const {selectWallet,verifyWallet}=await import('./wallet.mjs');
+    wallet=await import('./wallet.mjs');
     const signal=AbortSignal.timeout(110000);
-    const account=await selectWallet('test',signal);
-    await verifyWallet(account,signal,sdk.Keypair);
+    const account=await wallet.selectWallet('test',signal);
+    await wallet.verifyWallet(account,signal,sdk.Keypair);
     el('exit').value=account.address;
     status('Wallet checked.');
-  }catch{status('Could not check the wallet. Switch it to Testnet, or paste its address.',true);}
+  }catch(error){status(wallet?wallet.walletError(error):'Could not load the wallet check. Paste the address instead.',true);}
   finally{button.disabled=false;}
 };
 addEventListener('hashchange',()=>location.reload());

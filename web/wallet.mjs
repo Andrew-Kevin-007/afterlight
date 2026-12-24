@@ -26,7 +26,7 @@ function ask(request,signal,timeout=60000){
   return new Promise((resolve,reject)=>{
     const id=crypto.getRandomValues(new Uint32Array(2));
     const messageId=(id[0]&0x1fffff)*4294967296+id[1];
-    const timer=setTimeout(()=>finish(new WalletError(timeout<10000?unavailable:'Wallet request expired. Start a new check.')),timeout);
+    const timer=setTimeout(()=>finish(new WalletError(timeout<10000?unavailable:'No reply from the wallet. Its window may be behind this one. Unlock it and start a new check.')),timeout);
     function finish(error,data){
       clearTimeout(timer);
       window.removeEventListener('message',receive);
@@ -64,7 +64,7 @@ export async function selectWallet(network,signal){
 async function checkNetwork(network,signal){
   const {networkDetails}=await ask({type:'REQUEST_NETWORK_DETAILS'},signal,5000);
   if(networkDetails?.networkPassphrase!==passphrases[network])
-    throw new WalletError('Select the same network in your wallet and Afterlight. Then reconnect.');
+    throw new WalletError('Select the same network in your wallet and Afterlight. This page uses '+(network==='test'?'Testnet':'Mainnet')+'. Then reconnect.');
 }
 
 // This is a one-use local proof of possession, never a login token. No caller
