@@ -92,7 +92,7 @@ The 1,000-key challenge
       <p>The contract remembers instant payments for at least 24 hours in hourly buckets. An over-limit daily payment waits for both 60 seconds and six ledgers. After that, anyone can release it. A recovery invalidates every unreleased payment in the old epoch. Settled transfers stay settled.</p>
     </details>
     <details><summary>What is this proof?</summary>
-      <p>Your device proves knowledge of the temporary account’s original secret. The proof is bound to this account, contract, network, permission epoch and replacement key. The secret stays on this device. The app signs with ML-DSA-65 and Stellar checks the proof in three Soroban contracts.</p>
+      <p>Your device proves knowledge of the temporary account’s original secret. It is a STARK, a hash-based proof. It is bound to this account, contract, network, permission epoch and replacement key. The secret stays on this device. The app signs with ML-DSA-65 and Stellar checks the proof in three Soroban contracts.</p>
       <p>This unaudited experiment keeps a temporary stop code and the keys in one tab for the exercise. Real recovery needs independent storage. It uses a short-lived allowance. Never send funds here.</p>
     </details>
     <a href="/demo">Try the classic handover instead →</a>

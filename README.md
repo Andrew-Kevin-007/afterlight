@@ -10,6 +10,19 @@ Afterlight is for teams that pay people from a Stellar account and cannot stop p
 
 [Watch the one-minute payroll run](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-payroll.webm) · [Internal release review](docs/security-review.md)
 
+## How it works
+
+A limited key does the daily paying. The account's original secret stays out of daily use. If someone copies the limited key, you prove you hold the original without showing it. A Stellar contract checks the proof, stops the old keys and hands over to a new one after a short wait. Payroll that was already approved can still be paid until it expires, once each.
+
+| Under the hood | On Stellar | In code |
+| --- | --- | --- |
+| **A STARK proof, checked on Stellar.** A STARK proves you know a secret without revealing it. This one is 96,477 bytes. Checking it reserves 363 million of the 400 million instructions Testnet allows in one transaction, split across three contracts. No server or committee decides whether it is valid. | [Transaction](https://stellar.expert/explorer/testnet/tx/eb72deeb8e1548799b86ecbb32684cdfb43d97e95ce7c5e10470a101db4a986f) | [stark-verifier/verifier](contracts/stark-verifier/verifier/src/lib.rs#L57) |
+| **Post-quantum building blocks.** A large quantum computer could forge today's Stellar signatures. The proof relies on hashes instead. The daily and replacement keys sign with ML-DSA-65, a NIST standard built to resist that attack. Here the replacement key pays 1 XLM. | [Transaction](https://stellar.expert/explorer/testnet/tx/ec04fd338ad55753f4c4837d12dccb787cbf2fc6359aa292fb4b63f3e63c4381) | [account](contracts/account/src/bind.rs#L148) |
+| **1,000 app keys cut off at once.** Every app key is tied to the account's current epoch, a version number. Recovery raises it once, so nobody has to cancel keys one by one. We then tried key 1,000. The failed transaction is Stellar refusing it. | [Transaction](https://stellar.expert/explorer/testnet/tx/dcb48e6ab9b89cc6eba809300c5c024c0ea3440e6bff1ba53d85bf30f28a183b) | [account](contracts/account/src/lib.rs#L582) |
+| **No invoice paid twice.** The paid mark and the transfer happen together or not at all. Retrying invoice A sent 0 XLM. | [Transaction](https://stellar.expert/explorer/testnet/tx/ccd130039acb1b89e2e05907038826a4a0eb9afe60e0d144688427bbbd45231b) | [account](contracts/account/src/lib.rs#L452) |
+
+The proof system builds on Plonky3 and ed25519-pokos (see [NOTICE](NOTICE)). The account contract, the payroll rules and the split into Stellar verifier contracts are ours. CI plants 41 faults in the policy, the account contract and the recovery model, and fails if the tests miss one ([contract faults](scripts/contract_mutations.py), [policy faults](scripts/mutations.py)). Everything here runs on Testnet. There is no independent audit yet.
+
 ## Try it
 
 | Question | What to do |
