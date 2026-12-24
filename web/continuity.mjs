@@ -1,6 +1,6 @@
 // One public pairing request and one account-bound proof. Neither private key crosses devices.
 import {dailyKey,generatePair,check,hex,unit,network,digests} from './account-keys.mjs';
-import {accountTransport,exitTransaction} from './account-transport.mjs';
+import {accountTransport,decimal,exitTransaction} from './account-transport.mjs';
 import {transport} from './lifeboat-transport.mjs';
 import {submitContract} from './account-fees.mjs';
 import {payrollHash,verifier,verifierHash} from './account-deployment.mjs';
@@ -165,6 +165,13 @@ export function parseExit(sdk,code){
   return {owner,expiry:Number(expiry),seq:BigInt(seq)};
 }
 
+// One step past the exit the account has not paid yet. Any further and it already has,
+// perhaps in an attempt whose reply was lost.
+function unspent(account,seq){
+  if(account.seqNum>seq+1n)throw Object.assign(Error('Already used.'),{used:true});
+  check(account.seqNum===seq+1n);
+}
+
 // Anyone holding the public coordinates can submit this exact signer change.
 // No private key, payment operation or externally supplied envelope is accepted.
 export async function activateExit(sdk,id,code,record,progress){
@@ -181,8 +188,9 @@ export async function activateExit(sdk,id,code,record,progress){
     const a=current.values[0],s=a.signers[0];
     check(hex(a.thresholds.value)==='00010101'&&a.signers.length===1&&s.weight===1&&
       s.key.type==='signerKeyTypePreAuthTx'&&hex(s.key.preAuthTx.value)===hex(exit.hash()));
+    if(expiry-current.ledger>30)throw Object.assign(Error('Too early.'),{early:expiry+1-current.ledger});
     for(let n=0;current.ledger<=expiry;n++){
-      check(n<90&&expiry-current.ledger<=30);
+      check(n<90);
       progress('Waiting for allowance expiry. Ledger '+current.ledger+' of '+(expiry+1)+'.');
       await new Promise(r=>setTimeout(r,3000));
       current=await chain.entries([account]);
@@ -192,7 +200,7 @@ export async function activateExit(sdk,id,code,record,progress){
   }else{
     // On resume, require the exact exit in history. A pasted sequence alone
     // must never turn the standby key into a general payment signer.
-    check(current.values[0].seqNum===seq+1n);
+    unspent(current.values[0],seq);
     const hash=hex(exit.hash());
     const result=await chain.server.getTransaction(hash);
     check(result.status==='SUCCESS'&&result.txHash===hash&&result.ledger>expiry&&
@@ -203,6 +211,36 @@ export async function activateExit(sdk,id,code,record,progress){
     a.signers.length===1&&s.weight===1&&s.key.type==='signerKeyTypeEd25519'&&
     hex(s.key.ed25519.value)===hex(sdk.StrKey.decodeEd25519PublicKey(key.id)));
   return {owner,ledger:current.ledger};
+}
+
+// Everything the recovered account may spend. The network keeps the reserve, and
+// open offers keep what they promised.
+export function spendable(account,fee=1000n){
+  const v1=account.ext.value,v2=v1?.ext.value;
+  const entries=2+account.numSubEntries+(v2?.numSponsoring??0)-(v2?.numSponsored??0);
+  const free=account.balance-BigInt(entries)*unit/2n-(v1?.liabilities.selling??0n)-fee;
+  return free>0n?free:0n;
+}
+
+// Build the payment that empties a recovered account into its backup wallet. The fixed
+// sequence means a repeated attempt can never pay twice.
+export async function prepareReturn(sdk,id,code){
+  const {owner,seq}=parseExit(sdk,code);
+  check(sdk.StrKey.isValidEd25519PublicKey(id)&&id!==owner);
+  const chain=transport(sdk),account=sdk.Keypair.fromPublicKey(owner);
+  const {values:[a]}=await chain.entries([account]);
+  unspent(a,seq);
+  const amount=spendable(a);
+  if(!amount)return {amount};
+  const {Operation,Asset}=sdk;
+  return {amount,tx:chain.build(account,a.seqNum,
+    [Operation.payment({destination:id,asset:Asset.native(),amount:decimal(amount)})])};
+}
+
+export async function sendReturn(sdk,tx,record){
+  const chain=transport(sdk);
+  return chain.client(sdk.Keypair.fromPublicKey(tx.source),(step,event)=>record({step,...event}))
+    .submit('Returned test XLM to the backup wallet',tx);
 }
 
 export async function finishExit(sdk,key,code,record,progress){

@@ -92,6 +92,7 @@ function draw(view){
   el('after').hidden=!!mine||!view.locked||unclaimed;
   el('closer').textContent=short(ref.exit);
   el('closeCode').textContent=view.closeCode;
+  el('closeLink').href='/protect?jury=relay#'+ref.exit+'.'+view.closeCode;
   el('note').textContent='Read from Stellar Testnet at ledger '+view.ledger+'. Test XLM only. No independent audit.';
 }
 

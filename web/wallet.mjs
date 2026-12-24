@@ -14,14 +14,15 @@ import {check,message,passphrases} from './attest.mjs';
 
 export {passphrases};
 
-// Freighter 6 / Varial extension bridge. Deliberately expose no transaction,
-// authorization-entry, network-change, secret or arbitrary-message API.
-class WalletError extends Error {}
+// Freighter 6 / Varial extension bridge. Pages see no transaction,
+// authorization-entry, network-change, secret or arbitrary-message API here. The one
+// Testnet payment a wallet may sign is checked in wallet-return.mjs.
+export class WalletError extends Error {name='WalletError';}
 const unavailable='No compatible wallet responded. Unlock Varial (Freighter) in this browser or use a public address.';
 const changed='Wallet address or network changed. Start a new check.';
 const rejected='Wallet verification was cancelled or unavailable. No account was verified.';
 
-function ask(request,signal,timeout=60000){
+export function ask(request,signal,timeout=60000){
   signal.throwIfAborted();
   return new Promise((resolve,reject)=>{
     const id=crypto.getRandomValues(new Uint32Array(2));
