@@ -113,15 +113,19 @@ def run(exe, id):
     env = {k: v for k, v in os.environ.items() if k != "AFTERLIGHT_FAULT"}
     if id:
         env["AFTERLIGHT_FAULT"] = str(id)
-    return subprocess.run([exe, "--test-threads=2"], env=env, capture_output=True, text=True,
-                          encoding="utf-8", errors="replace", timeout=300)
+    command = [exe, "--test-threads=2"]
+    try:
+        return subprocess.run(command, env=env, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=300)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(command, None, "", "")
 
 
 def check(work, suite):
     title, faults, _, manifest, target = suite
     exe = build(work, manifest, target)
     baseline = run(exe, 0)
-    if baseline.returncode or "test result: ok" not in baseline.stdout:
+    if baseline.returncode != 0 or "test result: ok" not in baseline.stdout:
         raise SystemExit(f"{title}: the tests fail without a fault.\n" + baseline.stdout[-2000:])
     with ThreadPoolExecutor(4) as pool:
         results = list(pool.map(lambda id: run(exe, id), range(1, len(faults) + 1)))

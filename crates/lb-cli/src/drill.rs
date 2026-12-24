@@ -4,7 +4,8 @@ use std::path::Path;
 use std::process::Command;
 
 const RUNNER: &str = "drill/run.mjs";
-const PACKAGES: &str = "drill/node_modules/@stellar/stellar-sdk/package.json";
+/// npm writes this last, so an interrupted install runs again.
+const PACKAGES: &str = "drill/node_modules/.package-lock.json";
 const NPM: &str = if cfg!(windows) { "npm.cmd" } else { "npm" };
 
 fn finish(
