@@ -92,8 +92,8 @@ if(tour){
 }
 function showEvidence(){
   el('inspectRun').hidden=false;
-  el('nextChapter').href=guard?'/protect?jury=2':payroll?'/docs#jury':'/protect?jury=payroll';
-  el('nextChapter').textContent=guard?'Part 2 · Recover a fresh account →':!payroll?'Try interrupted payroll':'Explore the other outcomes →';
+  el('nextChapter').href=guard?'/protect?jury=2':payroll?'/payday':'/protect?jury=payroll';
+  el('nextChapter').textContent=guard?'Part 2 · Recover a fresh account →':!payroll?'Try interrupted payroll':'Now pay your own people →';
   el('checkResult').textContent='Save your receipt below before leaving this page.';
 }
 el('checkRun').onclick=async()=>{

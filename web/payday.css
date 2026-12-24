@@ -1,0 +1,48 @@
+.payday{width:min(760px,100% - 2 * var(--gutter));padding:56px 0 96px;color:#151514}
+.payday .onchain{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:530}
+.payday .onchain img{filter:brightness(0)}
+.payday h1{font:600 clamp(40px,5.4vw,68px)/1.03 "Die Grotesk",Inter,sans-serif;letter-spacing:-.055em;margin:22px 0;overflow-wrap:anywhere}
+.payday h2{font-size:24px;font-weight:600;letter-spacing:-.04em;margin:0 0 8px}
+.payday .lead{overflow-wrap:anywhere;color:#545450;font-size:clamp(18px,1.6vw,21px);line-height:1.45;letter-spacing:-.025em;max-width:32em;margin-bottom:34px}
+.payday label{font-weight:570;font-size:17px;display:block}
+.payday .hint,.payday .note{color:var(--muted);font-size:15px;line-height:1.5;margin:6px 0 12px}
+.payday textarea,.payday input{display:block;box-sizing:border-box;width:100%;border:1px solid #b9b9b5;border-radius:12px;padding:14px;font:15px/1.6 ui-monospace,Consolas,monospace;background:white;color:inherit}
+.payday textarea{resize:vertical;white-space:pre;overflow-x:auto}
+.payday :is(textarea,input):focus-visible{outline:2px solid #156348;outline-offset:2px}
+.payday .link{background:none;border:0;padding:12px 0;font:inherit;font-size:15px;color:#156348;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.payday details{border-top:1px solid var(--line);padding:18px 0;margin-top:8px}
+.payday summary{font-weight:570;cursor:pointer;color:inherit}
+.payday details label{margin-top:16px}
+.payday :is(.primary,.secondary){border:0;border-radius:32px;min-height:48px;padding:12px 25px;font:inherit;font-weight:560;cursor:pointer}
+.payday .primary{background:black;color:white}
+.payday .secondary{background:#f1f2ef;color:#151514}
+.payday button:disabled{opacity:.5;cursor:default}
+.payday .acts{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 34px}
+.payday :is(ul,ol){list-style:none;padding:0;margin:0}
+#problems{color:#a13628;font-size:15px;line-height:1.55}
+#problems.ok{color:#17664a}
+#checks li{display:flex;gap:12px;padding:9px 0;line-height:1.45}
+#checks li::before{content:"✓";color:#137755;font-weight:700}
+#checks li[data-caution]{color:#6b5210}
+#checks li[data-caution]::before{content:"!";color:inherit;width:.7em;text-align:center}
+#checks li[data-failed]{color:#a13628}
+#checks li[data-failed]::before{content:"✕";color:inherit}
+#rows li{display:grid;grid-template-columns:1fr auto auto;gap:4px 18px;align-items:center;border-top:1px solid var(--line);padding:15px 0}
+#rows li>div{min-width:0}
+#rows small{display:block;color:var(--muted);font-size:14px}
+#rows strong{font-variant-numeric:tabular-nums;font-weight:570}
+#rows span{font-size:14px;color:#17664a;min-width:5em;text-align:right}
+#after{border-top:1px solid var(--line);padding-top:26px;margin-top:20px;line-height:1.55}
+#closeCode{display:block;background:#f2f6f3;border-radius:12px;padding:14px;overflow-wrap:anywhere;user-select:all;font-size:14px;margin-top:10px}
+#progress{margin:22px 0;color:#3d504c;line-height:1.5}
+#progress:empty{display:none}
+#activity{margin:26px 0}
+#progress[data-failed]{color:#a13628}
+#activity li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:13px 0;font-size:15px}
+#activity a{color:#19634a}
+@media(max-width:560px){
+  .payday{padding:28px 0 64px}
+  #rows li{grid-template-columns:1fr auto}
+  #rows span{grid-column:2}
+  .payday .acts>*,#lock{width:100%}
+}

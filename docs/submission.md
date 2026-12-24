@@ -35,6 +35,10 @@ node drill/live-account.mjs --testnet --payroll
 
 The verification reads public Testnet records. RPC keeps them for seven days, then the checker uses Horizon and the results saved in the receipt. The final command writes public disposable transactions. The [receipt](../web/payroll.receipt.json) includes public addresses and hashes. Only 13 transactions were included. The original key refusal happened before ledger inclusion. The validator checks the specific trace, including fixed recipients and transfer events. Local grant counts are client observations. A Testnet reset would remove the records.
 
+## Your own payday
+
+[Enter your own people](https://afterlight-stellar.afterlight-stellar.workers.dev/payday). Each one gets a link that checks on the ledger whether their pay is locked in, and collects it without the company. The account's own key is switched off while payday is open. The page also names what it cannot see: permissions given to other contracts before setup.
+
 ## Deployed contracts
 
 | Contract | Testnet address |

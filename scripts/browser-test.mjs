@@ -186,7 +186,7 @@ async function exercise(client,origin){
     await follow('/demo#lifeboat','',width===1440);
     await rescueReady();
   }
-  for(const path of ['/','/wallet','/protect','/demo','/demo/#challenge','/demo/#lifeboat','/review/','/dashboard','/drill','/docs/','/support']){
+  for(const path of ['/','/wallet','/payday','/protect','/demo','/demo/#challenge','/demo/#lifeboat','/review/','/dashboard','/drill','/docs/','/support']){
     await open(path);
     assert.ok(await js('document.fonts.load("16px Inter").then(faces=>faces.length>0)'),path+' missing fallback webfont');
     for(const width of [320,390,768,1024,1440])await layout(path,width);
@@ -202,6 +202,22 @@ async function exercise(client,origin){
       assert.deepEqual(await js('[...document.querySelectorAll("#getWallet a")].map(a=>a.hostname)'),['chromewebstore.google.com','addons.mozilla.org','help.varialwallet.com']);
       assert.equal(await js('document.querySelector("#consentCount").checked'),false);
       assert.ok(await js('document.querySelector("#connect").checkVisibility()'));
+    }
+    if(path==='/payday'){
+      await waitFor('document.querySelector("#create")?.checkVisibility()');
+      const rows=value=>js('document.querySelector("#people").value='+JSON.stringify(value)+';document.querySelector("#people").dispatchEvent(new Event("input"))');
+      assert.equal(await js('document.querySelector("#lock").disabled'),true);
+      await click('sample');
+      await waitFor('document.querySelector("#problems").children.length===1');
+      assert.equal(await text('problems'),'3 people, 450.5 XLM in total.');
+      assert.equal(await js('document.querySelector("#lock").disabled'),false);
+      await rows('<img src=x onerror=alert(1)>, not-an-address, 5');
+      assert.match(await text('problems'),/^Line 1\. /);
+      assert.equal(await js('document.querySelector("#lock").disabled||document.querySelector("#problems img")!==null'),true);
+      for(const width of [320,390,768,1440])await layout(path,width);
+      await js('location.hash="#broken"');
+      await waitFor('document.querySelector("#progress")?.textContent.includes("link is incomplete")');
+      assert.equal(await js('readCount'),0,'A broken payday link reached the network');
     }
     if(path==='/protect'){
       await waitFor('document.querySelector("#go:enabled")?.checkVisibility()');
