@@ -1,5 +1,7 @@
 # Afterlight product and launch plan
 
+> Historical plan from 18 December for the earlier signer review. See the [README](../README.md) for the current product. The wallet review now uses a [server login](deployment.md#wallet-service).
+
 **Before a signer leaves the team, can the remaining keys still pay customers and replace that signer?** Afterlight helps Stellar wallet operators answer both questions, test their prediction on disposable accounts and leave evidence for the next review.
 
 All targets below are proposed release criteria. Adoption and reliability have yet to be measured.

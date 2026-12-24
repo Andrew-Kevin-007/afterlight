@@ -1,6 +1,6 @@
 # Afterlight product media
 
-The homepage uses the supplied [Notion homepage](https://www.notion.com/) references for the centered mark, two-line headline, pill actions, desktop frame and product comparisons. Afterlight uses its own mark, original pond artwork and recordings of the local console. No Notion video or font files are bundled.
+The homepage uses the supplied [Notion homepage](https://www.notion.com/) references for the centered mark, two-line headline, pill actions, desktop frame and product comparisons. Afterlight uses its own mark, original pond artwork and recordings of the local console. No Notion video or font files are bundled. The pond, brand banner and other illustrations were made with ChatGPT image generation under the owner's direction.
 
 The default typeface is the bundled Inter under its [OFL](../web/inter-OFL.txt). The optional Die Grotesk build uses a licensed local file supplied by the operator. A production build must have distribution rights to any additional fonts.
 

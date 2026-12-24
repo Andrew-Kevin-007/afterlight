@@ -33,7 +33,7 @@ Automatic disconnect is opt-in at creation. Both signatures, the grant, the expi
 | [Account](src/lib.rs) | Check ML-DSA-65 signatures, per-permission counters and limits, and a budget shared across permissions. Keep a separate queue for larger daily-key requests. |
 | [Verifier](../stark-verifier/verifier/src/lib.rs) | Check the submitted proof in one transaction using the periodic and constraint helpers. The deployment pins are in [the manifest](../../drill/account-deploy.receipt.json). |
 | [Exposure](../../web/exposure.mjs) | Require consistent revisions, ledgers, asset-specific queue pages and totals. Combine instant capacity with ready payments, capped by contract allowance and balance. Missing evidence for other spending paths leaves the overall account total unknown. |
-| [Receipt checker](../../web/verify-account.mjs) | Fetch public transactions from Testnet RPC, compare transaction hashes, decode operations and check the payment events and specific failure code. Local grant counts and pre-inclusion refusals are observations of the original client. |
+| [Receipt checker](../../web/verify-account.mjs) | Fetch public transactions from Testnet RPC, compare transaction hashes, decode operations and check the payment events and specific failure code. After RPC drops its history, read Horizon and match each saved result to the hash in the ledger. Horizon shows that a refused call failed, without its error code. Local grant counts and pre-inclusion refusals are observations of the original client. |
 
 The browser only accepts freshly created Testnet accounts. The visitor does not supply a wallet, a secret, an arbitrary contract or a relay URL. The demo discards keys on reload. Its stop code lives alongside the daily key for this exercise. A real deployment would need separate storage and independent security review. Anyone with a valid stop code can keep the daily key in control during a pending recovery.
 
@@ -53,7 +53,7 @@ In the missed-window run, the [expired first note](https://stellar.expert/explor
 
 A longer run filled all 20 additional signer slots. After [the lock](https://stellar.expert/explorer/testnet/tx/2df0a40c11cce3e458d6f468fc81ed152481ca4e8d33e41d20566f80e2e42330), 19 renewals ran in order over about ten minutes. The [exit](https://stellar.expert/explorer/testnet/tx/dac2639eb8423954306663c90d8ecd9e011e2e824912948fc18abc623eea3457) and a [payment from the original address](https://stellar.expert/explorer/testnet/tx/1d4d45bef5c27a617cc251fdb6e5624fdacc720ac9597db7a9cc733077114e93) followed. `node drill/renewals-check.mjs drill/renewals.receipt.json` checks the public envelopes against the hashes in the lock.
 
-The exit in this experiment follows the renewal sequences. A missing transaction or a rejection before inclusion can block later sequences. Recovery of an archived account, protocol and resource-price changes, long-term custody and a multi-year schedule remain unverified. No renewal notes are distributed to visitors.
+The exit in this experiment follows the renewal sequences. A missing transaction or a rejection before inclusion can block later sequences. Recovery of an archived payroll account on the network, protocol and resource-price changes, long-term custody and a multi-year schedule remain unverified. No renewal notes are distributed to visitors.
 
 ## Build and check
 
@@ -70,7 +70,7 @@ cargo test --manifest-path contracts/stark-verifier/Cargo.toml --locked --test r
 node --test drill/account.test.mjs
 ```
 
-Compare the four optimized modules to the manifest and compare `contracts/stark-prover/target/wasm32v1-none/release/pokos_web.wasm` to [the browser module](../../web/pokos_web.wasm). The Wasm export and entropy interface belongs to a separate vendored prover workspace. Its native memory boundary needs independent review. See [NOTICE](../../NOTICE) and [the license](../stark-prover/LICENSE). The ordinary site build uses the packaged prover and never deploys contracts.
+`node drill/contracts-check.mjs` compares these builds with the deployed hashes and the browser module. It reports a verifier whose functions are only in another order as the same program. The Wasm export and entropy interface belongs to a separate vendored prover workspace. Its native memory boundary needs independent review. See [NOTICE](../../NOTICE) and [the license](../stark-prover/LICENSE). The ordinary site build uses the packaged prover and never deploys contracts.
 
 ## Calls that change something
 

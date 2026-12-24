@@ -55,84 +55,55 @@ SPA fallback, secrets or environment variables are needed. Keep deployment
 artifacts clean by building in a fresh working tree. Never publish the
 repository root, `out/`, `target/`, source checkout or the local Node service.
 
-## Deploy to Vercel
+## Release to Cloudflare
 
-The site is static. `vercel.json` already holds the build command
-(`npm ci --prefix drill --ignore-scripts --no-audit --no-fund && node drill/build-site.mjs`),
-the output directory (`web/dist`) and the seven security headers, which match the
-`_headers` file the build writes for hosts that read that format. Nothing is
-deployed by the repository itself. The maintainer runs these steps, because creating the
-project, linking it and exposing a URL each need his decision.
+This is how the public site is released. Nothing deploys automatically. The maintainer decides when to release.
 
-1. **Build and test first, from a clean checkout of the commit to ship.**
+1. **Test a clean checkout** of the commit to ship.
    ```sh
    npm ci --prefix drill --ignore-scripts --no-audit --no-fund
+   cargo build --locked --release -p lb-cli
    node --test drill/*.test.mjs
    node drill/acceptance.mjs
    node drill/build-site.mjs
    node drill/release-check.mjs
    ```
    The last command serves `web/dist` on loopback and prints
-   `Verified 7 routes and N assets ...` when it passes. The asset count changes
+   `Verified 9 routes and N assets ...` when it passes. The asset count changes
    when files are added.
-2. **Create the project** in the Vercel dashboard (import the GitHub repository)
-   or with the CLI. Set the framework preset to Other, leave the build command
-   and output directory as `vercel.json` gives them, and add no environment
-   variable. Choose a Node.js version in the project settings that your account
-   offers; the repository is developed on Node 26. This has not been tried on
-   Vercel, so read the first build log.
-3. **Preview before production.** With the CLI, from the repository root:
+2. **Check the Testnet contracts** that every new run loads.
    ```sh
-   npx vercel        # preview deployment, prints https://<preview>.vercel.app
-   npx vercel --prod # production, only after the checks below pass
+   node drill/lifetime.mjs --demo
    ```
-   `npx` downloads the CLI the first time. Do not commit the `.vercel/` folder
-   that the CLI creates; it is not in `.gitignore`.
+   Exit code 2 means they are archived or have less than 14 days left. Append
+   `--extend-testnet` or `--restore-testnet` to renew them. Otherwise the live
+   exercises stop working even though the site still loads.
+3. **Build and deploy the Worker** with the commands under
+   [Wallet service](#wallet-service). Read the dry run before the real one.
 4. **Check the deployed origin.** Use the exact HTTPS origin, with no path,
-   query or credentials:
+   query or credentials.
    ```sh
    node drill/release-check.mjs https://<origin>
    ```
    It compares every route and asset with a fresh in-memory build, the seven
-   response headers on HTML, media types, video seeking and 404 handling. A
-   preview that sits behind Vercel's sign-in wall fails this check. Turn
-   deployment protection off for the preview you test or use the production
-   origin.
+   response headers on HTML, media types, video seeking and 404 handling. New
+   content can take a minute to appear.
 5. Work through [Acceptance checks](#acceptance-checks) and
    [Wallet and operator sign-off](#wallet-and-operator-sign-off) on that origin.
-   Revert to the previous deployment if any check fails.
+   Roll back to the previous version if any check fails.
 
-The repository stays private until the maintainer decides otherwise. A Vercel deployment
-is public to anyone with the URL, so deploy only a build that has passed the
-steps above and contains no personal data.
+On the Cloudflare free plan, Worker requests and database writes each have a
+daily limit of 100,000. Heavy traffic or abuse can use them up, which stops
+wallet sign-in and the recorded videos until 00:00 UTC. The other pages are static
+assets and the Testnet exercises run in the browser, so both continue.
 
-## Deploy to Cloudflare
+## Static alternative
 
-An alternative to Vercel, also untried. The build already writes a `_headers`
-file with the same seven headers, which Cloudflare reads for static assets, so
-no code or config change is needed. Nothing is deployed by the repository
-itself; the maintainer runs these steps.
-
-1. **Build and test first**, with the same five commands as step 1 under
-   [Deploy to Vercel](#deploy-to-vercel).
-2. **Create the project** in the Cloudflare dashboard (Workers & Pages, connect
-   the GitHub repository) or deploy the built folder with the CLI:
-   ```sh
-   npx wrangler pages deploy web/dist --project-name <name>
-   ```
-   Dashboard settings: build command
-   `npm ci --prefix drill --ignore-scripts --no-audit --no-fund && node drill/build-site.mjs`,
-   output directory `web/dist`, environment variable `NODE_VERSION` set to a
-   Node version the build image offers (the repository is developed on Node 26;
-   read the first build log), and no other variable or secret.
-3. **Check the deployed origin** with `node drill/release-check.mjs https://<origin>`.
-   If Cloudflare adds its own headers or rewrites a route, the check names the
-   difference. Cloudflare serves `/review` from `review/index.html` without a
-   redirect to a trailing slash; confirm the check agrees.
-4. Work through the acceptance and sign-off sections on that origin, and keep
-   the previous deployment to roll back to.
-
-Do not commit the `.wrangler/` folder the CLI creates.
+`vercel.json` holds the build command, the output directory and the seven
+security headers for a static copy. That copy has no wallet sign-in. It has not
+been tried on Vercel, so read the first build log and run the release check
+against a preview without a sign-in wall. Any host that serves `web/dist` at the
+root over HTTPS with the headers in `_headers` should also work.
 
 ## Verify the release
 
@@ -170,7 +141,7 @@ The output includes only public hashes, ledgers and authorization outcomes.
 
 ## Acceptance checks
 
-1. Load `/`, `/protect/`, `/demo/`, `/dashboard/`, `/review/`, `/drill/`, `/docs/` and `/support/` directly over HTTPS.
+1. Load `/`, `/wallet/`, `/protect/`, `/demo/`, `/dashboard/`, `/review/`, `/drill/`, `/docs/` and `/support/` directly over HTTPS.
    Check CSP, no-sniff and referrer headers on the deployed host.
 2. Open the recorded freeze drill and filter by Rejected. Expect two events. Choose
    Recovery to inspect the recorded public successor digest.
@@ -218,7 +189,7 @@ badge as access control. Verify the extension flow with a disposable wallet
 on the actual HTTPS origin before promoting a build.
 
 Saving a baseline is opt-in. It stores public account information in local
-storage. The profile owner can inspect or change it. No login cookie is created. A tab holds browser results until closed or reloaded. The UI
+storage. The profile owner can inspect or change it. This older review at `/review` creates no login cookie. The one at `/wallet` does. A tab holds browser results until closed or reloaded. The UI
 prevents overlapping starts. The older freeze drill also spaces attempts by one minute per page.
 This is a usability safeguard. Public service quotas and provider rate
 limits still apply. Horizon and Friendbot availability, CORS, resets and
