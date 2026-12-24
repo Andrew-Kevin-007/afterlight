@@ -3,16 +3,26 @@ import assert from 'node:assert/strict';
 import {setTimeout as pause} from 'node:timers/promises';
 import {withPreview} from './browser.mjs';
 
+import {writeFileSync,mkdirSync} from 'node:fs';
+const film=process.env.AFTERLIGHT_CAPTURE==='payroll';
 const args=process.argv.slice(2).join(' ');
 if (!['--testnet','--testnet --guard','--testnet --payroll'].includes(args)) throw Error('Pass --testnet for a disposable live challenge.');
 const payroll=args.endsWith('--payroll');
+if(film){assert.ok(payroll);mkdirSync('out/film',{recursive:true});}
 const guard=args.endsWith('--guard');
 await withPreview(async (client,url)=>{
   await client.attach();
   const {js,send,errors}=client;
-  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,mobile:true,deviceScaleFactor:1});
+  await send('Emulation.setDeviceMetricsOverride',{width:film?1440:390,height:film?940:844,mobile:!film,deviceScaleFactor:1});
   await send('Network.setBlockedURLs',{urls:['https://horizon.stellar.org/*']});
   await send('Page.navigate',{url:url+'/protect?jury='+(payroll?'payroll':guard?'1':'2')});
+  async function capture(n){
+    if(!film)return;
+    await pause(950);
+    assert.ok(!await js('/\\bS[A-Z2-7]{55}\\b/.test(document.body.innerText)'));
+    const {data}=await send('Page.captureScreenshot',{format:'png'});
+    writeFileSync('out/film/'+n+'.png',Buffer.from(data,'base64'));
+  }
   const deadline=Date.now()+360000;
   let steps=0;
   while (Date.now()<deadline) {
@@ -42,10 +52,17 @@ await withPreview(async (client,url)=>{
       await js("document.querySelector('#checkRun').click()");
       while(await js("document.querySelector('#checkRun').disabled")&&Date.now()<deadline)await pause(400);
       assert.ok(await js("document.querySelector('#checkResult').textContent.startsWith('"+state.links+" transactions verified')"));
+      await capture(10);
+      if(film){
+        await js('document.getElementById("evidence").scrollIntoView()');
+        await capture(11);
+        console.log(await js('Array.from(document.querySelectorAll("#activity a"),a=>a.href)'));
+      }
       console.log('Jury chapter complete. Verified transactions',state.links);
       return;
     }
     if(state.ready) {
+      await capture(steps);
       console.log('Step',++steps,'displayed',state.balance,'receipts',state.links);
       await js("document.getElementById('go').click()");
     }

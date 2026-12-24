@@ -165,12 +165,15 @@ export function parseExit(sdk,code){
   return {owner,expiry:Number(expiry),seq:BigInt(seq)};
 }
 
-export async function finishExit(sdk,key,code,record,progress){
+// Anyone holding the public coordinates can submit this exact signer change.
+// No private key, payment operation or externally supplied envelope is accepted.
+export async function activateExit(sdk,id,code,record,progress){
+  check(sdk.StrKey.isValidEd25519PublicKey(id));
+  const key={id};
   const {owner,expiry,seq}=parseExit(sdk,code);
   const {Account,TransactionBuilder,Operation,Keypair}=sdk;
   const chain=transport(sdk),account=Keypair.fromPublicKey(owner);
-  const recipient=Keypair.random();
-  const {submit}=chain.client(recipient,(step,event)=>record({step,...event}));
+  const {submit}=chain.client(account,(step,event)=>record({step,...event}));
   const exit=new TransactionBuilder(new Account(owner,String(seq)),{fee:'10000',networkPassphrase:network})
     .addOperation(Operation.setOptions({signer:{ed25519PublicKey:key.id,weight:1}}))
     .setLedgerbounds(expiry+1,0).setTimeout(0).build();
@@ -201,6 +204,18 @@ export async function finishExit(sdk,key,code,record,progress){
   check(current.ledger>expiry&&a.seqNum===seq+1n&&hex(a.thresholds.value)==='00010101'&&
     a.signers.length===1&&s.weight===1&&s.key.type==='signerKeyTypeEd25519'&&
     hex(s.key.ed25519.value)===hex(sdk.StrKey.decodeEd25519PublicKey(key.id)));
+  return {owner,ledger:current.ledger};
+}
+
+export async function finishExit(sdk,key,code,record,progress){
+  const {owner,ledger:at}=await activateExit(sdk,key.id,code,record,progress);
+  const {seq}=parseExit(sdk,code);
+  const {Operation,Keypair}=sdk;
+  const account=Keypair.fromPublicKey(owner),recipient=Keypair.random();
+  const chain=transport(sdk);
+  const {submit}=chain.client(recipient,(step,event)=>record({step,...event}));
+  const {values:[a]}=await chain.entries([account],at);
+  check(a.seqNum===seq+1n);
   // The only signed transfer creates a fresh disposable account. A retry cannot advance the sequence.
   const tx=chain.build(account,a.seqNum,[Operation.createAccount({destination:recipient.publicKey(),startingBalance:'2'})]);
   const sig=await key.sign(tx.hash());

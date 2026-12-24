@@ -8,6 +8,8 @@ Afterlight lets you inspect a Stellar account's signing rules on Mainnet and try
 
 [Open Afterlight](https://afterlight-stellar.afterlight-stellar.workers.dev) / [Review a wallet](https://afterlight-stellar.afterlight-stellar.workers.dev/wallet) / [Run payroll](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=payroll) / [Read the guide](https://afterlight-stellar.afterlight-stellar.workers.dev/docs)
 
+[Watch the one-minute payroll run](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-payroll.webm) · [Internal release review](docs/security-review.md)
+
 ## Try it
 
 | Question | What to do |
@@ -22,6 +24,16 @@ Afterlight lets you inspect a Stellar account's signing rules on Mainnet and try
 **Safety.** Never send real funds or enter a wallet secret. Mainnet custody is disabled. Each Testnet exercise uses a separate account. A saved browser key can be used by anyone controlling that profile and lost if site data is cleared. Neither recovery path works without advance preparation. See the [security review and open release issues](docs/security-review.md).
 
 ## Independent standby exit
+
+If the backup is a separately recoverable Testnet wallet, choose **Verify a Testnet wallet instead** during setup. Keep the public address and exit code off the original device. [Activate from a clean browser](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=relay) after expiry. Anyone can relay the exact preapproved change. Only the selected signer can authorize new payments. If every copy of that key is gone, the relay cannot replace it.
+
+In the three-browser test we deleted the [setup profile after locking](https://stellar.expert/explorer/testnet/tx/66b5ce552ae2a29b1d6e80ffa60f8d38cde1acc63d4f990d7d844e19dfeb2f23). A fresh browser [activated the signer](https://stellar.expert/explorer/testnet/tx/b396b9eddff312949dec62c99267552447022b6d7e3bf4a25636ec50fdc9f45a) with no private key. The standby browser then [paid from the original account](https://stellar.expert/explorer/testnet/tx/9eeb124ae9511fb2c59795c6a4443eab7f2f9d224f8963fc4becddee15aabe78). This run used a surviving browser key. The external wallet restore flow still needs a real extension rehearsal.
+
+### Check contract storage
+
+Run `node drill/lifetime.mjs web/payroll.receipt.json` to compare the receipt's stated expiry with the live Testnet account contract and three verifier contracts. It checks instance and executable lifetimes and Wasm hashes. Exit code 2 warns of a short storage margin or an expiring or expired receipt. Use a fresh downloaded receipt after Testnet resets.
+
+The optional `--extend-testnet` and `--restore-testnet` flags spend disposable test fees. The first extends storage and the second attempts to restore missing persistent entries. Neither renews token allowances. Treat the expiry field as a claim from the file. This check cannot establish current spending authority.
 
 In the two-browser run, the [original signer was disabled](https://stellar.expert/explorer/testnet/tx/c45fbeaeb2a99e4efb87b827f20d31801b1635dd792314e58325265c918c6eef). The test destroyed the first browser profile and reloaded the second. After expiry, Stellar [installed the standby signer](https://stellar.expert/explorer/testnet/tx/b758bb67055b115bf99fb28c94c64ce8910ad2a9b42a65855f0264019885091b). The signer [sent 2 test XLM from that same address](https://stellar.expert/explorer/testnet/tx/9c64878057124f9d0579411c8811a4ad872936047b65b975543b051e90928c95) to create a disposable destination account.
 
@@ -93,6 +105,7 @@ The browser verifies the deployed Wasm against the pinned SHA-256 digest. Testne
 ```sh
 node --test drill/*.test.mjs
 node drill/release-check.mjs
+node drill/renewals-check.mjs drill/renewals.receipt.json --offline
 node scripts/browser-test.mjs
 cargo test --manifest-path contracts/account/Cargo.toml --locked --lib
 cargo fmt --check
@@ -111,6 +124,8 @@ node drill/live-account.mjs --testnet --refuse
 node scripts/live-exit.mjs --testnet
 node drill/renewals.mjs --testnet
 node drill/renewals.mjs --testnet --miss-first
+node drill/renewals.mjs --testnet --full
+node drill/restored-exit.mjs --testnet
 node scripts/live-handover.mjs --testnet
 node scripts/live-lifeboat.mjs --testnet
 node drill/lifeboat-gate.mjs --testnet ef825470f78ac7adae3e69d29aea29f2ae0204922582c14d1392be1185b9b3d1

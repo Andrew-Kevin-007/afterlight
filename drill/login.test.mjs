@@ -46,9 +46,10 @@ test('wallet login binds origin and address, consumes challenges and counts only
   };
   const msg=await challenge(true);
   assert.equal((await call('login',{signature:sign(msg+' ')})).status,401);
+  let masterWeight=1;
   t.mock.method(globalThis,'fetch',async url=>{
     assert.equal(url,'https://horizon.stellar.org/accounts/'+address);
-    return Response.json({account_id:address,signers:[{type:'ed25519_public_key',weight:1,key:address}],
+    return Response.json({account_id:address,signers:[{type:'ed25519_public_key',weight:masterWeight,key:address}],
       thresholds:{med_threshold:1,high_threshold:1,low_threshold:1},last_modified_ledger:100});
   });
   for(const consent of [false,true,true]){
@@ -66,5 +67,27 @@ test('wallet login binds origin and address, consumes challenges and counts only
     cookie=session;
     assert.equal((await call('review')).status,401);
   }
+  masterWeight=0;
+  const signature=sign(await challenge(true));
+  assert.equal((await call('login',{signature})).status,200);
+  const inactive=await (await call('review')).json();
+  assert.equal(inactive.active,false);
+  assert.equal(inactive.payments,null);
   assert.deepEqual(await totals(),{wallets:1,reviews:2});
+});
+
+test('every published clip goes through the Worker range handler',async()=>{
+  const {default:config}=await import('../cloudflare.config.ts');
+  const {files}=await import('./site.mjs');
+  const routes=config.worker.assets.runWorkerFirst;
+  const ASSETS={fetch:async()=>new Response('abcdef')};
+  const clips=files.filter(name=>/\.(mp4|webm)$/.test(name));
+  assert.ok(clips.includes('afterlight-payroll.webm'));
+  for(const name of clips){
+    const path='/'+name;
+    assert.ok(routes.some(p=>p.endsWith('*')?path.startsWith(p.slice(0,-1)):path===p),path);
+    const response=await worker.fetch(new Request('https://example.org'+path,{headers:{Range:'bytes=2-3'}}),{ASSETS});
+    assert.equal(response.status,206,path);
+    assert.equal(await response.text(),'cd');
+  }
 });

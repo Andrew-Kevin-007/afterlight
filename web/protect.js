@@ -410,8 +410,9 @@ if(receiving||payroll){
   };
 }
 
-if(part==='standby'||part==='exit'){
+if(part==='standby'||part==='exit'||part==='relay'){
   document.querySelectorAll('.verification details').forEach(item=>item.hidden=true);
+  const relay=part==='relay';
   const standby=part==='standby',input=el('exitInput'),address=el('backupAddress'),erase=el('eraseExit');
   document.querySelector('.protection').classList.add('receiving');
   el('guardMode').hidden=true;
@@ -430,6 +431,39 @@ if(part==='standby'||part==='exit'){
   el('exitLabel').textContent=standby?'Exit code from the first device':'Standby public address (G...)';
   input.disabled=standby;
   go.textContent=standby?'Create or open standby key':'Set up test account';
+  if(relay){
+    el('relayLabel').hidden=false;
+    el('pairGuide').hidden=true;
+    document.title=el('title').textContent='Activate a backup from any browser.';
+    el('prompt').textContent='Use the public address and exit code saved at setup. Stellar will accept only the signer chosen before the device was lost.';
+    el('exitLabel').textContent='Exit code';
+    go.textContent='Activate Testnet backup';
+    el('consent').textContent='This submits a public signer change after expiry. No payment is sent. You still need control of the chosen backup key to spend.';
+  }
+  const choose=el('chooseStandby');
+  if(!standby&&!relay){
+    choose.hidden=el('standbyHelp').hidden=false;
+    choose.onclick=async()=>{
+      if(running)return;
+      running=go.disabled=choose.disabled=input.disabled=true;
+      status('Select a dedicated Testnet account and sign the wallet check.');
+      try{
+        const {selectWallet,verifyWallet}=await import('./wallet.mjs');
+        const signal=AbortSignal.timeout(110000);
+        const wallet=await selectWallet('test',signal);
+        await loadSdk();
+        await verifyWallet(wallet,signal,globalThis.StellarSdk.Keypair);
+        input.value=wallet.address;
+        input.readOnly=true;
+        choose.textContent='Choose another Testnet wallet';
+        status('Wallet verified. Confirm you can restore it independently before setting up this test account.');
+      }catch{
+        input.value='';
+        input.readOnly=false;
+        status('Could not verify the standby wallet. Choose Testnet in your wallet or use the standby page.');
+      }finally{running=go.disabled=choose.disabled=input.disabled=false;}
+    };
+  }
   let key;
   erase.onclick=async()=>{
     if(running||!confirm('Remove this standby key? Any account depending on it may become inaccessible.'))return;
@@ -441,13 +475,25 @@ if(part==='standby'||part==='exit'){
   };
   go.onclick=async()=>{
     if(running)return;
-    running=go.disabled=input.disabled=erase.disabled=true;
+    running=go.disabled=input.disabled=erase.disabled=choose.disabled=true;
     status('Checking Testnet setup...');
     try{
       await loadSdk();
       const sdk=globalThis.StellarSdk;
-      const {standbyKey,prepareExit,finishExit}=await import('./continuity.mjs');
-      if(!standby){
+      const {standbyKey,prepareExit,finishExit,activateExit}=await import('./continuity.mjs');
+      if(relay){
+        const field=el('relayAddress');
+        const id=field.value.trim();
+        if(!sdk.StrKey.isValidEd25519PublicKey(id))return status('Check the public standby address.');
+        field.disabled=true;
+        try{
+          const {owner,ledger}=await activateExit(sdk,id,input.value.trim(),eventRow,status);
+          go.hidden=true;
+          el('title').textContent='Backup active.';
+          el('prompt').textContent='Stellar confirmed the backup signer on '+short(owner)+' at ledger '+ledger+'.';
+          status('No payment was sent. Use the backup signer to authorize future payments.');
+        }finally{field.disabled=go.hidden;}
+      }else if(!standby){
         if(!sdk.StrKey.isValidEd25519PublicKey(input.value.trim()))return status('Enter the public address from the standby page.');
         address.textContent=await prepareExit(sdk,input.value.trim(),eventRow);
         go.hidden=true;
@@ -468,6 +514,7 @@ if(part==='standby'||part==='exit'){
     }catch{status('Could not confirm this step. Check the device, code and ledger history before retrying.');}
     finally{
       running=go.disabled=erase.disabled=false;
+      choose.disabled=go.hidden;
       input.disabled=go.hidden||(standby&&!key);
     }
   };

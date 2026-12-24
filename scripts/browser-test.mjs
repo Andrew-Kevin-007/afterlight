@@ -766,6 +766,17 @@ async function exercise(client,origin){
   await js('chooseFile({limits:{...settings.limits,high_threshold:2}})');
   assert.match(await text('difference'),/changes threshold from 2 to 1/);
   await layout('/wallet',320);
+  for(const mode of ['relay','exit']){
+    await open('/protect?jury='+mode);
+    await waitFor('document.querySelector("#go:enabled")?.checkVisibility()');
+    assert.equal(await js('document.querySelector("#chooseStandby").checkVisibility()'),mode==='exit');
+    assert.equal(await js('document.querySelector("#relayAddress").checkVisibility()'),mode==='relay');
+    await layout('/protect?jury='+mode,320);
+    await click('go');
+    await waitFor('document.querySelector("#go:enabled")?.checkVisibility()');
+    assert.match(await text('progress'),/address/);
+    assert.equal(await js('readCount'),0);
+  }
   await open('/protect?jury=receiver');
   await waitFor('document.querySelector("#go:enabled")?.checkVisibility()');
   assert.equal(await js('document.querySelector("#rememberKey").checked'),false);
