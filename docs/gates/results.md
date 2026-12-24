@@ -48,7 +48,7 @@ Step 0 used the portable MinGW toolchain instead of the MSVC build tools (Kevin,
   - Pin `stellar-accounts` to main revision `a3725b841f2209cb686e7597258b71e852c928f1` (unreleased): the v0.8.0 tag pins soroban-sdk 28, which has no ML-DSA host functions.
   - External signer keys are capped at 256 bytes, so an ML-DSA signer stores SHA-256(public key) and the public key travels with the signature.
   - The caller picks the context rule, so every rule on the account must carry the family policy.
-- **Freeze mechanics (6.4):** the mechanics work as designed. **The design is unsafe as written** (row 2+0). The measured fix is CAP-21 `extraSigners` = a CAP-40 signed-payload signer of the canary key over SHA-256("LIFEBOAT/FREEZE-TRIGGER/v1" || network_id || status_contract_id). **Not applied: it changes the design and awaits Kevin.**
+- **Freeze mechanics (6.4):** the mechanics work as designed. **The design is unsafe as written** (row 2+0). The measured fix is CAP-21 `extraSigners` = a CAP-40 signed-payload signer of the canary key over SHA-256("LIFEBOAT/FREEZE-TRIGGER/v1" || network_id || status_contract_id). Applied afterwards in design section 6.4, `contracts/recovery` and `crates/lb-chain`; rows 2+a to 2+e are the evidence.
 - **PoKoS settings:** log blowup 10 (fixed); pinned revision `b86c9a2c86524e8c0c9f8e23f3acafb2061ac20b`. A machine running `prove` needs about 8 GB of RAM; the README must say so.
 - **CAP-72 prototype search:** pull requests in `stellar-core`, `rs-soroban-env` and `stellar-xdr` for "CAP-72", "CAP-0072", "contract signers for G-accounts" and "delegated signer account", and their branch names. No prototype found by these searches; forks and other repositories were not checked.
 

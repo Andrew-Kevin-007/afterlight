@@ -762,3 +762,6 @@ mod payroll_tests {
         assert_eq!(c.try_settle(&2), Err(Ok(Failure::Expired)));
     }
 }
+
+#[cfg(test)]
+mod archival;

@@ -102,7 +102,7 @@ el('checkRun').onclick=async()=>{
   result.textContent='Reading transactions and checking their outcomes against Stellar Testnet…';
   try{
     const {verifyAccountReceipt}=await import('./verify-account.mjs');
-    const count=await verifyAccountReceipt(session.receipt());
+    const {count}=await verifyAccountReceipt(session.receipt());
     result.textContent=count+' transactions verified on Stellar. '+(payroll?'Both invoices settled once across recovery. Both old keys failed.':guard?
       'The over-cap request revoked one permission. A different app paid next.':
       'Both old payments failed. The replacement paid from the same address.')+

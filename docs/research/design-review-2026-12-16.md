@@ -1,5 +1,7 @@
 # Design review, 2026-12-16
 
+> Historical, December 2026. It describes an earlier design. See the [README](../../README.md) and the [security review](../security-review.md) for the current state.
+
 A read-only adversarial pass over the design before the day-1 gates. **Nothing here has changed the design.** Fixes are applied only after Kevin approves them, with gate evidence where a gate can measure it.
 
 ## Design flaws (each survived a second, refuting reviewer)

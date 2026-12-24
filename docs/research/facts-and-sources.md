@@ -46,7 +46,7 @@ Everything here was read on 2026-12-16 unless marked otherwise. "Unverified" mea
   - a submission that exposes secrets or private keys, contains malware, or infringes rights.
 - **Who can enter:**
   - Age 18 or over.
-  - Not in a comprehensively US-sanctioned country or region. India is not one, so Kevin is eligible.
+  - Not in a comprehensively US-sanctioned country or region.
   - Not on sanctions lists, and not living where holding cryptocurrency is illegal.
   - Not SDF staff, Stellar Hacks staff or judges, or their family.
 - **Winner verification (rules, section 7):**
@@ -85,9 +85,9 @@ Everything here was read on 2026-12-16 unless marked otherwise. "Unverified" mea
 - **Docs for agents:**
   - https://developers.stellar.org/llms.txt
   - Stellar Skills: https://skills.stellar.org/
-  - Raven MCP server: https://raven.stellar.org/mcp. Connecting it changes the Claude configuration, so ask Kevin first.
+  - Raven MCP server: https://raven.stellar.org/mcp.
   - Building with AI: https://developers.stellar.org/docs/build/building-with-ai
-- **Prior-work search:** Stellar Ecosystem DB, https://github.com/lumenloop/stellar-ecosystem-db. Not searched yet; do it on 17 Dec.
+- **Prior-work search:** Stellar Ecosystem DB, https://github.com/lumenloop/stellar-ecosystem-db. Not searched.
 - **Tools:** Stellar Lab (https://lab.stellar.org) for inspecting transactions and funding testnet accounts. Explorer links: stellar.expert testnet.
 
 ## 3. Testnet limits (Stellar Lab, Network limits, testnet selected)

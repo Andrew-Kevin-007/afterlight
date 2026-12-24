@@ -26,7 +26,7 @@ node drill/payroll.mjs verify web/payroll.receipt.json
 node drill/live-account.mjs --testnet --payroll
 ~~~
 
-The first verification reads public Testnet RPC history. The final command writes public disposable transactions. The [receipt](../web/payroll.receipt.json) includes public addresses and hashes. Only 13 transactions were included. The original key refusal happened before ledger inclusion. The validator checks the specific trace, including fixed recipients and transfer events. Local grant counts are client observations. Testnet history may expire.
+The verification reads public Testnet records. RPC keeps them for seven days, then the checker uses Horizon and the results saved in the receipt. The final command writes public disposable transactions. The [receipt](../web/payroll.receipt.json) includes public addresses and hashes. Only 13 transactions were included. The original key refusal happened before ledger inclusion. The validator checks the specific trace, including fixed recipients and transfer events. Local grant counts are client observations. A Testnet reset would remove the records.
 
 ## Independent worker and second device
 

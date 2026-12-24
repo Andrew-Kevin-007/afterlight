@@ -1,5 +1,7 @@
 # Landing frames
 
+> Retired workflow for an earlier home page. The current media and its sources are in [art direction](art-direction.md).
+
 The home page has seven replaceable frames.
 
 - F1 and F2 have no media yet. Until their files exist, each shows a striped placeholder labelled with its code, its size and its file name.

@@ -1,5 +1,7 @@
 # Afterlight design
 
+> Historical design, 16 December 2026. Much of it was not built, and the drill needs Node as well as Rust. For the current product see the [README](../../../README.md) and the [account contract](../../../contracts/account/README.md).
+
 **Status:** direction approved by Kevin on 2026-12-16 ("finalise the idea ... we can start building right away"). This is the build specification.
 - Start from the setup notes. They give the order of work: setup, then the day-1 gates (`docs/gates/day1-gates.md`), then `superpowers:writing-plans` on this document.
 
@@ -77,10 +79,6 @@ Afterlight proposes an answer to the open parts:
     - hidden or misleading content aimed at the judging;
     - fake or borrowed on-chain evidence;
     - using several entrant accounts.
-  - Eligibility: India is not excluded. The winning project's payee must, within 14 days of notice:
-    - pass an identity check (Didit: photo ID and live selfie);
-    - give a Stellar address they control;
-    - file a tax form (W-8BEN for non-US persons).
 - **Machine (checked 2026-12-16).** Windows 11, 16 GB RAM, i7-12650H (16 threads), 236 GB free on D: and 147 GB on C:.
   - Present: Node 26.15 (`<TOOLS_DIR>\nodejs`), Python 3.13 (`<TOOLS_DIR>\Python`), Git (`<TOOLS_DIR>\Git`).
   - **Missing:** Rust, the Stellar CLI, the MSVC C++ build tools that Rust needs on Windows, Docker, and a working WSL. Only the WSL stub is present; it fails with `Wsl/CallMsi/Install/REGDB_E_CLASSNOTREG`.
@@ -600,8 +598,6 @@ Then deepen, in this order:
 | 26 Dec | README, AGENTS.md, video script; security review and fixes. |
 | 27 Dec | Feature freeze. Fresh-clone run of the one command on a clean machine or account. Optional video. |
 | 28 Dec | Kevin makes the repository public (his yes) and submits on DoraHacks himself. The repository as it stands at the deadline is what gets judged. |
-
-Plan the days around Kevin's working hours, which are in his memory.
 
 ## 12. What is left to the builder
 - Contract internals, storage layout and naming; whether `lb-succession` is split.

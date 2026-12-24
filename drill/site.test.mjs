@@ -1,6 +1,5 @@
 import {createHash} from 'node:crypto';
 import {integrity} from '../web/sdk.mjs';
-import {sdk} from './site.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
@@ -37,7 +36,7 @@ test('the freeze drill signs for testnet',()=>{
 });
 
 test('public reads and sample pages avoid signing code and the lazy loader pins its exact bytes',()=>{
-  const hash=createHash('sha384').update(readFileSync(new URL(vendor.get('stellar-sdk.js'),sdk))).digest('base64');
+  const hash=createHash('sha384').update(readFileSync(vendor.get('stellar-sdk.js'))).digest('base64');
   assert.equal(integrity,'sha384-'+hash);
   for(const path of routes.keys())assert.doesNotMatch(page(path,true),/<script[^>]+src="\/stellar-sdk\.js"/);
   for(const file of ['network.mjs','rehearsal.mjs','policy.mjs','lookup.js','demo.js','handover.mjs','receipt.mjs']){

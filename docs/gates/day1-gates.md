@@ -1,5 +1,7 @@
 # Day-1 gates
 
+> Historical, December 2026. It describes an earlier design. See the [README](../../README.md) and the [security review](../security-review.md) for the current state.
+
 **When:** 17 Dec 2026.
 **Why:** the design depends on numbers and behaviours nobody has measured yet. Measure them before writing the implementation plan, so the plan isn't built on guesses.
 

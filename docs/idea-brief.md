@@ -48,7 +48,7 @@ Idea brief for Stellar Hacks: Full Orbit (DoraHacks 2507). Drafted 2026-12-16 fo
 - While Ed25519 is still safe, a classic account signs a binding to the hash of its future post-quantum keys.
 - Wallets and contracts can honor the binding now. It is also the record of intent that a protocol-level recovery could rely on later.
 
-### 3.4 Recovery (a Stage 3 rehearsal that is quantum-proof)
+### 3.4 Recovery (a Stage 3 rehearsal built from hash-based proofs)
 1. **Commit:** post `hash(seed ‖ new public keys ‖ salt)`. It reveals nothing.
 2. **Wait** a fixed number of ledgers.
 3. **Reveal:** the contract recomputes the address from the seed (SHA-512 plus one Ed25519 point multiplication) and checks the commitment. The earliest valid commitment wins, and the new signers are installed.
@@ -57,7 +57,7 @@ Idea brief for Stellar Hacks: Full Orbit (DoraHacks 2507). Drafted 2026-12-16 fo
 - **Caveats:**
   - A seed reused on another Ed25519 blockchain would be exposed there.
   - A key stored only as the expanded signing number, with no seed, cannot use this route.
-- **Optional convenience path for lost passkeys, not quantum-proof:** Aha's ZK verifier, if its licence allows, clearly labelled as such.
+- **Optional convenience path for lost passkeys, without hash-based proofs:** Aha's ZK verifier, if its licence allows, clearly labelled as such.
 
 ### 3.5 Fee relay
 - A relayer pays the network fee and the account repays it inside the contract, so the user's funds never depend on an Ed25519 key the user holds.
@@ -94,7 +94,7 @@ Idea brief for Stellar Hacks: Full Orbit (DoraHacks 2507). Drafted 2026-12-16 fo
 | EGEKEY | Hardware wallet signing ML-DSA on testnet | Complementary: a lattice-family signer |
 | Perch `perch-mldsa-verifier` | ML-DSA verifier library using the host function | Building block |
 | SDF ML-DSA smart wallet example | Reference account | Building block |
-| Aha ZK recovery proposal ($190K, May 2026) | Recovery for lost passkeys on smart accounts, pairing-based (BN254) | Ours is quantum-proof and covers classic and dormant accounts |
+| Aha ZK recovery proposal (May 2026) | Recovery for lost passkeys on smart accounts, pairing-based (BN254) | Ours uses hash-based proofs and covers classic and dormant accounts |
 | DeFiLlama quantum readiness | Chain-level scorecard | Ours works at account level |
 
 Nothing I found publicly covers the canary auto-switch, the family-threshold policy, hash-only recovery for classic accounts, RWA-aware migration, account-level readiness, or a live drill. What I checked: SDF and Build on Stellar posts on X, X searches, and web searches. The 214 DoraHacks submissions are private, so not everything could be checked.

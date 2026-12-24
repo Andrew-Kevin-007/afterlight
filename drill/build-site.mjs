@@ -4,7 +4,7 @@ import {integrity} from '../web/sdk.mjs';
 import {milestones} from '../web/timeline.mjs';
 import {join, relative} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
-import {web, routes, files, page, policy, vendor, sdk} from './site.mjs';
+import {web, routes, files, page, policy, vendor} from './site.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 export const headers = {
@@ -25,10 +25,10 @@ function parts(path) {
 
 // Check each parent as well as the file. A symlinked directory can otherwise
 // redirect an apparently public asset to a private location.
-function source(dir, name) {
-  const path = fileURLToPath(dir);
+function source(url) {
+  const name = relative(root, fileURLToPath(url)).replaceAll('\\', '/');
   let current = root;
-  for (const part of [...parts(relative(root, path).replaceAll('\\', '/')), ...parts(name)]) {
+  for (const part of parts(name)) {
     current = join(current, part);
     if (lstatSync(current).isSymbolicLink()) throw Error('Linked build source: '+name);
   }
@@ -67,22 +67,22 @@ export function manifest() {
     if (entries.has(name)) throw Error('Duplicate build path: '+name);
     entries.set(name, typeof value === 'string' ? Buffer.from(value.replaceAll('\r\n', '\n')) : value);
   }
-  for (const template of ['console.html','live.html','shell.html','public.html','workspace.html']) source(web, template);
+  for (const template of ['console.html','live.html','shell.html','public.html','workspace.html']) source(new URL(template, web));
   for (const [path, file] of routes) {
-    source(web, file);
+    source(new URL(file, web));
     add(path === '/' ? 'index.html' : path.slice(1)+'/index.html', page(path, true));
   }
   for (const name of files) {
     const text = /\.(?:css|m?js|txt|svg|json|html)$/i.test(name);
-    add(name, readFileSync(source(web, name), text ? 'utf8' : null));
+    add(name, readFileSync(source(new URL(name, web)), text ? 'utf8' : null));
   }
-  for (const [name, src] of vendor) add(name, readFileSync(source(sdk, src), 'utf8'));
+  for (const [name, url] of vendor) add(name, readFileSync(source(url), 'utf8'));
   // Verify the published bytes here too. A release with a mismatched vendor
   // bundle would disable the wallet and rehearsal after the user consents.
   if ('sha384-'+createHash('sha384').update(entries.get('stellar-sdk.js')).digest('base64') !== integrity) {
     throw Error('Stellar SDK integrity mismatch');
   }
-  add('report.json', publicReport(readFileSync(source(new URL('../out/example/',web), 'report.json'), 'utf8')));
+  add('report.json', publicReport(readFileSync(source(new URL('../out/example/report.json', web)), 'utf8')));
   // A top-level 404 prevents a missing API path from serving the home page.
   add('404.html', '<!doctype html><html lang="en"><meta charset="utf-8"><title>Page unavailable | Afterlight</title><h1>Page unavailable</h1><a href="/">Return to Afterlight</a></html>\n');
   add('_headers', '/*\n'+Object.entries(headers).map(([key,value]) => '  '+key+': '+value+'\n').join(''));

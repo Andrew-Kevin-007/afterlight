@@ -29,21 +29,23 @@ If the backup is a separately recoverable Testnet wallet, choose **Verify a Test
 
 In the three-browser test we deleted the [setup profile after locking](https://stellar.expert/explorer/testnet/tx/66b5ce552ae2a29b1d6e80ffa60f8d38cde1acc63d4f990d7d844e19dfeb2f23). A fresh browser [activated the signer](https://stellar.expert/explorer/testnet/tx/b396b9eddff312949dec62c99267552447022b6d7e3bf4a25636ec50fdc9f45a) with no private key. The standby browser then [paid from the original account](https://stellar.expert/explorer/testnet/tx/9eeb124ae9511fb2c59795c6a4443eab7f2f9d224f8963fc4becddee15aabe78). This run used a surviving browser key. The external wallet restore flow still needs a real extension rehearsal.
 
-### Check contract storage
-
-Run `node drill/lifetime.mjs web/payroll.receipt.json` to compare the receipt's stated expiry with the live Testnet account contract and three verifier contracts. It checks instance and executable lifetimes and Wasm hashes. Exit code 2 warns of a short storage margin or an expiring or expired receipt. Use a fresh downloaded receipt after Testnet resets.
-
-The optional `--extend-testnet` and `--restore-testnet` flags spend disposable test fees. The first extends storage and the second attempts to restore missing persistent entries. Neither renews token allowances. Treat the expiry field as a claim from the file. This check cannot establish current spending authority.
-
 In the two-browser run, the [original signer was disabled](https://stellar.expert/explorer/testnet/tx/c45fbeaeb2a99e4efb87b827f20d31801b1635dd792314e58325265c918c6eef). The test destroyed the first browser profile and reloaded the second. After expiry, Stellar [installed the standby signer](https://stellar.expert/explorer/testnet/tx/b758bb67055b115bf99fb28c94c64ce8910ad2a9b42a65855f0264019885091b). The signer [sent 2 test XLM from that same address](https://stellar.expert/explorer/testnet/tx/9c64878057124f9d0579411c8811a4ad872936047b65b975543b051e90928c95) to create a disposable destination account.
 
 The standby key is an ordinary Ed25519 signer with full authority once activated. This exercise assumes a surviving second browser, a matching exit code and a valid preauthorized transaction. Read [Stellar's signer documentation](https://developers.stellar.org/docs/learn/fundamentals/transactions/signatures-multisig) before evaluating this tradeoff.
+
+### Check contract storage
+
+Stellar archives contract storage that nobody extends. `node drill/lifetime.mjs web/payroll.receipt.json` compares a receipt's stated expiry with its live Testnet account contract and three verifier contracts, and checks every Wasm hash. `node drill/lifetime.mjs --demo` reports the code that each new public run loads. Exit code 2 means the storage is archived, close to lapsing or too short for the receipt, or that the receipt's spending approval has ended, as it has for this sample. Use a fresh receipt after a Testnet reset.
+
+The optional `--extend-testnet` and `--restore-testnet` flags spend disposable test XLM. Both split the work into several transactions. Restoring writes every entry: a dormant payroll account and its verifiers hold 300,052 bytes, and one Testnet transaction may write 132,096. Extension aims for 90 days and is held back by its rent, because one transaction can pay at most 429 XLM. If 90 days cost more, it buys less time. A repeated run continues where the last one stopped. Neither renews token allowances. Treat the expiry field as a claim from the file. This check cannot establish current spending authority.
 
 ## Payroll evidence
 
 [Invoice A](https://stellar.expert/explorer/testnet/tx/aa5538f5ed3f23e5cdd9717fc955d07d886fdc9f8562207d9f18a2c2973942ba) / [Recovery](https://stellar.expert/explorer/testnet/tx/eb72deeb8e1548799b86ecbb32684cdfb43d97e95ce7c5e10470a101db4a986f) / [A skipped](https://stellar.expert/explorer/testnet/tx/ccd130039acb1b89e2e05907038826a4a0eb9afe60e0d144688427bbbd45231b) / [B paid](https://stellar.expert/explorer/testnet/tx/7d956e54007ae687a7c78855148671ed9823eeb4ccfa49aba5bbf013d0292305) / [Independent retry skipped](https://stellar.expert/explorer/testnet/tx/322a90b34825ad8e7ee9bfaadbbf482265cfc33f0294510e12ed90085ad96162).
 
-With Node 26 and the drill dependencies installed, verify the public receipt with `node drill/payroll.mjs verify web/payroll.receipt.json`. This checks the 13 included calls in that trace. The CLI can also relay an already approved invoice from an independently funded disposable Testnet account. See [the operating instructions](docs/submission.md).
+With Node 26 and the drill dependencies installed, verify the public receipt with `node drill/payroll.mjs verify web/payroll.receipt.json`. This checks the 13 included calls in that trace. Testnet RPC keeps seven days of history. After that the checker reads Horizon, and each result saved in the receipt must match the hash that Stellar recorded. The CLI can also relay an already approved invoice from an independently funded disposable Testnet account. See [the operating instructions](docs/submission.md).
+
+A second payroll run, [its receipt](drill/payroll-lapse.receipt.json), was saved on 24 December and nothing extends it. Its account contract stays live until ledger 6533994, about 31 December. After that, `node drill/lifetime.mjs drill/payroll-lapse.receipt.json` reports the account as archived. Restoring it has not been run yet.
 
 ## How to run
 
@@ -60,7 +62,7 @@ npm ci --prefix drill --ignore-scripts --no-audit --no-fund
 node drill/build-site.mjs && node drill/preview.mjs
 ```
 
-Open [Afterlight](http://127.0.0.1:4191/) or go straight to the [live challenge](http://127.0.0.1:4191/protect). Use a secure context and a browser with WebCrypto ML-DSA-65 for the full challenge. The [product film](docs/art-direction.md) replays a completed session. In the [console](http://127.0.0.1:4191/dashboard), choose **Check records with Stellar** to read the actual transactions, or **New run** to start from scratch.
+Open [Afterlight](http://127.0.0.1:4191/) or go straight to the [live challenge](http://127.0.0.1:4191/protect). Use a secure context and a browser with WebCrypto ML-DSA-65 for the full challenge. The [one-minute film](web/afterlight-payroll.webm) replays a completed session ([capture notes](docs/art-direction.md)). In the [console](http://127.0.0.1:4191/dashboard), choose **Check records with Stellar** to read the actual transactions, or **New run** to start from scratch.
 
 | Try | What to check |
 | --- | --- |
@@ -102,8 +104,13 @@ The browser verifies the deployed Wasm against the pinned SHA-256 digest. Testne
 
 ## Check the build
 
+Some JavaScript tests call the native prover, so build it first.
+
 ```sh
+npm ci --prefix drill --ignore-scripts --no-audit --no-fund
+cargo build --locked --release -p lb-cli
 node --test drill/*.test.mjs
+node drill/build-site.mjs
 node drill/release-check.mjs
 node drill/renewals-check.mjs drill/renewals.receipt.json --offline
 node scripts/browser-test.mjs
@@ -135,6 +142,10 @@ For the contract build use Stellar CLI 30.0.1 and Rust 1.100.1 with wasm32v1-non
 
 ## Architecture and prior work
 
-[Implementation and review plan](docs/superpowers/plans/2026-12-21-live-handover.md) · [Static deployment](docs/deployment.md) · [Signer analysis SDK](docs/sdk.md) · [Original freeze and committee evidence](docs/verification.md)
+[Implementation and review plan](docs/superpowers/plans/2026-12-21-live-handover.md) · [Deployment](docs/deployment.md) · [Signer analysis SDK](docs/sdk.md) · [Original freeze and committee evidence](docs/verification.md)
 
 The earlier policy tools at `/review` include explicitly labelled models. The archived exercise at `/drill` left the original funds locked. Neither supplies outcomes to the live handover or recovery paths. The [original recovery plan](docs/superpowers/plans/2026-12-17-afterlight.md) documents the native Rust CLI, historical checkpoint and committee evidence.
+
+## License
+
+[Apache-2.0](LICENSE). The recovery prover adapts [ed25519-pokos](https://github.com/solana-program/ed25519-pokos-program) and the verifier contracts follow [Plonky3](https://github.com/Plonky3/Plonky3). See [NOTICE](NOTICE). Report a vulnerability as described in [SECURITY.md](SECURITY.md).

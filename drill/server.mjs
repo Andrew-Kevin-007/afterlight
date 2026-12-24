@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync, lstatSync } from 'node:fs';
 import { fork, execFile } from 'node:child_process';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-import {web,routes,files,page,policy,vendor,sdk,serveAsset} from './site.mjs';
+import {web,routes,files,page,policy,vendor,serveAsset} from './site.mjs';
 const root = new URL('../out/', import.meta.url);
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const assets=new Map([...files,...vendor.keys()].map(name=>['/'+name,name]));
@@ -97,7 +97,7 @@ export function dashboard(start=launch) {
       if(routes.has(path)) return send(200,page(path),'text/html');
       if (assets.has(path)) {
         const file=assets.get(path);
-        const url=vendor.has(file)?new URL(vendor.get(file),sdk):new URL(file,web);
+        const url=vendor.get(file)??new URL(file,web);
         if(!existsSync(url)) return send(404,{error:'Asset unavailable'});
         return serveAsset(req,res,file,readFileSync(url));
       }

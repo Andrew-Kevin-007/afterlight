@@ -98,8 +98,9 @@ verify.onclick = async () => {
       const {loadSdk}=await import('./sdk.mjs');
       const {verifyAccountReceipt}=await import('./verify-account.mjs');
       await loadSdk();
-      const count=await verifyAccountReceipt(accountRun);
-      if(index===current)byId('match').textContent=count+' transactions match, including both revoked permissions.';
+      const {count,stopped}=await verifyAccountReceipt(accountRun);
+      if(index===current)byId('match').textContent=count+' transactions match. Both old requests failed after recovery replaced their permissions.'+
+        (stopped?' Recovery came before the waiting 300 XLM could leave.':'');
       return;
     }
     const {corroborate} = await import('./network.mjs');
@@ -124,7 +125,7 @@ if (receiptForm) {
     submit.disabled = picker.disabled = true;
     let report;
     try {
-      if (!file || file.size > 16384) throw Error();
+      if (!file || file.size > 32768) throw Error();
       const {verifyHandover, validateHandover} = await import('./verify-handover.mjs');
       const input=JSON.parse(await file.text());
       if(input.format==='afterlight-account-v1'){
@@ -133,9 +134,11 @@ if (receiptForm) {
         output.textContent='Checking the account, payments and recovery proof transaction…';
         const {loadSdk}=await import('./sdk.mjs');
         await loadSdk();
-        const count=await verifyAccountReceipt(report);
-        output.textContent=count===13?'13 transactions match. Invoice A settled once and its retry moved nothing. Invoice B settled during recovery.':count===7?'7 transactions match. App 1 was disconnected without a transfer. A different app then paid from the same address.':
-          count+' transaction records match. The same account paid after recovery. Both old requests failed with the revoked-permission code. Local grant counts and the pre-inclusion refusal cannot be verified from the ledger.';
+        const {count,stopped}=await verifyAccountReceipt(report);
+        output.textContent=count===13?'13 transactions match. Invoice A settled once and its retry moved nothing. Invoice B settled during recovery.':count===7?'7 transactions match. The over-cap request moved nothing and ended that app’s permission. A different app then paid from the same address.':
+          count+' transactions match. Two requests for the replaced permissions failed on the ledger, then the same account paid. '+
+          (count===12?'The waiting 300 XLM left before the recovery.':stopped?'Recovery came before the waiting 300 XLM could leave.':'The waiting 300 XLM could have left before the recovery. This receipt would not show it.')+
+          ' The ledger cannot confirm who signed the refused requests, the number of local grants or the refusal at submission.';
         return;
       }
       report = validateHandover(input);
@@ -152,7 +155,7 @@ if (receiptForm) {
     } catch {
       output.textContent = report
         ? 'Could not verify the receipt. Check the file and connection. Testnet history can expire.'
-        : 'Choose a complete Afterlight receipt (up to 16 KB). No hashes were sent.';
+        : 'Choose a complete Afterlight receipt (up to 32 KB). No hashes were sent.';
     } finally {
       submit.disabled = picker.disabled = false;
     }

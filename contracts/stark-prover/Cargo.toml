@@ -1,6 +1,6 @@
 # The proof of the old secret: `air` (the statement, shared with `contracts/stark-verifier`),
 # `prover`, and `web`, which wraps the prover as one import-free Wasm module for a browser.
-# `air` and `prover` are Anza's; the readme lists every change. This is its own workspace.
+# `air` and `prover` are Anza's; every changed file starts with "Changed for Afterlight". Own workspace.
 [workspace]
 resolver = "2"
 members = ["air", "prover", "web"]
@@ -10,7 +10,7 @@ version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
 authors = ["Anza Maintainers <maintainers@anza.xyz>"]
-repository = "https://github.com/anza-xyz/ed25519-pokos-program"
+repository = "https://github.com/solana-program/ed25519-pokos-program"
 homepage = "https://anza.xyz/"
 
 [workspace.lints.rust]
