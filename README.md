@@ -45,6 +45,8 @@ The optional `--extend-testnet` and `--restore-testnet` flags spend disposable t
 
 With Node 26 and the drill dependencies installed, verify the public receipt with `node drill/payroll.mjs verify web/payroll.receipt.json`. This checks the 13 included calls in that trace. Testnet RPC keeps seven days of history. After that the checker reads Horizon, and each result saved in the receipt must match the hash that Stellar recorded. The CLI can also relay an already approved invoice from an independently funded disposable Testnet account. See [the operating instructions](docs/submission.md).
 
+A second payroll run, [its receipt](drill/payroll-lapse.receipt.json), was saved on 24 December and nothing extends it. Its account contract stays live until ledger 6533994, about 31 December. After that, `node drill/lifetime.mjs drill/payroll-lapse.receipt.json` reports the account as archived. Restoring it has not been run yet.
+
 ## How to run
 
 [Start the two-part jury demo](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=1). Disconnect one app and keep another paying, then recover a separate account with 1,000 app permissions. Use **Verify on Stellar** at the end of each part. Download each receipt before changing pages. [Read the walkthrough](https://afterlight-stellar.afterlight-stellar.workers.dev/docs#jury).
