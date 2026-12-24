@@ -1,5 +1,6 @@
 import {accountTransport} from './account-transport.mjs';
 import {browserProof} from './account-proof.mjs';
+import {changeByte} from './proof-check.mjs';
 import {dailyKey, digests, check, hex, issueGrants, network, random32, unit} from './account-keys.mjs';
 
 // One disposable session. None of the returned data can sign a request.
@@ -14,7 +15,7 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
   const {call,bytes,struct,to,asset,transaction,inspect} = chain;
   const stop = random32();
   let daily, replacement, grants = [], identity, state, waitingId, probes;
-  let busy = false, next = 'start', settled = 0n, grantEpoch, initial, released = false;
+  let busy = false, next = 'start', settled = 0n, grantEpoch, initial, evidence, released = false;
   const snapshots = [];
   const digest = () => digests(sdk,identity.contract,identity.owner,state.account.label);
   const emit = (text) => onProgress?.(text);
@@ -149,7 +150,9 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
       const context = digest().context(replacement.key);
       await validate(call('context',bytes(replacement.key)),context);
       emit('Making your recovery proof on this device…');
+      const started = performance.now();
       const envelope = await proof(chain.proofInput(),context);
+      const ms = performance.now() - started;
       check(hex(envelope.subarray(72,104)) === hex(sdk.StrKey.decodeEd25519PublicKey(identity.owner)));
       const possession = await replacement.sign('RECOVER',context);
       emit('Waiting for Stellar to verify the proof and close all old permissions…');
@@ -158,6 +161,7 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
       await refresh();
       check(mode() === 'Pending' && state.account.recovery[1].ready_time === ready &&
         state.epoch === grantEpoch+1 && state.managed === 0n && state.payments.length === 0);
+      evidence = {envelope,context,ms,valid:false};
       next = payroll?'resumeBatch':'finish';
     },
     async finish() {
@@ -204,6 +208,20 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
         const envelope=await proof(chain.proofInput(),context);
         return {format:request.format,network,key:request.key,contract:identity.contract,owner:identity.owner,proof:hex(envelope)};
       }finally{busy=false;}
+    },
+    // The proof is public once Stellar has accepted it. These two reads never sign or submit.
+    async proofFacts() {
+      check(evidence);
+      const {proofBytes,instructions} = events.find(e=>e.proofBytes);
+      return {bytes:proofBytes,ms:evidence.ms,instructions,limit:await chain.limit().catch(()=>null)};
+    },
+    async tamper() {
+      check(evidence);
+      const {envelope,context} = evidence, {copy,...change} = changeByte(envelope);
+      const ask = proof => chain.verify(proof,envelope.subarray(72,104),context);
+      const [original,altered] = await Promise.all([evidence.valid || ask(envelope),ask(copy)]);
+      evidence.valid = original;
+      return {...change,original,altered};
     },
     activationTime(progress) {
       check(next==='finish');

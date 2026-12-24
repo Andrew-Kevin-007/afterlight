@@ -11,7 +11,7 @@ const media=resolve(web);
 export const files=[...new Set([
   'continuity.mjs','afterlight-payroll.webm','payroll.receipt.json','onboard.js','login-message.mjs',
   'payday.js','payday.css','payday.mjs','protect.js','protect.css','account.mjs','account-transport.mjs','account-fees.mjs','account-keys.mjs','account-run.mjs',
-  'exposure.mjs','account-proof.mjs','account-proof-worker.mjs','account-deployment.mjs','pokos_web.wasm','permissions.mjs','verify-account.mjs',
+  'exposure.mjs','account-proof.mjs','account-proof-worker.mjs','proof-check.mjs','account-deployment.mjs','pokos_web.wasm','permissions.mjs','verify-account.mjs',
   'runs.mjs','navigation.js','console-tour.mp4','console-tour-phone.mp4',
   'pond.png','lab.png','varial.png','vault.ico','landing.js','landing.css','console-tour.webp','console-tour-phone.webp','console-tour.webm','console-tour-phone.webm',
   'demo.js','handover.mjs','lookup.js','receipt.mjs',

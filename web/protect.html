@@ -4,14 +4,16 @@ The 1,000-key challenge
   <section class="trade">
     <div class="directive">
       <div id="jury" hidden>
-        <a href="/docs#jury" target="_blank" rel="noopener">Jury guide ↗</a>
+        <a id="juryGuide" href="/docs#jury" target="_blank" rel="noopener">Jury guide ↗</a>
         <strong id="chapter"></strong>
         <progress id="steps" aria-label="Confirmed steps"></progress>
         <div id="delta" aria-live="polite"></div>
       </div>
       <div class="onchain"><img src="/stellar.svg" width="19" height="19" alt=""> Stellar Testnet <span id="act">· Live challenge</span></div>
+      <p id="role" hidden></p>
       <h1 id="title">How much could a stolen key spend?</h1>
       <p class="lead" id="prompt">Try it on a fresh Stellar account. Spend with a copy of its key, give 1,000 more keys access, then take back control.</p>
+      <p id="refusals" hidden>See each refusal on Stellar: </p>
       <div id="exitPanel" hidden>
         <label id="relayLabel" hidden>Standby public address (G...)
           <input id="relayAddress" maxlength="56" spellcheck="false" autocomplete="off">
@@ -39,6 +41,13 @@ The 1,000-key challenge
         <button hidden id="pairAction"></button>
       </div>
       <p id="progress" role="status"></p>
+      <section id="cheat" hidden aria-labelledby="cheatTitle">
+        <h2 id="cheatTitle">Try to cheat while you wait.</h2>
+        <p>Change one byte of your own proof. Then see if Stellar’s verifier still accepts it.</p>
+        <button id="forge">Change one byte of your proof</button>
+        <ol id="verdicts" aria-live="polite"></ol>
+        <small>This asks the live Testnet contract without sending a transaction, so it adds no ledger entry.</small>
+      </section>
       <div id="inspectRun" hidden>
         <button id="checkRun">Verify on Stellar</button>
         <p id="checkResult" role="status"></p>
@@ -59,6 +68,7 @@ The 1,000-key challenge
         <div class="bound">
           <small id="scope">Starting limit</small>
           <div id="figure"><span id="value">100</span> <span>XLM</span></div>
+          <small id="due" hidden></small>
           <canvas id="branches" role="slider" aria-label="Inspect an app key" aria-valuemin="0" aria-valuenow="0" aria-valuemax="0"></canvas>
           <small id="keyInfo">One daily key</small>
         </div>
@@ -72,6 +82,11 @@ The 1,000-key challenge
           <div>Waiting <b id="hold"></b></div>
           <div>Ready to release <b id="ready"></b></div>
           <div>Already sent <b id="spent"></b></div>
+        </div>
+        <div class="facts" id="proofFacts" hidden>
+          <div>Your proof <b id="proofSize"></b></div>
+          <div>Made on this device in <b id="proofTime"></b></div>
+          <div>Reserved to check it <b id="proofShare"></b></div>
         </div>
       </div>
     </div>

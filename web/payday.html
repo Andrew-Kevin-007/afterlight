@@ -12,10 +12,11 @@ Run your own payday
     <details>
       <summary>Get leftover money back later</summary>
       <label for="exit">Your Testnet wallet address</label>
-      <p class="hint">This wallet can take the account over after payday closes, in about five days. Leave it empty and any leftover test XLM stays locked.</p>
+      <p class="hint">This wallet can take the account over after payday closes, in about five days.</p>
       <input id="exit" maxlength="56" spellcheck="false" autocomplete="off">
       <button type="button" class="link" id="wallet">Use my Varial (Freighter) wallet</button>
     </details>
+    <p class="hint" id="leftover">No wallet named yet. Any test XLM left after payday stays locked for good, because nobody can reopen the account.</p>
     <button class="primary" id="lock" disabled>Lock in payday</button>
   </form>
   <section id="sheet" hidden aria-label="Payday">

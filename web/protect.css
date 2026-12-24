@@ -101,3 +101,18 @@
 #backupAddress:empty{display:none}
 #relayAddress,#exitInput{display:block;border:1px solid #bbb;border-radius:10px;padding:12px;width:100%;box-sizing:border-box}
 #chooseStandby,#eraseExit{background:none;border:none;text-decoration:underline;padding:10px 0;color:#983623}
+
+#role{width:fit-content;margin:20px 0 0;padding:6px 14px;border-radius:20px;background:#e8f2ec;color:#145c40;font-size:14px;font-weight:570}
+#role[data-role=thief]{background:#fbeae6;color:#8a2c1d}
+#role+h1{margin-top:14px}
+#refusals{font-size:15px;line-height:1.6;margin:-14px 0 26px}
+#refusals a{display:block;width:fit-content;color:#a13628;text-decoration:underline;text-underline-offset:4px}
+#due{color:#145c40}
+#cheat{margin-top:26px;padding:20px;border-radius:14px;background:#f5f6f3;line-height:1.5}
+#cheat h2{font-size:21px;font-weight:600;letter-spacing:-.035em;margin:0 0 6px}
+#cheat p{margin:0 0 14px;color:#545450}
+#forge{border:0;border-radius:24px;padding:12px 18px;background:#105b43;color:white;font:inherit}
+#verdicts{list-style:none;margin:14px 0;padding:0;font-variant-numeric:tabular-nums}
+#verdicts li{display:flex;gap:10px;padding:5px 0}
+#verdicts [data-accepted]::before{content:"✕";color:#a13628;font-weight:700}
+#verdicts [data-accepted=true]::before{content:"✓";color:#137755}

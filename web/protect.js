@@ -8,20 +8,21 @@ const explorer = 'https://stellar.expert/explorer/testnet/';
 const short = s => s.slice(0,6) + '…' + s.slice(-6);
 const go = el('go');
 const scenes = {
-  pay:['You have the daily key.','It can spend from the account. Try sending 10 XLM to a second test account.','Take 10 XLM'],
+  pay:['You stole the daily key.','It can spend from the account. Try sending 10 XLM to a second test account.','Take 10 XLM'],
   grant:['10 XLM is gone.','There’s 90 XLM left in the instant budget. Can you get around it by giving 1,000 more keys permission to pay?','Create 1,000 keys'],
   spend:['1,000 keys. Still 90 XLM.','This tab signed 1,000 separate permissions. Each key can spend up to 5 XLM. Try the first one on Stellar.','Pay 1 XLM with key 1'],
   queue:['Try taking 300 XLM.','The app key used the same budget. Now use the daily key to request more than the remaining 89 XLM.','Request 300 XLM'],
-  recover:['Cut off the old keys.','Your browser creates a recovery proof using the original test secret.','Revoke 1,000 keys'],
+  recover:['Now you’re the owner.','A thief has your daily key. Your browser creates a recovery proof using the original test secret.','Revoke 1,000 keys'],
   finish:['1,000 keys revoked.','The 300 XLM request is cancelled. Spending is frozen. The delay gives you time to stop an unwanted recovery before the new key can pay.','Activate the new key'],
-  retry:['Try the old keys again.','Two payments were prepared before recovery. Submit them now with the old daily key and app key 1,000, which has never spent.','Submit both payments'],
-  restore:['Both payments failed.','Check both attempts in the ledger below. Now try the new key on the same account.','Pay 1 XLM with the new key'],
+  retry:['Try the stolen keys again.','Two payments were prepared before recovery. Submit them now with the old daily key and app key 1,000, which has never spent.','Submit both payments'],
+  restore:['Stellar refused both old keys.','','Pay 1 XLM with the new key'],
   done:['Same account, back in your hands.','The new key paid from the original address. The 300 XLM request was cancelled. The 11 XLM that left before recovery was never reversed.'],
   cancelled:['Recovery cancelled.','The old daily key works again. Old app keys are revoked and proof recovery is permanently disabled on this test account.'],
 };
 let action = 'start', session, state, running = false, refreshing = false, refresh;
 let guard=false;
 const focused={
+  pay:['Make a first payment.','You’re the owner. Send 10 XLM to a second test account with your daily key.','Pay 10 XLM'],
   start:['Disconnect one app.','Each of three test apps gets a 5 XLM cap. If one signs a single request above that cap, Stellar will block it and revoke just that permission.','Enable for this test account'],
   grant:['Connect three apps.','Each app gets a separate permission. The three apps share your remaining 90 XLM.','Connect three apps'],
   spend:['Make a normal payment.','App 1 has permission to spend up to 5 XLM. Its first payment is within that limit.','Pay 1 XLM with app 1'],
@@ -58,10 +59,10 @@ if(payroll){
   Object.assign(scenes,{
     spend:['One budget for every app.','1,000 permissions share the remaining 90 XLM. This budget cannot refill with time. Payroll is separate.','Pay 1 XLM with app 1'],
     firstInvoice:['Start payroll.','The payment worker can submit an invoice number. Only the account owner chose its destination and amount at setup.','Pay invoice A'],
-    recover:['The daily key was copied.','One employee has been paid. Revoke all flexible spending permissions while keeping the two approved invoices intact.','Recover the account'],
+    recover:['Now you’re the owner.','Your daily key was copied and one employee has been paid. Revoke all flexible spending permissions while keeping the two approved invoices intact.','Recover the account'],
     resumeBatch:['Spending frozen. Payroll ready.','Submit both invoices again. Stellar should skip the first and pay the second while the new key is still inactive.','Retry both invoices'],
     finish:['Both paid. Neither paid twice.','The old keys are revoked. Activation waits so the owner can veto this recovery. Check the three settlement transactions below.','Activate replacement'],
-    done:['Payday complete.','Both recipients received exactly 150 test XLM. The old requests failed and the replacement key paid from the original account.']
+    done:['Payday complete.','Both recipients received exactly 150 test XLM. Stellar refused the old keys, and the replacement key paid from the original account.']
   });
 }
 const steps=payroll?['start','pay','grant','spend','firstInvoice','recover','resumeBatch','finish','retry','restore']:part==='1'?['start','pay','grant','spend','overCap','otherApp']:['start','pay','grant','spend','queue','recover','finish','retry','restore'];
@@ -72,6 +73,8 @@ function chapter(step){
   el('steps').value=completed<0?steps.length:completed;
   el('chapter').textContent=payroll?'Payroll continuity':part==='1'?'Part 1 of 2 · Isolate one app':'Part 2 of 2 · Recover the account';
 }
+// Fixed invoices sit outside the flexible budget and stay payable through a recovery.
+const invoicesDue=s=>!payroll||s.settled>=3000000000n?0n:s.settled>=1500000000n?1500000000n:3000000000n;
 function compare(before,after){
   if(!tour||!before)return;
   const changes=[];
@@ -79,7 +82,8 @@ function compare(before,after){
   if(before.epoch!==after.epoch)changes.push('Epoch '+before.epoch+' → '+after.epoch);
   const sent=after.settled-before.settled;
   changes.push(xlm(sent)+' XLM sent');
-  if(before.atRisk!==after.atRisk)changes.push('Exposure '+xlm(before.atRisk)+' → '+xlm(after.atRisk)+' XLM');
+  if(before.atRisk!==after.atRisk)changes.push((payroll?'Flexible spending ':'Can leave now ')+xlm(before.atRisk)+' → '+xlm(after.atRisk)+' XLM');
+  if(invoicesDue(after))changes.push(xlm(invoicesDue(after))+' XLM of approved payroll can still go out');
   el('delta').textContent=changes.join(' · ');
   animate(el('delta'));
 }
@@ -89,6 +93,9 @@ if(tour){
   el('jury').hidden=false;
   el('restart').href='/protect?jury='+part;
   chapter('start');
+  // Link each run to its own instructions.
+  el('juryGuide').href=payroll?'/docs#payroll':'/docs#part-'+part;
+  if(payroll)el('juryGuide').textContent='Payroll guide ↗';
 }
 function showEvidence(){
   el('inspectRun').hidden=false;
@@ -124,8 +131,8 @@ function eventRow(event) {
     result.href = explorer + 'tx/' + event.hash;
     result.target = '_blank';
     result.rel = 'noopener noreferrer';
-    result.textContent = 'Ledger ' + event.ledger + ' ↗';
-  } else result.textContent = event.code || 'Local';
+    result.textContent = (event.result === 'success' ? '' : 'Refused · ') + 'Ledger ' + event.ledger + ' ↗';
+  } else result.textContent = event.code === 'tx_bad_auth' ? 'Refused by Stellar' : event.code || 'Local';
   if (event.result !== 'success') item.dataset.failed = '';
   item.append(event.step,result);
   el('activity').append(item);
@@ -165,6 +172,8 @@ function update(s) {
   if(payroll){
     el('hold').textContent=s.settled>=1500000000n?'Paid':'Approved';
     el('ready').textContent=s.settled>=3000000000n?'Paid':'Approved';
+    el('due').hidden=!invoicesDue(s);
+    el('due').textContent='Plus '+xlm(invoicesDue(s))+' XLM of approved payroll that can still go out';
     el('info').textContent='Only the fixed invoices can settle during recovery. The original account is '+s.owner+'.';
   }
   const queued = !payroll && s.next === 'recover' && !s.released;
@@ -179,8 +188,66 @@ function update(s) {
   if (moved) animate(el('figure'));
   draw();
 }
+// Say who the visitor is at each step. With three apps, every step belongs to the owner.
+const thief=['pay','grant','spend','queue','retry'];
+function showRole(){
+  const role=el('role');
+  role.hidden=action==='cancelled'||action==='done'||action==='isolated';
+  role.dataset.role=!guard&&thief.includes(action)?'thief':'owner';
+  role.textContent=action==='firstInvoice'?'You are the payroll worker':
+    role.dataset.role==='thief'?'You are the thief':'You are the owner';
+}
+// A refusal is the result the visitor came for. Give the reason and both ledger entries.
+function showRefusals(s){
+  const list=el('refusals');
+  list.hidden=action!=='restore';
+  if(list.hidden)return;
+  el('prompt').textContent='Recovery moved this account from permission epoch '+(s.epoch-1)+' to '+s.epoch+
+    '. Both payments were signed for epoch '+(s.epoch-1)+', so the contract refused them. That was the goal. Now pay with the new key.';
+  const links=session.receipt().transactions.filter(t=>t.result==='failed on ledger').map(t=>{
+    const link=document.createElement('a');
+    link.href=explorer+'tx/'+t.hash;
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    link.textContent=t.step+' ↗';
+    return link;
+  });
+  list.replaceChildren('See each refusal on Stellar: ',...links);
+}
+async function showProof(){
+  el('proofFacts').hidden=false;
+  const {bytes,ms,instructions,limit}=await session.proofFacts();
+  const million=n=>Math.round(n/1e6).toLocaleString('en-US');
+  el('proofSize').textContent=bytes.toLocaleString('en-US')+' bytes';
+  el('proofTime').textContent=(ms/1000).toFixed(1)+' seconds';
+  el('proofShare').textContent=limit?Math.round(instructions/limit*100)+'% of Stellar’s limit ('+million(instructions)+' of '+million(limit)+' million instructions)':
+    million(instructions)+' million instructions';
+}
+el('forge').onclick=async()=>{
+  const button=el('forge'),row=(text,accepted)=>{
+    const item=document.createElement('li');
+    item.append(text);
+    if(accepted!==undefined)item.dataset.accepted=accepted;
+    el('verdicts').append(item);
+  };
+  button.disabled=true;
+  button.textContent='Asking the verifier…';
+  try{
+    const {original,altered,at,from,to}=await session.tamper();
+    const byte=n=>n.toString(16).padStart(2,'0');
+    el('verdicts').replaceChildren();
+    row('Your proof: '+(original?'accepted':'not accepted'),original);
+    row('Byte '+at.toLocaleString('en-US')+' changed from '+byte(from)+' to '+byte(to)+': '+(altered?'accepted':'refused'),altered);
+    button.textContent='Change a different byte';
+  }catch{
+    el('verdicts').replaceChildren();
+    row('Could not reach the verifier, so this says nothing about the proof.');
+    button.textContent='Try again';
+  }finally{button.disabled=false;}
+};
 function render(s) {
   action = s.next;
+  showRole();
   if(payroll){
     el('transfer').hidden=action!=='recover';
     if(action==='recover'){
@@ -201,6 +268,8 @@ function render(s) {
     };
     if (outcomes[action]) el('prompt').textContent = outcomes[action];
   }
+  showRefusals(s);
+  el('cheat').hidden = action !== 'finish';
   go.hidden = !button;
   go.textContent = button ?? '';
   el('veto').hidden = payroll || action !== 'finish';
@@ -267,6 +336,7 @@ async function advance(step) {
         }});
     }
     render(await session.run(step));
+    if (step === 'recover') showProof().catch(()=>{el('proofFacts').hidden=true;});
   } catch (error) {
     go.hidden = el('veto').hidden = el('consequence').hidden = true;
     el('restart').hidden = false;

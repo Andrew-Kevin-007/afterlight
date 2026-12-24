@@ -169,6 +169,9 @@ async function create(event){
   }
 }
 
+// Naming a wallet is optional, so say what happens without one before the account is locked.
+const leftover=()=>{el('leftover').hidden=!!el('exit').value.trim();};
+el('exit').oninput=leftover;
 el('people').oninput=review;
 el('create').onsubmit=create;
 el('again').onclick=show;
@@ -190,6 +193,7 @@ el('wallet').onclick=async()=>{
     const account=await wallet.selectWallet('test',signal);
     await wallet.verifyWallet(account,signal,sdk.Keypair);
     el('exit').value=account.address;
+    leftover();
     status('Wallet checked.');
   }catch(error){status(wallet?wallet.walletError(error):'Could not load the wallet check. Paste the address instead.',true);}
   finally{button.disabled=false;}
