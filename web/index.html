@@ -19,6 +19,24 @@ Lose the key. Keep payday.
     <a href="https://stellar.expert/explorer/testnet/tx/7d956e54007ae687a7c78855148671ed9823eeb4ccfa49aba5bbf013d0292305">Invoice B <b>150 XLM paid</b></a>
     </div>
   </section>
+  <section class="depth" id="how">
+    <h2>Prove it’s yours.<br>Keep the secret.</h2>
+    <p class="intro">A limited key does the daily paying. The account’s original secret stays out of daily use. If someone copies the limited key, you prove you hold the original without showing it. A Stellar contract checks the proof, stops the old keys and hands over to a new one after a short wait.</p>
+    <ol>
+      <li><h3>Set a limit</h3><p>Every key shares one budget. Payroll is approved before anything goes wrong.</p></li>
+      <li><h3>Prove it’s you</h3><p>Your browser turns the original secret into a proof. The secret stays on your device.</p></li>
+      <li><h3>Finish payday</h3><p>Old keys stop working. Approved payroll can still go out, once each. Then your new key pays from the same address.</p></li>
+    </ol>
+    <h3 class="under">Under the hood</h3>
+    <dl>
+      <div><dt>A STARK proof, checked on Stellar</dt><dd>A STARK proves you know a secret without revealing it. This one is 96,477 bytes. Checking it reserves 363 million of the 400 million instructions Testnet allows in one transaction, split across three contracts. No server or committee decides whether it is valid.</dd><dd class="proofs"><a href="https://stellar.expert/explorer/testnet/tx/eb72deeb8e1548799b86ecbb32684cdfb43d97e95ce7c5e10470a101db4a986f" aria-label="A STARK proof, checked on Stellar: see the transaction">See it on Stellar ↗</a> <a href="https://github.com/Andrew-Kevin-007/afterlight/blob/4231eb0011906507144c66cc90429a7c92d5725d/contracts/stark-verifier/verifier/src/lib.rs#L57" aria-label="A STARK proof, checked on Stellar: read the code">Read the code ↗</a></dd></div>
+      <div><dt>Post-quantum building blocks</dt><dd>A large quantum computer could forge today’s Stellar signatures. The proof relies on hashes instead. The daily and replacement keys sign with ML-DSA-65, a NIST standard built to resist that attack. Here the replacement key pays 1 XLM.</dd><dd class="proofs"><a href="https://stellar.expert/explorer/testnet/tx/ec04fd338ad55753f4c4837d12dccb787cbf2fc6359aa292fb4b63f3e63c4381" aria-label="Post-quantum building blocks: see the transaction">See it on Stellar ↗</a> <a href="https://github.com/Andrew-Kevin-007/afterlight/blob/4231eb0011906507144c66cc90429a7c92d5725d/contracts/account/src/bind.rs#L148" aria-label="Post-quantum building blocks: read the code">Read the code ↗</a></dd></div>
+      <div><dt>1,000 app keys cut off at once</dt><dd>Every app key is tied to the account’s current epoch, a version number. Recovery raises it once, so nobody has to cancel keys one by one. We then tried key 1,000. The failed transaction is Stellar refusing it.</dd><dd class="proofs"><a href="https://stellar.expert/explorer/testnet/tx/dcb48e6ab9b89cc6eba809300c5c024c0ea3440e6bff1ba53d85bf30f28a183b" aria-label="1,000 app keys cut off at once: see the transaction">See the refusal ↗</a> <a href="https://github.com/Andrew-Kevin-007/afterlight/blob/4231eb0011906507144c66cc90429a7c92d5725d/contracts/account/src/lib.rs#L582" aria-label="1,000 app keys cut off at once: read the code">Read the code ↗</a></dd></div>
+      <div><dt>No invoice paid twice</dt><dd>The paid mark and the transfer happen together or not at all. Retrying invoice A sent 0 XLM.</dd><dd class="proofs"><a href="https://stellar.expert/explorer/testnet/tx/ccd130039acb1b89e2e05907038826a4a0eb9afe60e0d144688427bbbd45231b" aria-label="No invoice paid twice: see the transaction">See it on Stellar ↗</a> <a href="https://github.com/Andrew-Kevin-007/afterlight/blob/4231eb0011906507144c66cc90429a7c92d5725d/contracts/account/src/lib.rs#L452" aria-label="No invoice paid twice: read the code">Read the code ↗</a></dd></div>
+    </dl>
+    <div class="actions"><a class="pill" href="https://github.com/Andrew-Kevin-007/afterlight">View the code</a> <a class="pill light" href="/payday">Run your own payday</a></div>
+    <p class="fine">The proof system builds on Plonky3 and ed25519-pokos. The account contract, the payroll rules and the split into Stellar verifier contracts are ours. Our checks plant 41 faults in the code, and the tests catch all 41. Recorded on Stellar Testnet. No independent audit yet.</p>
+  </section>
   <section class="cinema" id="product" aria-label="Replay a completed Stellar Testnet run">
     <div class="film">
       <div class="bar" aria-hidden="true"><i></i><i></i><i></i>@@icon:panel@@@@icon:history@@@@icon:file@@<b><img src="/mark.svg" alt=""> Afterlight</b>@@icon:plus@@<span>Stellar Testnet replay</span></div>
@@ -85,7 +103,7 @@ Lose the key. Keep payday.
       <div><h3>Changing who can pay</h3><p>Stellar Lab lets you build a signer change by hand. Afterlight tests the whole switch, including the payment that should fail.</p></div>
     </div>
   </section>
-  <section id="how" class="evidence">
+  <section id="limits" class="evidence">
     <h2>Keep the account. Cut off the keys.</h2>
     <div class="benefits">
       <div><h3>Set one limit</h3><p>The daily key and every app share the same instant budget. Each app also has its own cap and expiry.</p></div>
