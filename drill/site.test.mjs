@@ -73,6 +73,8 @@ test('wallet checks are message-only and independent from testnet signing',()=>{
   assert.ok(bridge.includes('verifyMessage(message,bytes)'));
   assert.ok(bridge.includes('event.origin!==location.origin'));
   assert.ok(bridge.includes('window.top!==window'));
+  const users=files.filter(f=>/\.m?js$/.test(f)&&readFileSync(new URL(f,web),'utf8').includes('wallet-return.mjs')&&f!=='wallet.mjs');
+  assert.deepEqual(users,['protect.js'],'Only the Testnet exercise may ask a wallet for a payment');
   for(const name of ['network.mjs','rehearsal.mjs','demo.js','handover.mjs']){
     const code=readFileSync(new URL(name,web),'utf8');
     assert.doesNotMatch(code,/wallet\.mjs|window\.postMessage|signedBlob/);

@@ -438,7 +438,7 @@ if(part==='standby'||part==='exit'||part==='relay'){
     el('prompt').textContent='Use the public address and exit code saved at setup. Stellar will accept only the signer chosen before the device was lost.';
     el('exitLabel').textContent='Exit code';
     go.textContent='Activate Testnet backup';
-    el('consent').textContent='This submits a public signer change after expiry. No payment is sent. You still need control of the chosen backup key to spend.';
+    el('consent').textContent='This submits a public signer change after expiry. No payment is sent. You can then send the balance to the backup wallet if you hold its key.';
   }
   const choose=el('chooseStandby');
   if(!standby&&!relay){
@@ -447,24 +447,52 @@ if(part==='standby'||part==='exit'||part==='relay'){
       if(running)return;
       running=go.disabled=choose.disabled=input.disabled=true;
       status('Select a dedicated Testnet account and sign the wallet check.');
+      let bridge;
       try{
-        const {selectWallet,verifyWallet}=await import('./wallet.mjs');
+        bridge=await import('./wallet.mjs');
         const signal=AbortSignal.timeout(110000);
-        const wallet=await selectWallet('test',signal);
+        const wallet=await bridge.selectWallet('test',signal);
         await loadSdk();
-        await verifyWallet(wallet,signal,globalThis.StellarSdk.Keypair);
+        await bridge.verifyWallet(wallet,signal,globalThis.StellarSdk.Keypair);
         input.value=wallet.address;
         input.readOnly=true;
         choose.textContent='Choose another Testnet wallet';
         status('Wallet verified. Confirm you can restore it independently before setting up this test account.');
-      }catch{
+      }catch(error){
         input.value='';
         input.readOnly=false;
-        status('Could not verify the standby wallet. Choose Testnet in your wallet or use the standby page.');
+        status(bridge?bridge.walletError(error):'Could not load the wallet check. Paste the address or use the standby page.');
       }finally{running=go.disabled=choose.disabled=input.disabled=false;}
     };
   }
-  let key;
+  let key,recovered;
+  const linked=/^#(G[A-Z2-7]{55})\.(G[A-Z2-7]{55}\.\d{1,10}\.\d{1,19})$/.exec(location.hash);
+  if(relay&&linked)[,el('relayAddress').value,input.value]=linked;
+  if(relay)addEventListener('hashchange',()=>{if(!running)location.reload();});
+  // Offer the balance only to the wallet the ledger now accepts.
+  async function offerReturn(sdk,prepareReturn){
+    go.textContent='Check what is left';
+    const {amount}=await prepareReturn(sdk,recovered.id,recovered.code);
+    recovered.offered=true;
+    go.hidden=!amount;
+    if(!amount)return status('Nothing is left to send. The rest is the minimum Stellar keeps in every account.');
+    go.textContent='Send '+xlm(amount)+' test XLM to my wallet';
+    el('consent').textContent='Your wallet will ask you to sign one Testnet payment to '+recovered.id+'. It works only with the Varial (Freighter) wallet that holds this backup key.';
+    status('No payment has been sent yet.');
+  }
+  async function sendBack(sdk,{prepareReturn,sendReturn}){
+    const {signReturn}=await import('./wallet-return.mjs');
+    const {amount,tx}=await prepareReturn(sdk,recovered.id,recovered.code);
+    status('Approve the connection if asked. Then check the amount in your wallet and sign.');
+    const signed=await signReturn(tx,recovered.id,AbortSignal.timeout(170000),sdk);
+    status('Sending to Stellar...');
+    const ledger=await sendReturn(sdk,signed,eventRow);
+    go.hidden=true;
+    el('title').textContent='Your test XLM is back.';
+    el('prompt').textContent=xlm(amount)+' XLM went from '+short(recovered.owner)+' to your wallet at ledger '+ledger+'.';
+    el('consent').textContent='';
+    status('Inspect the confirmed payment below.');
+  }
   erase.onclick=async()=>{
     if(running||!confirm('Remove this standby key? Any account depending on it may become inaccessible.'))return;
     try{
@@ -480,19 +508,23 @@ if(part==='standby'||part==='exit'||part==='relay'){
     try{
       await loadSdk();
       const sdk=globalThis.StellarSdk;
-      const {standbyKey,prepareExit,finishExit,activateExit}=await import('./continuity.mjs');
-      if(relay){
+      const recovery=await import('./continuity.mjs');
+      const {standbyKey,prepareExit,finishExit,activateExit}=recovery;
+      if(recovered?.offered)await sendBack(sdk,recovery);
+      else if(recovered)await offerReturn(sdk,recovery.prepareReturn);
+      else if(relay){
         const field=el('relayAddress');
         const id=field.value.trim();
         if(!sdk.StrKey.isValidEd25519PublicKey(id))return status('Check the public standby address.');
         field.disabled=true;
         try{
-          const {owner,ledger}=await activateExit(sdk,id,input.value.trim(),eventRow,status);
-          go.hidden=true;
+          const code=input.value.trim();
+          const {owner,ledger}=await activateExit(sdk,id,code,eventRow,status);
+          recovered={id,code,owner};
           el('title').textContent='Backup active.';
           el('prompt').textContent='Stellar confirmed the backup signer on '+short(owner)+' at ledger '+ledger+'.';
-          status('No payment was sent. Use the backup signer to authorize future payments.');
-        }finally{field.disabled=go.hidden;}
+          await offerReturn(sdk,recovery.prepareReturn);
+        }finally{field.disabled=!!recovered;}
       }else if(!standby){
         if(!sdk.StrKey.isValidEd25519PublicKey(input.value.trim()))return status('Enter the public address from the standby page.');
         address.textContent=await prepareExit(sdk,input.value.trim(),eventRow);
@@ -511,11 +543,16 @@ if(part==='standby'||part==='exit'||part==='relay'){
         el('prompt').textContent='The original address '+short(owner)+' sent 2 test XLM after expiry.';
         status('Inspect the confirmed transactions below.');
       }
-    }catch{status('Could not confirm this step. Check the device, code and ledger history before retrying.');}
+    }catch(error){
+      status(error.name==='WalletError'?error.message:
+        error.used?'This account has already sent a payment since the backup took over. Check its history before trying again.':
+        error.early?'Too early. This code opens in about '+(error.early<1440?Math.ceil(error.early/12)+' minutes.':Math.ceil(error.early/720)+' hours.'):
+        'Could not confirm this step. Check the device, code and ledger history before retrying.');
+    }
     finally{
       running=go.disabled=erase.disabled=false;
       choose.disabled=go.hidden;
-      input.disabled=go.hidden||(standby&&!key);
+      input.disabled=go.hidden||!!recovered||(standby&&!key);
     }
   };
 }

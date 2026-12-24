@@ -14,19 +14,20 @@ import {check,message,passphrases} from './attest.mjs';
 
 export {passphrases};
 
-// Freighter 6 / Varial extension bridge. Deliberately expose no transaction,
-// authorization-entry, network-change, secret or arbitrary-message API.
-class WalletError extends Error {}
+// Freighter 6 / Varial extension bridge. Pages see no transaction,
+// authorization-entry, network-change, secret or arbitrary-message API here. The one
+// Testnet payment a wallet may sign is checked in wallet-return.mjs.
+export class WalletError extends Error {name='WalletError';}
 const unavailable='No compatible wallet responded. Unlock Varial (Freighter) in this browser or use a public address.';
 const changed='Wallet address or network changed. Start a new check.';
 const rejected='Wallet verification was cancelled or unavailable. No account was verified.';
 
-function ask(request,signal,timeout=60000){
+export function ask(request,signal,timeout=60000){
   signal.throwIfAborted();
   return new Promise((resolve,reject)=>{
     const id=crypto.getRandomValues(new Uint32Array(2));
     const messageId=(id[0]&0x1fffff)*4294967296+id[1];
-    const timer=setTimeout(()=>finish(new WalletError(timeout<10000?unavailable:'Wallet request expired. Start a new check.')),timeout);
+    const timer=setTimeout(()=>finish(new WalletError(timeout<10000?unavailable:'No reply from the wallet. Its window may be behind this one. Unlock it and start a new check.')),timeout);
     function finish(error,data){
       clearTimeout(timer);
       window.removeEventListener('message',receive);
@@ -64,7 +65,7 @@ export async function selectWallet(network,signal){
 async function checkNetwork(network,signal){
   const {networkDetails}=await ask({type:'REQUEST_NETWORK_DETAILS'},signal,5000);
   if(networkDetails?.networkPassphrase!==passphrases[network])
-    throw new WalletError('Select the same network in your wallet and Afterlight. Then reconnect.');
+    throw new WalletError('Select the same network in your wallet and Afterlight. This page uses '+(network==='test'?'Testnet':'Mainnet')+'. Then reconnect.');
 }
 
 // This is a one-use local proof of possession, never a login token. No caller

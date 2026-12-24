@@ -63,6 +63,15 @@ function walletBridge(address){
   });
 }
 
+function wrongNetwork(address){
+  window.freighter=true;
+  addEventListener('message',({data})=>{
+    if(data?.source!=='FREIGHTER_EXTERNAL_MSG_REQUEST')return;
+    window.postMessage({source:'FREIGHTER_EXTERNAL_MSG_RESPONSE',messagedId:data.messageId,publicKey:address,
+      networkDetails:{networkPassphrase:'Public Global Stellar Network ; September 2015'}},location.origin);
+  });
+}
+
 async function exercise(client,origin){
   const {send,js,errors}=client;
   async function waitFor(expression){
@@ -215,6 +224,14 @@ async function exercise(client,origin){
       assert.match(await text('problems'),/^Line 1\. /);
       assert.equal(await js('document.querySelector("#lock").disabled||document.querySelector("#problems img")!==null'),true);
       for(const width of [320,390,768,1440])await layout(path,width);
+      await click('wallet');
+      await waitFor('document.querySelector("#wallet:enabled")');
+      assert.match(await text('progress'),/No compatible wallet responded/);
+      await js('('+wrongNetwork.toString()+')('+JSON.stringify(Keypair.random().publicKey())+')');
+      await click('wallet');
+      await waitFor('document.querySelector("#wallet:enabled")');
+      assert.match(await text('progress'),/This page uses Testnet/);
+      assert.equal(await js('document.querySelector("#exit").value'),'');
       await js('location.hash="#broken"');
       await waitFor('document.querySelector("#progress")?.textContent.includes("link is incomplete")');
       assert.equal(await js('readCount'),0,'A broken payday link reached the network');
@@ -797,6 +814,14 @@ async function exercise(client,origin){
     await waitFor('document.querySelector("#go:enabled")?.checkVisibility()');
     assert.match(await text('progress'),/address/);
     assert.equal(await js('readCount'),0);
+  }
+  const linked=[Keypair.random().publicKey(),Keypair.random().publicKey()+'.123456.789'];
+  for(const [hash,filled] of [[linked.join('.'),linked],[linked[0]+'.%3Cimg%20src=x%3E',['','']]]){
+    await open('/protect?jury=relay#'+hash);
+    // The second link opens in the same tab, so the page has to reload itself.
+    await waitFor('document.querySelector("#go:enabled")?.checkVisibility()&&document.querySelector("#relayAddress").value==='+JSON.stringify(filled[0]));
+    assert.deepEqual(await js('[document.querySelector("#relayAddress").value,document.querySelector("#exitInput").value]'),filled);
+    assert.equal(await js('document.querySelector("#activity").children.length'),0,'A link alone submitted something');
   }
   await open('/protect?jury=receiver');
   await waitFor('document.querySelector("#go:enabled")?.checkVisibility()');
