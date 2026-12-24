@@ -4,7 +4,7 @@
 
 **Keep the account. Cut off a stolen key. Finish payroll.**
 
-Afterlight lets you inspect a Stellar account's signing rules on Mainnet and try recovery on disposable Stellar Testnet accounts. The payroll experiment separates the right to choose a new payment from the right to deliver an invoice the owner already approved.
+Afterlight is for teams that pay people from a Stellar account and cannot stop paying when a key leaks. It lets you inspect a Stellar account's signing rules on Mainnet and try recovery on disposable Stellar Testnet accounts. The payroll experiment separates the right to choose a new payment from the right to deliver an invoice the owner already approved.
 
 [Open Afterlight](https://afterlight-stellar.afterlight-stellar.workers.dev) / [Review a wallet](https://afterlight-stellar.afterlight-stellar.workers.dev/wallet) / [Run payroll](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=payroll) / [Read the guide](https://afterlight-stellar.afterlight-stellar.workers.dev/docs)
 
@@ -47,7 +47,34 @@ With Node 26 and the drill dependencies installed, verify the public receipt wit
 
 A second payroll run, [its receipt](drill/payroll-lapse.receipt.json), was saved on 24 December and nothing extends it. Its account contract stays live until ledger 6533994, about 31 December. After that, `node drill/lifetime.mjs drill/payroll-lapse.receipt.json` reports the account as archived. Restoring it has not been run yet.
 
+### Deployed contracts
+
+| Contract | Testnet address |
+| --- | --- |
+| Payroll account of the [sample receipt](web/payroll.receipt.json) | [`CCL5M6ONAX5QBXDR4JDPUSNXI2TW3QYEF5DHZ6YHDQ4UWPOZ7BDI6VU4`](https://stellar.expert/explorer/testnet/contract/CCL5M6ONAX5QBXDR4JDPUSNXI2TW3QYEF5DHZ6YHDQ4UWPOZ7BDI6VU4) |
+| Proof verifier | [`CB6PL6KVMJEG445HYHCXPMAILM2APL77U4AERINVBTWJ6QGLGSWKONAH`](https://stellar.expert/explorer/testnet/contract/CB6PL6KVMJEG445HYHCXPMAILM2APL77U4AERINVBTWJ6QGLGSWKONAH) |
+| Verifier constraints | [`CC2XCJHKL6L3F7FJBGFKXBWB4UNAMDN557BUJEVRKBW7ZWE3Y52HLTFN`](https://stellar.expert/explorer/testnet/contract/CC2XCJHKL6L3F7FJBGFKXBWB4UNAMDN557BUJEVRKBW7ZWE3Y52HLTFN) |
+| Verifier periodic columns | [`CDJ4N7W3BWAVPBKSZR4APWTQU54IMAJJ7WTJEDYM6C5SWGF5TCT7OFWK`](https://stellar.expert/explorer/testnet/contract/CDJ4N7W3BWAVPBKSZR4APWTQU54IMAJJ7WTJEDYM6C5SWGF5TCT7OFWK) |
+
+Every run deploys its own account contract and shares the three verifier contracts. The Wasm hashes and upload transactions are in the [payroll](drill/payroll-deploy.receipt.json) and [standard account](drill/account-deploy.receipt.json) manifests.
+
 ## How to run
+
+### Recovery drill, one command
+
+```sh
+cargo run --release -p lb-cli -- drill --network testnet
+```
+
+Run it from the repository root with Rust 1.93 or newer, Node.js 26 and a network connection. It needs no wallet, key, environment variable or payment. The first run also installs the pinned npm packages. The drill creates fresh Testnet accounts and prints a transaction hash for every step the ledger included.
+
+1. **Prepare before the theft.** Two of three funded accounts approve a freeze in advance.
+2. **The keys are stolen.** The ordinary account is emptied. The protected one is frozen with its balance intact. The third loses its funds because the thief removes its approval first.
+3. **Prove who owns the frozen account.** A post-quantum key confirms control and a native proof shows knowledge of the original secret.
+
+The ownership proof needs free memory: 6 GB, or 4.5 GB on Windows with 6 GB left to commit. With less, the drill says so and stops after the key confirmation. The full record is saved under `out/`. This drill leaves the frozen funds locked. The payroll run below is the one that keeps paying from the same address.
+
+### Browser demo
 
 [Start the two-part jury demo](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=1). Disconnect one app and keep another paying, then recover a separate account with 1,000 app permissions. Use **Verify on Stellar** at the end of each part. Download each receipt before changing pages. [Read the walkthrough](https://afterlight-stellar.afterlight-stellar.workers.dev/docs#jury).
 
@@ -102,6 +129,14 @@ In the [Gate 4 receipt](drill/lifeboat-gate.receipt.json), the [freeze](https://
 
 The browser verifies the deployed Wasm against the pinned SHA-256 digest. Testnet history and contract data can expire. The experiment requires a secure context and compatible browser. No mainnet custody, independent device isolation, automatic protection or security audit is claimed.
 
+## Simulated parts, trust and limits
+
+- **Simulated.** No cryptography is broken. Drill keys play the thief, and a drill key releases the freeze. Both are labelled `[SIMULATED CAPABILITY]` or `[DRILL KEY]`. There is no public detector for a broken key.
+- **Committee.** In the drill, two of three committee keys attest that they checked the proof. One operator runs all three on one machine, so this shows the mechanism and gives no independent assurance. A dishonest or absent committee defeats that path. The payroll contract needs no committee, because its verifier contracts check the proof on the ledger.
+- **Reference model.** The drill's last step, giving a frozen classic account a new owner, runs locally and is labelled `[REFERENCE IMPLEMENTATION]`. The frozen account waits until Stellar supports such a recovery.
+- **Silent thief.** Someone who uses a copied key before anyone notices can spend within the limits, or remove a prepared freeze. Settled payments stay settled.
+- **Not finished.** No independent audit, no Mainnet custody, no rehearsal with a restored wallet extension and no restored payroll account after its storage lapsed. See [verification and trust](docs/verification.md) and the [security review](docs/security-review.md).
+
 ## Check the build
 
 Some JavaScript tests call the native prover, so build it first.
@@ -118,7 +153,11 @@ cargo test --manifest-path contracts/account/Cargo.toml --locked --lib
 cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+python scripts/mutations.py
+python scripts/contract_mutations.py
 ```
+
+The last two plant faults and fail if the tests miss one: 6 in the checkpoint policy, 27 in the spending and recovery rules of the account contract, and 8 in the succession model.
 
 The browser checks require local Chromium, Edge or Chrome. Set `AFTERLIGHT_BROWSER` for a custom path. These additional commands **write public Testnet transactions** using fresh disposable accounts.
 

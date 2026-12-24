@@ -18,6 +18,7 @@ function record(step, result) {
   process.send?.({event:{step,...result}});
   console.log('[TESTNET]', step, result.hash ?? result.result, result.code ?? '');
 }
+const act = (number, title, detail) => console.log(`\nAct ${number} of 3 · ${title}\n${detail}`);
 const payer = Keypair.random();
 const { submit, classic, invoke, deploy } = client(payer, record);
 const [issuer, ordinary, protectedKey, struck, trigger, backup, canary] = Array.from({length:7}, () => Keypair.random());
@@ -52,6 +53,7 @@ async function configure() {
 
 async function drill() {
   console.log('[DRILL KEY] Disposable testnet identities only. Run', run);
+  act(1,'Prepare before the theft','Three accounts hold 1,000 LFUND each. One stays ordinary. Two approve a freeze in advance.');
   const registry = await configure();
   const contract = StrKey.decodeContract(report.contract);
   const successor = member();
@@ -82,6 +84,7 @@ async function drill() {
   const pin = sha('AFTERLIGHT/CHECKPOINT/v1',networkId,uint(checkpoint.ledger),entry);
   report.checkpoint = {entry:hex(entry),ledger:checkpoint.ledger,checkpoint:hex(pin),
     account:rawKey(protectedKey),registry:hex(contract)};
+  act(2,'The keys are stolen','The thief has every classic key. A published trigger freezes the account that kept its approval.');
   await submit('Stranger without trigger',primary.tx,true);
   console.log('[SIMULATED CAPABILITY] Drill keys sign the attacker transactions. No cryptography is broken.');
   const firstBreak = await classic('Ordinary loss and early removal of second freeze',[
@@ -120,6 +123,7 @@ async function drill() {
   assert.equal(report.before[1].address,report.after[1].address);
   report.firstBreak=firstBreak;
   console.log('[TESTNET] LFUND remaining',report.after.map(a=>a.LFUND).join(' / '));
+  act(3,'Prove who owns the frozen account','The owner proves control with a post-quantum key and a proof of the original secret.');
   const signature = successor.confirm(sha('AFTERLIGHT/CONFIRM/v1', ...binding, sig.signature.value));
   report.confirmation = hex(signature);
   const confirm = key => registry.call('confirm',bytes(key),bytes(signature));
@@ -168,6 +172,9 @@ try {
   writeFileSync(new URL('report.json',dir),JSON.stringify(report,null,2),{flag:'wx'});
   if (report.status !== 'interrupted') {
     writeFileSync(new URL('index.html',dir),render(report),{flag:'wx'});
+    const [ordinaryLeft,protectedLeft,struckLeft] = report.after.map(a => a.LFUND);
+    console.log(`\nResult · ordinary account ${ordinaryLeft}, protected account ${protectedLeft}, account whose freeze was removed first ${struckLeft} LFUND`);
+    console.log(report.reference ? 'All three acts finished.' : 'Acts 1 and 2 finished. Act 3 stopped before the ownership proof.');
     console.log('Open out/' + run + '/index.html');
   }
   console.log('Evidence saved to out/' + run + '/report.json');

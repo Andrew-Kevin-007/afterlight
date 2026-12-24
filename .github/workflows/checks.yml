@@ -32,6 +32,7 @@ jobs:
       - run: node drill/verify.mjs
       - run: node drill/proof-check.mjs
       - run: python3 scripts/mutations.py
+      - run: python3 scripts/contract_mutations.py
       - run: python3 scripts/scan.py
       - run: cargo install cargo-llvm-cov --locked
       - run: cargo llvm-cov --locked --workspace --fail-under-lines 80
