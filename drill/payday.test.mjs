@@ -21,7 +21,7 @@ test('pasted rows keep names, exact amounts and spreadsheet separators',()=>{
 test('ambiguous or unsafe rows are refused with their line number',()=>{
   const secret=sdk.Keypair.random().secret();
   for(const bad of [`A, ${asha}, 1,500`,`A, ${asha}, 0`,`A, ${asha}, -5`,`A, ${asha}, 1e3`,`A, ${asha}, 1.00000001`,
-    `A, ${asha}`,`A, ${secret}, 5`,`A, ${contract}, 5`,`A, ${asha.slice(0,-1)}A, 5`,'name, address, amount']){
+    `A, ${asha}`,`A, ${secret}, 5`,`A, ${contract}, 5`,`A, ${asha.slice(0,-1)+(asha.endsWith('A')?'B':'A')}, 5`,'name, address, amount']){
     const {lines,errors}=parsePeople('\n'+bad,sdk);
     assert.equal(lines.length,0,bad);
     assert.equal(errors[0].line,2,bad);
