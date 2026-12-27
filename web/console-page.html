@@ -1,10 +1,32 @@
 Transaction log
 @@console@@
 <div class="wrap">
+  <section id="payroll-proof" aria-labelledby="proofTitle">
+    <span id="independent-proof" aria-hidden="true"></span>
+    <div class="proofHead">
+      <div>
+        <p class="proofTag">Stellar Testnet · Public receipts</p>
+        <h2 id="proofTitle">When did payroll clear?</h2>
+        <p>In one run the operator retries payroll. In the other, a separate relay pays B first. Compare the transfers and the moment the new key takes control. Your browser reads Stellar directly.</p>
+      </div>
+      <div class="proofLinks">
+        <div>
+          <button type="button" id="checkSample" class="primary">Check payroll on Stellar</button>
+          <a href="/payroll.receipt.json" download>Download<span> payroll receipt</span></a>
+        </div>
+        <div>
+          <button type="button" id="checkRelay" class="primary">Check the independent relay</button>
+          <a href="/independent.receipt.json" download>Download<span> relay receipt</span></a>
+        </div>
+      </div>
+    </div>
+    <div id="sampleResult" role="status"></div>
+  </section>
   <section id="verifyReceipt" class="lookup">
     <div>
       <h2>Verify a receipt</h2>
       <p class="lead">Check a completed <a href="/protect?jury=payroll">payroll run</a>, <a href="/protect?jury=1">app disconnect</a>, <a href="/protect?jury=2">1,000-key recovery</a> or <a href="/demo#challenge">key handover</a> directly against Stellar Testnet.</p>
+      <p><a href="#payroll-proof">Check the sample payroll instead ↗</a></p>
     </div>
     <form id="receiptForm">
       <label for="receiptFile">Public Testnet receipt</label>

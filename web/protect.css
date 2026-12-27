@@ -116,3 +116,21 @@
 #verdicts li{display:flex;gap:10px;padding:5px 0}
 #verdicts [data-accepted]::before{content:"✕";color:#a13628;font-weight:700}
 #verdicts [data-accepted=true]::before{content:"✓";color:#137755}
+
+#payrollSetup{margin:0 0 20px;max-width:31em}
+#payrollSetup summary{font-size:15px;color:#15523a}
+#payrollSetup label{display:block;font-size:14px;margin-top:10px}
+#payrollSetup input{display:block;width:100%;padding:10px;border:1px solid #b6c4bd;border-radius:9px;margin-top:5px;font:14px ui-monospace,monospace}
+#staffMessage:not(:empty){margin-top:12px;color:#983524}
+#collectPanel{background:#eaf6ef;color:#163e2c;border-radius:15px;padding:20px;margin:0 0 20px}
+#collectPanel h2{font-size:21px;line-height:1.15;letter-spacing:-.035em}
+#collectPanel p{font-size:15px;line-height:1.5;margin:10px 0}
+#collectPanel div{display:flex;align-items:center;flex-wrap:wrap;gap:6px 15px}
+#collectPanel button,#collectPanel a,#batchLinks a,#sampleLink{border:0;background:none;color:#146044;font-size:15px;text-decoration:underline;text-underline-offset:4px;font-weight:550;padding:8px 0}
+#batchLinks a{display:inline-block;margin-right:16px}
+#sampleLink{display:block;margin-top:10px}
+#relayState{margin-top:10px;color:#265c46}
+#batchLinks{margin:20px 0;border-left:3px solid #217053;padding:0 16px}
+#batchLinks p{font-size:15px;margin:6px 0}
+.trade>*{min-width:0}
+#totals b{overflow-wrap:anywhere}

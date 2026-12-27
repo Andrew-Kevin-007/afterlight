@@ -201,6 +201,10 @@ async function exercise(client,origin){
     for(const width of [320,390,768,1024,1440])await layout(path,width);
     await untouched(path);
     if(path==='/'){
+      assert.equal(await js('document.querySelector(".hero .primary").getAttribute("href")'),'/protect?jury=payroll');
+      await js('document.querySelector("#traceSteps button").click()');
+      await waitFor('document.getElementById("traceTx").textContent.includes("6,389,581")');
+      assert.match(await text('traceTitle'),/First payment/);
       await js('document.getElementById("address").value="bad-address";document.getElementById("lookup").requestSubmit()');
       await waitFor('document.getElementById("answer").textContent.trim().length>0');
       assert.match(await text('answer'),/Nothing was sent/);
@@ -278,6 +282,14 @@ async function exercise(client,origin){
         }`);
         for(const width of [320,390,1440])await layout(path+' live panels',width);
         await untouched(path);
+        if(part==='payroll'){
+          await js('document.querySelector("#payrollSetup details").open=true;document.getElementById("staffA").value="G"');
+          await click('go');
+          await waitFor('document.querySelector("#staffMessage").textContent.length>0');
+          assert.match(await text('staffMessage'),/different public Stellar/);
+          assert.equal(await js('document.getElementById("go").disabled'),false);
+          await js('document.querySelector("#payrollSetup details").open=false');
+        }
       }
     }
     if(path==='/demo/#challenge'){
@@ -853,7 +865,7 @@ async function exercise(client,origin){
     return a.request.key===b.request.key&&!(await m.savedRequest());
   })`),true);
   assert.deepEqual(errors,[],'Uncaught browser or network errors');
-  console.log('Passed nine responsive pages, wallet consent, permission inspection, app isolation selection, film playback, review tools and receipt checks.');
+  console.log('Passed responsive page checks, wallet consent, permission inspection, app isolation selection, film playback, review tools and receipt checks.');
 }
 
 await withPreview(exercise);

@@ -15,8 +15,8 @@ assert.deepEqual(errors,[]);
 const exit=sdk.Keypair.random().publicKey();
 const ref=await openPayday(sdk,{lines,exit,progress:say,record:(step,e)=>say([step,e.code??e.result,e.ledger,e.hash].filter(Boolean).join(' · '))});
 const before=await readPayday(sdk,ref);
-assert.ok(before.guaranteed&&before.rows.every(r=>!r.paid));
-assert.equal((await readPayday(sdk,{...ref,exit:sdk.Keypair.random().publicKey()})).guaranteed,false);
+assert.ok(before.confirmed&&before.rows.every(r=>!r.paid));
+assert.equal((await readPayday(sdk,{...ref,exit:sdk.Keypair.random().publicKey()})).confirmed,false);
 // Neither relay holds a company key.
 const collect=relay(sdk),again=relay(sdk);
 const first=await collect(ref.contract,1),repeat=await again(ref.contract,1);

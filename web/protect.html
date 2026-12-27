@@ -31,6 +31,21 @@ The 1,000-key challenge
         <button id="forgetKey" hidden>Remove saved key</button>
         <small>Use a private device. Anyone with this browser profile can use a saved key. Clearing site data loses it. Keep the proof file separately.</small>
       </div>
+      <div id="payrollSetup" hidden>
+        <details>
+          <summary>Use two Testnet addresses of your own</summary>
+          <p>Leave both blank for disposable recipients. Enter two different public G addresses to send 150 test XLM to each. A new Testnet account also receives 10 XLM to open it. Never paste a secret.</p>
+          <label>Invoice A<input id="staffA" maxlength="56" placeholder="G…" autocomplete="off" spellcheck="false"></label>
+          <label>Invoice B<input id="staffB" maxlength="56" placeholder="G…" autocomplete="off" spellcheck="false"></label>
+        </details>
+        <small id="staffMessage" role="alert"></small>
+      </div>
+      <section id="collectPanel" hidden aria-labelledby="collectTitle">
+        <h2 id="collectTitle">Try the recipient’s side</h2>
+        <p>Open B in a second browser. It can deliver 150 XLM only to <b id="fixedPayee"></b>. It never receives the company key.</p>
+        <div><a id="collectB" target="_blank" rel="noopener noreferrer">Open invoice B ↗</a><button id="copyB">Copy link</button><button id="refreshBatch">Check again</button></div>
+        <small id="relayState" role="status"></small>
+      </section>
       <button class="primary" id="go" disabled>Start the challenge →</button>
       <button id="guardMode">Try automatic disconnect with 3 apps</button>
       <div id="transfer" hidden>
@@ -59,6 +74,7 @@ The 1,000-key challenge
       <details id="consequence" hidden><summary>What cancelling does</summary><p>The one-time stop code keeps the original daily key active and permanently disables proof recovery. Old app permissions stay revoked. This ends the challenge.</p><button id="cancelProof">Use the stop code</button></details>
       <a href="/protect" id="restart" hidden>Start a new session →</a>
       <small id="consent">Test XLM only. No wallet needed. Transactions are public. Closing this tab discards the temporary keys.</small>
+      <a id="sampleLink" href="/dashboard#payroll-proof" hidden>Verify the recorded run without signing ↗</a>
       <a id="pairGuide" hidden href="/protect?jury=receiver" target="_blank" rel="noopener">Prepare recovery on another device</a>
       <noscript>Enable JavaScript to use the live challenge.</noscript>
     </div>
@@ -99,6 +115,13 @@ The 1,000-key challenge
       <div>Permission epoch <strong id="epoch"></strong></div>
     </div>
     <p id="info">Each confirmed action will link to a public transaction. Local signatures and requests rejected before inclusion have no ledger entry.</p>
+    <div id="batchLinks" hidden>
+      <strong>Public payment links</strong>
+      <p>Each link checks the fixed recipient and the current payment status. Any browser can relay an unpaid row until expiry. This test uses a disposable exit address.</p>
+      <a id="rowA" target="_blank" rel="noopener noreferrer">Invoice A ↗</a>
+      <a id="rowB" target="_blank" rel="noopener noreferrer">Invoice B ↗</a>
+      <a id="batch" target="_blank" rel="noopener noreferrer">Reconcile both ↗</a>
+    </div>
     <ol id="activity"></ol>
     <p id="proofData" hidden></p>
     <details>
