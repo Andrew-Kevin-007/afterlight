@@ -110,6 +110,22 @@ function payrollEvidence(rows,originals,external){
   }
   timeline.sort((a,b)=>a.ledger-b.ledger);
   const missing=[0,1].filter(id=>!originals[id]);
+  // Reconstruct only the checked operations. Never trust a receipt's client snapshots.
+  // Skip playback when the original transfer or the order of two calls is unknown.
+  const ordered=!missing.length&&timeline.every((row,i)=>!i||timeline[i-1].ledger<row.ledger);
+  if(ordered){
+    for(const step of timeline){
+      const at=step.ledger;
+      const paid=originals.map(row=>row.ledger<=at);
+      step.replay={
+        authority:at<rows[1].ledger?'Setup':at<rows[2].ledger?'Lock pending':
+          at<recovery.ledger?'Daily key':at<activation.ledger?'Frozen':'New key',
+        invoices:paid.map(sent=>sent?'Paid':at<rows[1].ledger?'Pending':'Approved'),
+        delivered:paid.filter(Boolean).length*150,
+        transferred:originals.some(row=>row.ledger===at)?150:0,
+      };
+    }
+  }
   // Equal ledger numbers do not establish transaction order. Claim timing only
   // when the transfer is strictly between the two recovery ledgers.
   const duringRecovery=[0,1].filter(id=>originals[id]?.ledger>recovery.ledger&&originals[id].ledger<activation.ledger);

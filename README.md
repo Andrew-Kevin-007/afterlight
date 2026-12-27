@@ -37,6 +37,8 @@ node drill/payroll.mjs verify web/independent.receipt.json
 node drill/payroll.mjs verify web/payroll.receipt.json
 ~~~
 
+Use the replay slider after verification to step through each transaction. Watch spending freeze while B changes from approved to paid. The replay uses checked operations and omits ambiguous or incomplete sequences.
+
 The verifier reads the selected transactions, decodes their operations, checks the contract and asset, matches transfer events and checks each retry. An unavailable original transfer is partial evidence. A different transaction source does not prove who operated a device. A Testnet reset can remove historical records.
 
 ## Why a payroll operator would use this

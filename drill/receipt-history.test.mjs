@@ -322,11 +322,18 @@ test('a_skipped_operator_call_needs_the_separate_transfer_for_full_verification'
   assert.equal(count,14);
   assert.equal(payroll.complete,true);
   assert.deepEqual(payroll.external,[1]);
+  assert.deepEqual(payroll.timeline[8].replay,{
+    authority:'Frozen',invoices:['Paid','Paid'],delivered:300,transferred:150,
+  });
+  assert.equal(payroll.timeline[9].replay.transferred,0);
+  assert.equal(payroll.timeline[9].replay.delivered,300);
+  assert.equal(payroll.timeline.at(-1).replay.authority,'New key');
   assert.deepEqual(payroll.duringRecovery,[1]);
   assert.deepEqual(payroll.timeline.slice(8,10).map(t=>t.label),['Separate relay · B · 150 XLM','Invoice B · skipped, 0 XLM']);
   delete run.report.independentSettlements;
   const partial=await verify(t,run);
   assert.equal(partial.payroll.complete,false);
+  assert.ok(partial.payroll.timeline.every(row=>!row.replay));
   assert.deepEqual(partial.payroll.missing,[1]);
   assert.deepEqual(partial.payroll.duringRecovery,[]);
   delete run.report.exit;
@@ -351,5 +358,6 @@ test('a_separate_payment_cannot_be_relabelled_repeated_or_moved_across_recovery'
   report.independentSettlements[0].ledger=rows.at(-1).ledger=report.transactions[7].ledger;
   const {payroll}=await verify(t,{report,rows});
   assert.equal(payroll.complete,true);
+  assert.ok(payroll.timeline.every(row=>!row.replay));
   assert.deepEqual(payroll.duringRecovery,[],'A shared ledger cannot establish order by itself.');
 });

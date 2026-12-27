@@ -139,6 +139,54 @@ function renderPayroll(output,{count,payroll},report){
     add(panel,'p','Each recipient received 150 test XLM. Retrying A transferred zero. The replacement key later paid 1 test XLM from the same account.');
   }
   if(external.length)add(panel,'p','A separate transaction source delivered invoice '+external.map(invoice).join(' and ')+'. A public address cannot identify the person or device.');
+  if(complete&&timeline.every(row=>row.replay)){
+    const player=add(panel,'section','');
+    player.className='ledgerReplay';
+    player.setAttribute('aria-label','Verified transaction replay');
+    const heading=add(player,'div','');
+    const position=add(heading,'span','');
+    const explorer=add(heading,'a','');
+    explorer.target='_blank';
+    explorer.rel='noopener noreferrer';
+    const current=add(player,'strong','');
+    current.setAttribute('aria-live','polite');
+    const bar=add(player,'div','');
+    const previous=add(bar,'button','←');
+    const slider=add(bar,'input','');
+    const next=add(bar,'button','→');
+    slider.type='range';
+    slider.min=0;
+    slider.max=timeline.length-1;
+    slider.setAttribute('aria-label','Verified transaction');
+    for(const [button,label] of [[previous,'Previous transaction'],[next,'Next transaction']]){
+      button.type='button';
+      button.setAttribute('aria-label',label);
+    }
+    const readings=add(player,'dl','');
+    const values=['Flexible spending','Invoice A','Invoice B','Payroll delivered'].map(label=>{
+      const group=add(readings,'div','');
+      add(group,'dt',label);
+      return add(group,'dd','');
+    });
+    function seek(index){
+      slider.value=index;
+      const {ledger,hash,label,replay}=timeline[index];
+      position.textContent='Replay · '+(index+1)+' / '+timeline.length;
+      explorer.href='https://stellar.expert/explorer/testnet/tx/'+hash;
+      explorer.textContent='Ledger '+number(ledger)+' ↗';
+      current.textContent=label;
+      slider.setAttribute('aria-valuetext',label+', ledger '+ledger);
+      previous.disabled=index===0;
+      next.disabled=index===timeline.length-1;
+      const fields=[replay.authority,...replay.invoices,replay.delivered+' XLM'];
+      values.forEach((value,i)=>value.textContent=fields[i]);
+    }
+    slider.oninput=()=>seek(slider.valueAsNumber);
+    previous.onclick=()=>seek(slider.valueAsNumber-1);
+    next.onclick=()=>seek(slider.valueAsNumber+1);
+    seek(timeline.findIndex(row=>row.replay.invoices[1]==='Paid'));
+    add(player,'small','Step through the checked calls. The amounts cover these two invoices only.');
+  }
   const facts=add(panel,'dl','');
   const metric=(title,value)=>{
     const group=add(facts,'div','');

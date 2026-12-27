@@ -474,3 +474,13 @@ section {scroll-margin-top:80px}
 @media(max-width:760px){.depth{padding:32px 0 64px}.landing .depth .intro{margin:18px 0 36px}.depth ol{grid-template-columns:100%;gap:26px}.depth .under{margin-top:52px}.depth .proofs a{line-height:44px}}
 
 #independent-proof{display:block;scroll-margin-top:100px}
+
+.ledgerReplay{margin:22px 0;padding:clamp(15px,3vw,28px);background:#103c30;color:white;border-radius:15px}
+.ledgerReplay>div{display:flex;align-items:center;gap:12px;justify-content:space-between;font-size:14px;flex-wrap:wrap}
+.ledgerReplay a,.ledgerReplay small,.ledgerReplay dt{color:#cceadb}
+.ledgerReplay>strong{display:block;margin:18px 0;font-size:clamp(18px,2.6vw,28px);letter-spacing:-.04em}
+.ledgerReplay input{flex:1;min-width:0;width:100%;accent-color:#88e3b8;cursor:pointer}
+.ledgerReplay button{border:1px solid #8bc9ac;background:none;color:white;border-radius:50%;width:40px;height:40px;font-size:20px}
+.ledgerReplay button:disabled{opacity:.45;cursor:default}
+.ledgerReplay dl{grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));margin:18px 0}
+.ledgerReplay dd{color:white}
