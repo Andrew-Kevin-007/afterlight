@@ -325,7 +325,7 @@ The earlier policy tools at `/review` include explicitly labelled models. The ar
 ## Contributors
 
 - [Kevin Andrew](https://github.com/Andrew-Kevin-007) created and maintains Afterlight.
-- **OpenAI Codex** contributed as an AI coding assistant to the [Testnet relay race and receipt verification](https://github.com/Andrew-Kevin-007/afterlight/commit/1182671), browser tests and [technical walkthrough](https://github.com/Andrew-Kevin-007/afterlight/commit/75079ab).
+- [OpenAI Codex](https://github.com/codex) contributed as an AI coding assistant to the [Testnet relay race and receipt verification](https://github.com/Andrew-Kevin-007/afterlight/commit/1182671), browser tests and [technical walkthrough](https://github.com/Andrew-Kevin-007/afterlight/commit/75079ab).
 
 ## License
 
