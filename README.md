@@ -322,6 +322,11 @@ For the contract build use Stellar CLI 30.0.1 and Rust 1.100.1 with wasm32v1-non
 
 The earlier policy tools at `/review` include explicitly labelled models. The archived exercise at `/drill` left the original funds locked. Neither supplies outcomes to the live handover or recovery paths. The [original recovery plan](docs/superpowers/plans/2026-12-17-afterlight.md) documents the native Rust CLI, historical checkpoint and committee evidence.
 
+## Contributors
+
+- [Kevin Andrew](https://github.com/Andrew-Kevin-007) created and maintains Afterlight.
+- **OpenAI Codex** contributed as an AI coding assistant to the [Testnet relay race and receipt verification](https://github.com/Andrew-Kevin-007/afterlight/commit/1182671), browser tests and [technical walkthrough](https://github.com/Andrew-Kevin-007/afterlight/commit/75079ab).
+
 ## License
 
 [Apache-2.0](LICENSE). The recovery prover adapts [ed25519-pokos](https://github.com/solana-program/ed25519-pokos-program) and the verifier contracts follow [Plonky3](https://github.com/Plonky3/Plonky3). See [NOTICE](NOTICE). Report a vulnerability as described in [SECURITY.md](SECURITY.md).
