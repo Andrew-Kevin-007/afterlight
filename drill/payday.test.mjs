@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as sdk from '@stellar/stellar-sdk';
-import {assess,formatLink,maxPeople,parseLink,parsePeople} from '../web/payday.mjs';
+import {assess,formatLink,maxPeople,openPayday,parseLink,parsePeople,statusReport,timeLeft} from '../web/payday.mjs';
 import {decimal,exitTransaction} from '../web/account-transport.mjs';
 import {unit} from '../web/account-keys.mjs';
 
@@ -48,17 +48,17 @@ test('links round trip and reject anything else',()=>{
 function ledgerState(){
   const owner=person(),exit=person(),expires=5000,seqNum=77n;
   const hash=exitTransaction(sdk,owner,seqNum,exit,expires).hash();
-  return {exit,storedUntil:expires,
+  return {exit,until:[expires,expires],recovery:'On',
     account:{balance:55n*unit,seqNum,numSubEntries:1,
       ext:{value:{liabilities:{selling:0n},ext:{value:{numSponsoring:0}}}},thresholds:{value:new Uint8Array([0,1,1,1])},
       signers:[{weight:1,key:{type:'signerKeyTypePreAuthTx',preAuthTx:{value:hash}}}]},
     batch:{lines:[[asha,30n*unit],[ben,50n*unit]],paid:1,reserved:50n*unit,remaining:1n,expires},
-    exposure:{owner,allowance:1n<<100n,at:{ledger:4000}}};
+    exposure:{owner,now:1n,allowance:1n<<100n,at:{ledger:4000,epoch:0}}};
 }
 
-test('pay is locked in only while every condition holds',()=>{
+test('payday_checks_require_both_storage_lifetimes_and_exact_exit_authority',()=>{
   const good=assess(sdk,ledgerState());
-  assert.equal(good.guaranteed,true);
+  assert.equal(good.confirmed,true);
   assert.deepEqual(good.rows.map(r=>r.paid),[true,false]);
   assert.equal(good.owed,50n*unit);
   assert.ok(good.closeCode.endsWith('.5000.77'));
@@ -67,6 +67,7 @@ test('pay is locked in only while every condition holds',()=>{
     'another signer exists':s=>s.account.signers.push(s.account.signers[0]),
     'no signer to rebuild':s=>{s.account.signers=[];},
     'an ordinary signer':s=>{s.account.signers[0].key.type='signerKeyTypeEd25519';},
+    'different signer weight':s=>{s.account.signers[0].weight=2;},
     'a different exit wallet':s=>{s.exit=person();},
     'an earlier exit':s=>{s.account.signers[0].key.preAuthTx.value=
       exitTransaction(sdk,s.exposure.owner,77n,s.exit,3000).hash();},
@@ -76,22 +77,69 @@ test('pay is locked in only while every condition holds',()=>{
     'an open offer':s=>{s.account.numSubEntries=2;},
     'money promised to a trade':s=>{s.account.ext.value.liabilities.selling=1n;},
     'a sponsored reserve':s=>{s.account.ext.value.ext.value.numSponsoring=1;},
-    'storage that ends early':s=>{s.storedUntil=4999;},
+    'instance that ends early':s=>{s.until[0]=4999;},
+    'code that ends early':s=>{s.until[1]=4999;},
     'a closed payday':s=>{s.exposure.at.ledger=5001;},
   };
   for(const [reason,edit] of Object.entries(edits)){
     const state=ledgerState();
     edit(state);
-    assert.equal(assess(sdk,state).guaranteed,false,reason);
+    assert.equal(assess(sdk,state).confirmed,false,reason);
   }
   const edge=ledgerState();
   edge.account.balance=515n*unit/10n;
-  edge.exposure.at.ledger=5000;
+  edge.exposure.at.ledger=4999;
   edge.exposure.allowance=50n*unit;
-  assert.equal(assess(sdk,edge).guaranteed,true);
-  for(const edit of [s=>{s.batch.reserved--;},s=>{s.batch.paid=5;}]){
+  assert.equal(assess(sdk,edge).confirmed,true);
+  for(const edit of [s=>{s.batch.reserved--;},s=>{s.batch.paid=5;},s=>{s.until.pop();},s=>{s.recovery='Pending';}]){
     const state=ledgerState();
     edit(state);
     assert.throws(()=>assess(sdk,state));
   }
+});
+
+test('the_last_closed_ledger_has_no_remaining_submission_window',()=>{
+  const state=ledgerState();
+  for(const [ledger,label] of [[4279,/hour/],[4760,/20 minutes/],[4999,/1 ledger left/],[5000,/Closed/],[5001,/Closed/]]){
+    state.exposure.at.ledger=ledger;
+    const view=assess(sdk,state);
+    assert.equal(view.open,ledger<5000);
+    assert.match(timeLeft(view),label);
+  }
+});
+
+test('recipient_status_separates_frozen_authority_from_fixed_obligations',()=>{
+  const state=ledgerState();
+  state.recovery='Pending';
+  state.exposure.now=0n;
+  state.exposure.at.epoch=1;
+  const view=assess(sdk,state);
+  assert.equal(view.confirmed,true);
+  assert.equal(view.flexible,0n);
+  assert.equal(view.owed,50n*unit);
+  assert.equal(view.epoch,1);
+  assert.equal(view.recovery,'Pending');
+  const report=statusReport({contract,exit:state.exit},view);
+  assert.deepEqual(report.rows,[
+    {row:1,to:asha,amountStroops:'300000000',status:'paid'},
+    {row:2,to:ben,amountStroops:'500000000',status:'unpaid'},
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(report)),report);
+  state.exposure.at.ledger=5000;
+  assert.deepEqual(statusReport({contract,exit:state.exit},assess(sdk,state)).rows.map(r=>r.status),['paid','expired']);
+});
+
+test('the_final_payroll_row_uses_the_high_bit_without_losing_other_rows',()=>{
+  const state=ledgerState();
+  state.batch.lines=Array.from({length:32},()=>[asha,unit]);
+  state.batch.paid=2**31+1;
+  state.batch.reserved=30n*unit;
+  const view=assess(sdk,state);
+  assert.ok(view.rows[31].paid&&view.rows[0].paid&&!view.rows[30].paid);
+  assert.equal(view.owed,30n*unit);
+});
+
+test('setup_also_refuses_duplicate_rows_outside_the_paste_form',async()=>{
+  const row={to:asha,amount:unit};
+  await assert.rejects(openPayday(sdk,{lines:[row,row],exit:ben}),/inconsistent evidence/);
 });

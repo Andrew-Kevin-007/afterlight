@@ -13,8 +13,19 @@ if(!path||extras.length||!(mode==='verify'&&!index||mode==='--settle-testnet'&&[
 const r=JSON.parse(readFileSync(path,'utf8'));
 check(r.network===network&&r.format==='afterlight-account-v1'&&r.staff?.length===2);
 if(mode==='verify'){
-  check((await verifyAccountReceipt(r,sdk)).count===13);
-  console.log('13 Stellar Testnet transactions matched. A paid once. A retry skipped. B paid during recovery.');
+  const {count,payroll}=await verifyAccountReceipt(r,sdk);
+  check(payroll);
+  console.log(count+' Stellar Testnet transactions matched.');
+  if(!payroll.complete){
+    console.log('Partial evidence. Missing the original transfer for invoice '+payroll.missing.map(i=>i?'B':'A').join(' and ')+'.');
+    process.exitCode=2;
+  }else{
+    console.log('A paid once. A retry skipped. '+(payroll.duringRecovery.includes(1)?
+      'B paid during recovery.':'B paid once. Settlement during recovery was not established.'));
+    if(payroll.secondsBeforeActivation)console.log('B was paid '+payroll.secondsBeforeActivation+' seconds before activation.');
+  }
+  console.log('Recovery proof',payroll.proof.bytes,'bytes. Declared',payroll.proof.instructions,'instructions.');
+  console.log('Fees for these records',payroll.fees,'stroops.');
 }else{
   const chain=transport(sdk);
   check((await chain.server.getNetwork()).passphrase===network);

@@ -6,6 +6,7 @@ import {validateAccountReceipt,verifyAccountReceipt} from '../web/verify-account
 import {horizonRecord} from '../web/testnet-read.mjs';
 import {accountRun} from '../web/account-run.mjs';
 import {hex,network} from '../web/account-keys.mjs';
+import {exitTransaction} from '../web/account-transport.mjs';
 
 const {xdr}=sdk;
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
@@ -260,4 +261,103 @@ test('saved results are bounded base64 on successful rows only',()=>{
   const report=structuredClone(receipt);
   report.transactions.find(r=>r.result==='failed on ledger').outcome='AAAA';
   assert.throws(()=>validateAccountReceipt(report));
+});
+
+test('payroll_evidence_extracts_metering_from_the_envelope_and_timing_from_stellar',async t=>{
+  const rows=structuredClone(records);
+  rows[8].created_at='2026-12-22T20:33:12Z';
+  rows[9].created_at='2026-12-22T20:34:07Z';
+  const report=structuredClone(receipt);
+  // The dashboard must disregard all unverified captions, clocks and budgets.
+  report.transactions[9].step='Another invoice';
+  report.transactions[9].feeStroops='0';
+  report.snapshots=[];
+  const {payroll}=await verify(t,{report,rows});
+  assert.equal(payroll.complete,true);
+  assert.equal(payroll.secondsBeforeActivation,55);
+  assert.deepEqual(payroll.duringRecovery,[1]);
+  assert.equal(payroll.fees,'3131869');
+  assert.deepEqual(payroll.proof,{bytes:96477,instructions:363239378,writable:1});
+  assert.equal(payroll.timeline[8].label,'Invoice B · 150 XLM');
+  delete rows[8].created_at;
+  assert.equal((await verify(t,{report,rows})).payroll.secondsBeforeActivation,null);
+});
+
+// Synthetic variation on the public Horizon fixture. No signing, submission or
+// generated records on disk. A second source pays B and the operator skips B.
+function relayed(){
+  const report=structuredClone(receipt),rows=structuredClone(records);
+  const editEnvelope=(entry,record,change)=>{
+    const envelope=xdr.TransactionEnvelope.fromXDR(record.envelope_xdr,'base64');
+    change(envelope.value.tx);
+    record.envelope_xdr=envelope.toXdr('base64');
+    entry.hash=record.hash=hex(sdk.TransactionBuilder.fromXDR(record.envelope_xdr,network).hash());
+  };
+  report.exit=report.to;
+  const setup=sdk.TransactionBuilder.fromXDR(rows[1].envelope_xdr,network);
+  const sequence=(setup.innerTransaction??setup).sequence;
+  const hash=exitTransaction(sdk,report.owner,sequence,report.exit,report.expires).hash();
+  report.exitHash=hex(hash);
+  editEnvelope(report.transactions[2],rows[2],tx=>{tx.operations[0].body.value.signer.key.preAuthTx.value=hash;});
+  const attempt=report.transactions[9],original=structuredClone(rows[8]);
+  const independent={ledger:original.ledger,invoice:1,outcome:attempt.outcome};
+  editEnvelope(independent,original,tx=>{
+    tx.sourceAccount=xdr.TransactionEnvelope.fromXDR(rows[10].envelope_xdr,'base64').value.tx.sourceAccount;
+  });
+  rows.push(original);
+  report.independentSettlements=[independent];
+  attempt.ledger=rows[8].ledger=original.ledger+1;
+  Object.assign(attempt,{invoice:1,paid:false});
+  forge({entry:attempt,record:rows[8]},()=>{
+    const skipped=parse(report.transactions[8].outcome);
+    skipped.events[0].body.value.topics[1]=u32(1);
+    return {events:skipped.events,returnValue:skipped.returnValue};
+  });
+  return {report,rows};
+}
+
+test('a_skipped_operator_call_needs_the_separate_transfer_for_full_verification',async t=>{
+  const run=relayed();
+  const {count,payroll}=await verify(t,run);
+  assert.equal(count,14);
+  assert.equal(payroll.complete,true);
+  assert.deepEqual(payroll.external,[1]);
+  assert.deepEqual(payroll.timeline[8].replay,{
+    authority:'Frozen',invoices:['Paid','Paid'],delivered:300,transferred:150,
+  });
+  assert.equal(payroll.timeline[9].replay.transferred,0);
+  assert.equal(payroll.timeline[9].replay.delivered,300);
+  assert.equal(payroll.timeline.at(-1).replay.authority,'New key');
+  assert.deepEqual(payroll.duringRecovery,[1]);
+  assert.deepEqual(payroll.timeline.slice(8,10).map(t=>t.label),['Separate relay · B · 150 XLM','Invoice B · skipped, 0 XLM']);
+  delete run.report.independentSettlements;
+  const partial=await verify(t,run);
+  assert.equal(partial.payroll.complete,false);
+  assert.ok(partial.payroll.timeline.every(row=>!row.replay));
+  assert.deepEqual(partial.payroll.missing,[1]);
+  assert.deepEqual(partial.payroll.duringRecovery,[]);
+  delete run.report.exit;
+  await assert.rejects(verify(t,run));
+});
+
+test('a_separate_payment_cannot_be_relabelled_repeated_or_moved_across_recovery',async t=>{
+  for(const change of [
+    r=>{r.exit=r.staff[0];},
+    r=>{r.transactions[9].paid=true;},
+    r=>{r.independentSettlements[0].invoice=0;},
+    r=>{r.independentSettlements.push(r.independentSettlements[0]);},
+    r=>{r.independentSettlements[0].outcome=r.transactions[6].outcome;},
+    r=>{r.independentSettlements[0].ledger++;},
+    r=>{r.independentSettlements[0].hash=r.transactions[9].hash;},
+  ]){
+    const run=relayed();
+    change(run.report);
+    await assert.rejects(verify(t,run));
+  }
+  const {report,rows}=relayed();
+  report.independentSettlements[0].ledger=rows.at(-1).ledger=report.transactions[7].ledger;
+  const {payroll}=await verify(t,{report,rows});
+  assert.equal(payroll.complete,true);
+  assert.ok(payroll.timeline.every(row=>!row.replay));
+  assert.deepEqual(payroll.duringRecovery,[],'A shared ledger cannot establish order by itself.');
 });

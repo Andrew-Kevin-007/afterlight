@@ -255,3 +255,37 @@ for (const button of [back, next]) {
 stack.addEventListener('scroll', edges, {passive:true});
 new ResizeObserver(edges).observe(stack);
 edges();
+
+// The timeline follows one fixed historical receipt. Only the dashboard performs a fresh check.
+const traceSteps = [...el('traceSteps').querySelectorAll('button')];
+const notes = [
+  ['First payment settled', 'A received 150 test XLM. The daily key and its apps had already spent 11 of their 100 XLM.'],
+  ['Old permissions revoked', 'One proof advanced the epoch. Flexible spending fell from 89 to zero while invoice B stayed payable.'],
+  ['Retry skipped', 'The contract found A’s paid bit and returned false. The relay paid a fee. A received no second transfer.'],
+  [el('traceTitle').textContent, el('traceDetail').textContent],
+  ['Same account, new key', 'The replacement took over with 89 XLM still available. Two old requests then failed on Stellar.'],
+];
+let recorded;
+for (const [i,step] of traceSteps.entries()) {
+  step.onclick = async () => {
+    for (const button of traceSteps) button.setAttribute('aria-pressed', String(step===button));
+    el('traceTitle').textContent = notes[i][0];
+    el('traceDetail').textContent = notes[i][1];
+    const tx = el('traceTx');
+    tx.hidden = true;
+    try {
+      recorded ??= fetch('/payroll.receipt.json').then(r=>r.json());
+      const {transactions} = await recorded;
+      if (step.getAttribute('aria-pressed')!=='true') return;
+      const {hash,ledger} = transactions.find(t=>t.ledger===Number(step.dataset.ledger));
+      if (!/^[a-f0-9]{64}$/.test(hash)) throw Error();
+      tx.href = 'https://stellar.expert/explorer/testnet/tx/'+hash;
+      tx.textContent = 'Open ledger '+ledger.toLocaleString('en-US')+' ↗';
+    } catch {
+      recorded = undefined;
+      tx.href = '/dashboard#payroll-proof';
+      tx.textContent = 'Check sample in the console ↗';
+    }
+    tx.hidden = false;
+  };
+}

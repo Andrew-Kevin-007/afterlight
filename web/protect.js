@@ -46,22 +46,25 @@ const part=new URLSearchParams(location.search).get('jury');
 const payroll=part==='payroll';
 const tour=payroll||part==='1'||part==='2';
 if(payroll){
+  el('payrollSetup').hidden=el('sampleLink').hidden=false;
   el('pairGuide').hidden=false;
   document.title='Keep payday running | Afterlight';
   document.querySelector('.path').hidden=true;
   el('title').textContent='Can payroll survive a stolen key?';
-  el('prompt').textContent='Approve two fixed payments of 150 test XLM. Interrupt payroll halfway, recover the account and retry the entire batch.';
+  el('prompt').textContent='Approve two payments, then cut off a copied key. Open the second invoice in another browser and collect while the new key is still waiting.';
   go.textContent='Create a test payroll';
-  el('facts').innerHTML='<div>Flexible spending <b>100 XLM total</b></div><div>Approved payroll <b>300 XLM</b></div><div>Recipients <b>2 test accounts</b></div>';
+  el('scope').textContent='Flexible spending limit';
+  el('facts').innerHTML='<div>Invoice A <b>150 XLM</b></div><div>Invoice B <b>150 XLM</b></div><div>Approved payroll <b>300 XLM</b></div>';
+  el('consent').textContent='Public Stellar Testnet transactions. No deposit. Allow a few minutes in a browser with ML-DSA-65 support. Keep this tab open to retain temporary keys.';
   el('hold').parentElement.firstChild.data='Invoice A / 150 XLM ';
   el('ready').parentElement.firstChild.data='Invoice B / 150 XLM ';
   document.querySelector('.verification details').hidden=true;
   Object.assign(scenes,{
     spend:['One budget for every app.','1,000 permissions share the remaining 90 XLM. This budget cannot refill with time. Payroll is separate.','Pay 1 XLM with app 1'],
     firstInvoice:['Start payroll.','The payment worker can submit an invoice number. Only the account owner chose its destination and amount at setup.','Pay invoice A'],
-    recover:['Now you’re the owner.','Your daily key was copied and one employee has been paid. Revoke all flexible spending permissions while keeping the two approved invoices intact.','Recover the account'],
-    resumeBatch:['Spending frozen. Payroll ready.','Submit both invoices again. Stellar should skip the first and pay the second while the new key is still inactive.','Retry both invoices'],
-    finish:['Both paid. Neither paid twice.','The old keys are revoked. Activation waits so the owner can veto this recovery. Check the three settlement transactions below.','Activate replacement'],
+    recover:['Now you’re the owner.','Prove you hold the original secret. The contract will stop the daily key and all its app permissions. Approved invoices survive.','Recover the account'],
+    resumeBatch:['Spending frozen. Payroll ready.','Collect B independently below, then retry both rows here. You can also retry now to deliver any unpaid invoice yourself.','Retry both invoices'],
+    finish:['Both rows are paid.','Your new key has to wait. Check the ledger evidence below or test a changed proof against the live verifier.','Activate replacement'],
     done:['Payday complete.','Both recipients received exactly 150 test XLM. Stellar refused the old keys, and the replacement key paid from the original account.']
   });
 }
@@ -74,7 +77,7 @@ function chapter(step){
   el('chapter').textContent=payroll?'Payroll continuity':part==='1'?'Part 1 of 2 · Isolate one app':'Part 2 of 2 · Recover the account';
 }
 // Fixed invoices sit outside the flexible budget and stay payable through a recovery.
-const invoicesDue=s=>!payroll||s.settled>=3000000000n?0n:s.settled>=1500000000n?1500000000n:3000000000n;
+const invoicesDue=s=>payroll?s.reserved:0n;
 function compare(before,after){
   if(!tour||!before)return;
   const changes=[];
@@ -109,8 +112,19 @@ el('checkRun').onclick=async()=>{
   result.textContent='Reading transactions and checking their outcomes against Stellar Testnet…';
   try{
     const {verifyAccountReceipt}=await import('./verify-account.mjs');
-    const {count}=await verifyAccountReceipt(session.receipt());
-    result.textContent=count+' transactions verified on Stellar. '+(payroll?'Both invoices settled once across recovery. Both old keys failed.':guard?
+    const {count,payroll:report}=await verifyAccountReceipt(session.receipt());
+    if(payroll){
+      if(!report?.complete){
+        result.textContent='The attempts matched, but the original transfer for '+(report?.missing??[]).map(i=>'invoice '+(i?'B':'A')).join(' and ')+' could not be verified. Check the recipient’s transfer record.';
+        return;
+      }
+      result.textContent=count+' transactions verified on Stellar. Both fixed rows paid once. '+
+        (report.duringRecovery.includes(1)?'B settled during recovery. ':'')+
+        (report.external.length?'A separate relay delivered a payment. ':'')+
+        'Two old requests failed. Local grant counts and pre-submission refusals are outside this check.';
+      return;
+    }
+    result.textContent=count+' transactions verified on Stellar. '+(guard?
       'The over-cap request revoked one permission. A different app paid next.':
       'Both old payments failed. The replacement paid from the same address.')+
       ' Local signatures and pre-submission refusals are outside this check.';
@@ -147,7 +161,7 @@ function eventRow(event) {
   animate(item);
 }
 function draw() {
-  drawPermissions(el('branches'),state?.issued ?? 0, Boolean(state?.issued && !state.active),state?.settled>=110000000n,state?.active===2,state?.next==='isolated');
+  drawPermissions(el('branches'),state?.issued ?? 0, Boolean(state?.issued && !state.active),payroll?state?.left<=890000000n:state?.settled>=110000000n,state?.active===2,state?.next==='isolated');
 }
 new ResizeObserver(draw).observe(el('branches'));
 function update(s) {
@@ -170,8 +184,23 @@ function update(s) {
   }
   el('info').textContent = 'Amounts are for this contract at the named ledger. App permissions are signed on this device. Only submitted transactions appear below.';
   if(payroll){
-    el('hold').textContent=s.settled>=1500000000n?'Paid':'Approved';
-    el('ready').textContent=s.settled>=3000000000n?'Paid':'Approved';
+    const rowStatus=bit=>s.externalPaid&bit?'Paid independently':s.paid&bit?'Paid':'Approved';
+    el('hold').textContent=rowStatus(1);
+    el('ready').textContent=rowStatus(2);
+    el('batchLinks').hidden=false;
+    const link='/payday#'+s.contract+'.'+s.exit;
+    el('rowA').href=link+'.1';
+    el('collectB').href=el('rowB').href=link+'.2';
+    el('batch').href=link;
+    el('fixedPayee').textContent=short(s.staff[1]);
+    el('collectPanel').hidden=action!=='resumeBatch';
+    if(action==='firstInvoice'&&(s.paid&1)){
+      el('prompt').textContent='Another relay already paid invoice A. Retry that row to confirm it skips.';
+      go.textContent='Retry invoice A';
+    }
+    if(action==='resumeBatch'){
+      el('relayState').textContent=s.paid&2?'B has already been paid. Retrying this row will skip it.':'B is unpaid at ledger '+s.ledger+'.';
+    }
     el('due').hidden=!invoicesDue(s);
     el('due').textContent='Plus '+xlm(invoicesDue(s))+' XLM of approved payroll that can still go out';
     el('info').textContent='Only the fixed invoices can settle during recovery. The original account is '+s.owner+'.';
@@ -188,6 +217,28 @@ function update(s) {
   if (moved) animate(el('figure'));
   draw();
 }
+// Re-read the contract after a recipient returns. Never infer payment from opening a link.
+async function checkRecipient(){
+  if(!payroll||action!=='resumeBatch'||running||refreshing)return;
+  refreshing=el('refreshBatch').disabled=true;
+  el('relayState').textContent='Checking both invoices on Stellar…';
+  try{
+    const fresh=await session.refresh();
+    if(action==='resumeBatch')update(fresh);
+  }catch{
+    el('relayState').textContent='Could not confirm the current state. Check the ledger links before continuing.';
+  }finally{refreshing=el('refreshBatch').disabled=false;}
+}
+el('refreshBatch').onclick=checkRecipient;
+window.addEventListener('focus',checkRecipient);
+el('copyB').onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText(el('collectB').href);
+    el('copyB').textContent='Link copied';
+  }catch{
+    el('relayState').textContent='Open invoice B and copy the address from the new tab.';
+  }
+};
 // Say who the visitor is at each step. With three apps, every step belongs to the owner.
 const thief=['pay','grant','spend','queue','retry'];
 function showRole(){
@@ -329,7 +380,20 @@ async function advance(step) {
     while (refreshing) await new Promise(resolve=>setTimeout(resolve,80));
     if (!session) {
       await loadSdk();
-      session = createAccountRun({sdk:globalThis.StellarSdk,guard,payroll,onProgress:status,onEvent:eventRow,
+      let staff;
+      if(payroll){
+        const addresses=['staffA','staffB'].map(id=>el(id).value.trim());
+        if(addresses.some(Boolean)){
+          if(!addresses.every(a=>globalThis.StellarSdk.StrKey.isValidEd25519PublicKey(a))||addresses[0]===addresses[1]){
+            el('staffMessage').textContent='Enter two different public Stellar addresses or clear both fields.';
+            status('');
+            return;
+          }
+          staff=addresses;
+        }
+        el('payrollSetup').hidden=el('sampleLink').hidden=true;
+      }
+      session = createAccountRun({sdk:globalThis.StellarSdk,guard,payroll,staff,onProgress:status,onEvent:eventRow,
         onGrants:n=>{
           drawPermissions(el('branches'),n);
           el('grants').textContent=n.toLocaleString('en-US');
@@ -338,6 +402,7 @@ async function advance(step) {
     render(await session.run(step));
     if (step === 'recover') showProof().catch(()=>{el('proofFacts').hidden=true;});
   } catch (error) {
+    if(payroll)el('sampleLink').hidden=false;
     go.hidden = el('veto').hidden = el('consequence').hidden = true;
     el('restart').hidden = false;
     el('download').hidden = !session?.receipt().transactions.length;

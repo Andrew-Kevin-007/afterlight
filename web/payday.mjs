@@ -1,7 +1,7 @@
 // A payday with the visitor's own rows, and the reading that lets a payee check it.
 // Links carry public values only. Nothing here accepts a secret or a network.
 import {check,dailyKey,hex,network,random32,unit} from './account-keys.mjs';
-import {accountTransport,contractFootprint,exitTransaction,inspectStorage} from './account-transport.mjs';
+import {accountTransport,contractFootprint,exitTransaction,inspectStorage,unfundedAddresses} from './account-transport.mjs';
 import {transport} from './lifeboat-transport.mjs';
 import {submitContract} from './account-fees.mjs';
 import {payrollHash} from './account-deployment.mjs';
@@ -50,48 +50,79 @@ export function parseLink(fragment,{StrKey}){
 }
 
 // Fund a fresh account, fix every row in the contract, then switch the account's own key off.
-export async function openPayday(sdk,{lines,exit,record,progress}){
-  const {StrKey,Keypair,xdr}=sdk;
+export async function openPayday(sdk,{lines,exit,record,progress,onReference}){
+  const {StrKey}=sdk;
   const total=lines.reduce((sum,l)=>sum+l.amount,0n);
   check(lines.length>0&&lines.length<=maxPeople&&total<=maxTotal&&lines.every(l=>l.amount>0n&&
-    StrKey.isValidEd25519PublicKey(l.to))&&StrKey.isValidEd25519PublicKey(exit));
+    StrKey.isValidEd25519PublicKey(l.to))&&StrKey.isValidEd25519PublicKey(exit)&&
+    new Set(lines.map(l=>l.to+' '+l.amount)).size===lines.length);
   progress('Looking up the people you are paying…');
   const people=[...new Set(lines.map(l=>l.to))];
-  const {entries}=await transport(sdk).server.getLedgerEntries(...people.map(to=>
-    xdr.LedgerKey.account(new xdr.LedgerKeyAccount({accountId:Keypair.fromPublicKey(to).xdrPublicKey()}))));
-  const known=new Set(entries.map(e=>StrKey.encodeEd25519PublicKey(e.val.value.accountId.value.value)));
+  const fresh=await unfundedAddresses(sdk,transport(sdk).server,people);
   const session=accountTransport(sdk,record);
   progress('Fixing every address and amount on Stellar…');
   const daily=await dailyKey();
-  const {contract}=await session.open(daily.key,sdk.hash(random32()),60,false,true,exit,
-    {lines,fresh:people.filter(to=>!known.has(to)),limit:flexible,window:openFor,balance:total+5n*unit});
+  const {contract}=await session.open(daily.key,sdk.hash(random32()),60,false,true,exit,{
+    lines,fresh,limit:flexible,window:openFor,balance:total+5n*unit,
+    // Save only the public lookup coordinates before the constructor can reach a ledger.
+    onContract:contract=>onReference?.({contract,exit}),
+  });
   progress('Switching off the account’s own key, then trying it…');
   await session.freeze();
   return {contract,exit};
 }
 
 // Pure. Every condition is reported separately, and an unmet one is never softened.
-export function assess(sdk,{exit,account,batch,exposure,storedUntil}){
-  const {lines,paid,reserved,expires}=batch,{ledger}=exposure.at;
+export function assess(sdk,{exit,account,batch,exposure,until,recovery}){
+  const {lines,paid,reserved,expires}=batch,{ledger,epoch}=exposure.at;
+  check(lines.length>0&&lines.length<=maxPeople&&Number.isInteger(paid)&&paid>=0&&paid<2**lines.length);
+  check(['On','Off','Pending'].includes(recovery)&&exposure.now>=0n&&
+    (recovery!=='Pending'||exposure.now===0n));
   const rows=lines.map(([to,amount],i)=>({to,amount,paid:(paid&1<<i)!==0}));
   const owed=rows.reduce((sum,r)=>r.paid?sum:sum+r.amount,0n);
-  check(owed===reserved&&paid>>>0<2**lines.length);
+  check(owed===reserved);
   const [signer]=account.signers;
   const locked=hex(account.thresholds.value)==='00010101'&&account.signers.length===1&&
-    signer.key.type==='signerKeyTypePreAuthTx'&&hex(signer.key.preAuthTx.value)===
+    signer.weight===1&&signer.key.type==='signerKeyTypePreAuthTx'&&hex(signer.key.preAuthTx.value)===
       hex(exitTransaction(sdk,exposure.owner,account.seqNum,exit,expires).hash());
   // The exit signer must be the only entry the account owns. An open offer could sell the balance to anyone.
   const v1=account.ext.value,v2=v1?.ext.value;
   const plain=account.numSubEntries===1&&(v1?.liabilities.selling??0n)===0n&&(v2?.numSponsoring??0)===0;
   const minimum=3n*unit/2n;
   const funded=plain&&exposure.allowance>=owed&&account.balance-minimum>=owed;
-  const stored=storedUntil>=expires;
-  const open=ledger<=expires;
-  return {rows,owed,expires,ledger,locked,funded,open,stored,guaranteed:locked&&funded&&open&&stored,owner:exposure.owner,
+  // Both the contract instance and the executable must outlive this payday.
+  check(until.length===2&&until.every(Number.isSafeInteger));
+  const stored=Math.min(...until)>=expires;
+  // The observed ledger has already closed. The next one must still allow a transfer.
+  const open=ledger<expires;
+  return {rows,owed,expires,ledger,locked,funded,open,stored,confirmed:locked&&funded&&open&&stored,owner:exposure.owner,
+    until,epoch,recovery,flexible:exposure.now,
     closeCode:[exposure.owner,expires,account.seqNum].join('.')};
 }
 
-export async function readPayday(sdk,{contract,exit}){
+export function timeLeft({expires,ledger}){
+  const remaining=expires-ledger;
+  if(remaining<=0)return 'Closed at ledger '+expires;
+  if(remaining<=12)return 'Closing soon · '+remaining+(remaining===1?' ledger left':' ledgers left');
+  const minutes=remaining/12;
+  if(minutes<60)return 'About '+Math.ceil(minutes)+' minutes left';
+  const hours=Math.round(minutes/60);
+  if(hours<48)return 'About '+hours+(hours===1?' hour left':' hours left');
+  return 'About '+Math.round(hours/24)+' days left';
+}
+
+// Public state at a named ledger. A status export is distinct from the guided run's transaction proof.
+export function statusReport({contract,exit},view){
+  return {
+    format:'afterlight-payday-status-v1',network,contract,exit,owner:view.owner,ledger:view.ledger,
+    expires:view.expires,epoch:view.epoch,recovery:view.recovery,flexibleStroops:String(view.flexible),
+    rows:view.rows.map(({to,amount,paid},index)=>({
+      row:index+1,to,amountStroops:String(amount),status:paid?'paid':view.open?'unpaid':'expired',
+    })),
+  };
+}
+
+export async function readPayday(sdk,{contract,exit},minLedger=0){
   const {Contract,Keypair,Address,Asset,rpc,scValToNative}=sdk;
   const chain=transport(sdk),{server}=chain;
   check((await server.getNetwork()).passphrase===network);
@@ -103,19 +134,21 @@ export async function readPayday(sdk,{contract,exit}){
     const result=await server.simulateTransaction(chain.build(reader,0,[instance.call(method,...args)]));
     check(rpc.Api.isSimulationSuccess(result)&&!rpc.Api.isSimulationRestore(result)&&!!result.result,
       'Stellar could not read this payday. Try again.');
-    return scValToNative(result.result.retval);
+    return {value:scValToNative(result.result.retval),ledger:result.latestLedger};
   };
-  const {until:[storedUntil]}=await inspectStorage(sdk,server,contractFootprint(sdk,[[contract,payrollHash]]));
+  const {until}=await inspectStorage(sdk,server,contractFootprint(sdk,[[contract,payrollHash]]));
   for(let attempt=0;attempt<5;attempt++){
-    const {account:rules,at}=await read('state');
+    const [state,payroll,limits]=await Promise.all([
+      read('state'),read('payroll'),read('exposure',new Address(asset).toScVal()),
+    ]);
+    // payroll() does not carry a revision. Never combine results from different ledgers.
+    if(state.ledger!==payroll.ledger||state.ledger!==limits.ledger||state.ledger<minLedger)continue;
+    const {account:rules,at}=state.value,batch=payroll.value,exposure=limits.value;
     check(rules.assets.length===1&&rules.assets[0]===asset);
-    const {values:[account],ledger}=await chain.entries([Keypair.fromPublicKey(rules.owner)]);
-    const batch=await read('payroll');
     check(batch,'This contract holds no payday.');
-    const exposure=await read('exposure',new Address(asset).toScVal());
-    // A payment between these reads moves the revision or the balance. Read again.
-    if(exposure.at.revision!==at.revision||exposure.balance!==account.balance||exposure.at.ledger<ledger)continue;
-    return assess(sdk,{exit,account,batch,storedUntil,exposure:{...exposure,owner:rules.owner}});
+    const {values:[account],ledger}=await chain.entries([Keypair.fromPublicKey(rules.owner)]);
+    if(exposure.at.revision!==at.revision||exposure.balance!==account.balance||ledger!==state.ledger)continue;
+    return assess(sdk,{exit,account,batch,until,recovery:rules.recovery[0],exposure:{...exposure,owner:rules.owner}});
   }
   throw Error('The ledger changed during the read. Try again.');
 }

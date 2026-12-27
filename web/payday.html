@@ -1,13 +1,33 @@
 Run your own payday
 <div class="payday wrap">
-  <div class="onchain"><img src="/stellar.svg" width="19" height="19" alt=""> Stellar Testnet</div>
-  <h1 id="title">Lock in payday.</h1>
-  <p class="lead" id="lead">Fix who gets paid and how much. The account’s own key is then switched off, and each person can collect their own pay.</p>
+  <div class="overview">
+    <div class="onchain"><img src="/stellar.svg" width="19" height="19" alt=""> Stellar Testnet <span id="stamp">New payday</span></div>
+    <h1 id="title">Payday, even if you go offline.</h1>
+    <p class="lead" id="lead">Choose the recipients and amounts once. When you switch off the account’s original key, each person can still collect through a public link.</p>
+    <div id="preview" hidden>
+      <dl class="figures">
+        <div><dt>Payments</dt><dd id="peopleCount">0</dd></div>
+        <div><dt>Planned amount</dt><dd id="planned">0 XLM</dd></div>
+      </dl>
+      <p class="hint">Use up to 32 rows and 5,000 test XLM. A new batch can pay the same people again. Save the link for this batch before you leave.</p>
+      <a href="/protect?jury=payroll">Try a key theft during payroll ↗</a>
+    </div>
+    <div id="destination" hidden>
+      <h2>Fixed destination</h2>
+      <code id="recipient"></code>
+    </div>
+    <div class="acts">
+      <button class="primary" id="collect" hidden></button>
+      <button class="secondary" id="again" hidden>Check again</button>
+    </div>
+    <p id="progress" role="status"></p>
+    <code id="manualLink" hidden></code>
+    <p class="note" id="note">Test XLM only. Everyone can read the addresses and amounts in the batch. Names stay in this tab. No independent audit.</p>
+  </div>
   <form id="create" hidden>
-    <label for="people">People to pay</label>
-    <p class="hint" id="format">One per line: name, Stellar address, amount in XLM. Paste straight from a spreadsheet.</p>
-    <textarea id="people" rows="6" spellcheck="false" autocomplete="off" aria-describedby="format problems" placeholder="Asha, G…, 150"></textarea>
-    <button type="button" class="link" id="sample">Use three test people</button>
+    <div class="line"><label for="people">People to pay</label><button type="button" class="link" id="sample">Use three test people</button></div>
+    <p class="hint" id="format">Paste a name, public Testnet address and XLM amount per line. Never enter a secret key.</p>
+    <textarea id="people" rows="4" spellcheck="false" autocomplete="off" aria-describedby="format problems" placeholder="Asha, G…, 150"></textarea>
     <ul id="problems" role="status"></ul>
     <details>
       <summary>Get leftover money back later</summary>
@@ -16,22 +36,38 @@ Run your own payday
       <input id="exit" maxlength="56" spellcheck="false" autocomplete="off">
       <button type="button" class="link" id="wallet">Use my Varial (Freighter) wallet</button>
     </details>
-    <p class="hint" id="leftover">No wallet named yet. Any test XLM left after payday stays locked for good, because nobody can reopen the account.</p>
-    <button class="primary" id="lock" disabled>Lock in payday</button>
+    <p class="hint" id="leftover">Without a wallet, the exit key is discarded. Any test XLM left at expiry stays locked.</p>
+    <button class="primary" id="lock" disabled>Create Testnet payday</button>
   </form>
   <section id="sheet" hidden aria-label="Payday">
-    <ul id="checks"></ul>
-    <div class="acts"><button class="primary" id="collect" hidden></button> <button class="secondary" id="share" hidden>Copy the payday link</button></div>
+    <div class="authority">
+      <div class="line"><h2 id="authority"></h2><span id="epoch"></span></div>
+      <dl class="figures">
+        <div><dt>Flexible spending</dt><dd id="flexible"></dd></div>
+        <div><dt>Unpaid rows</dt><dd id="fixed"></dd></div>
+      </dl>
+      <p id="rights"></p>
+    </div>
+    <div class="line"><h2 id="rowTitle"></h2><span id="window"></span></div>
     <ol id="rows"></ol>
+    <div class="line" id="sharing">
+      <button class="link" id="share">Copy payday link</button>
+      <button class="link" id="export">Download row status</button>
+    </div>
+    <p id="summary"></p>
+    <details id="evidence">
+      <summary>Inspect Stellar evidence</summary>
+      <ul id="checks"></ul>
+      <p class="hint">The balance check assumes a 1.5 XLM reserve. Earlier approvals to other contracts may still exist.</p>
+      <div class="line"><a id="contract" target="_blank" rel="noopener noreferrer">View contract ↗</a><a id="source" target="_blank" rel="noopener noreferrer">View account ↗</a></div>
+    </details>
     <div id="after" hidden>
       <h2>After payday closes</h2>
-      <p>The wallet named at setup, <span id="closer"></span>, can take back what is left. Keep this code. <a id="closeLink" href="/protect?jury=relay">Use it here</a>.</p>
+      <p>Only someone with the key for <span id="closer"></span> can use this exit after activation. Stellar cannot confirm anyone kept that key.</p>
+      <p><a id="closeLink" href="/protect?jury=relay">Activate the exit ↗</a> or save this code.</p>
       <code id="closeCode"></code>
     </div>
   </section>
-  <button class="secondary" id="again" hidden>Check again</button>
-  <p id="progress" role="status"></p>
   <ol id="activity" aria-label="Transactions"></ol>
-  <p class="note" id="note">Test XLM only. Addresses and amounts are public on Stellar. Names stay in this tab. No independent audit.</p>
   <noscript>Enable JavaScript to run a payday.</noscript>
 </div>

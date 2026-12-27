@@ -1,4 +1,4 @@
-# Afterlight / Lose the key. Keep payday.
+# Afterlight / Freeze the key. Keep payday.
 
 [Watch the captioned 60-second walkthrough](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-payroll.webm) · [Download the recording](../web/afterlight-payroll.webm)
 
@@ -17,6 +17,14 @@ Try it on Stellar Testnet. Spend through a copied key. Give 1,000 apps access an
 
 The [recorded recovery](https://stellar.expert/explorer/testnet/tx/fd57d2c9dc1c14f62da77c8a64ed4504d5b1adbf4f9d35f5d2feb6bf8daf05f6) and [final payment](https://stellar.expert/explorer/testnet/tx/e3a10fec217bbd9bf1a48f4b5450729427ac0526bb8ab03fcd02da7c74580132) come from a different run than the downloadable sample receipt. The film uses twelve captures of the live application with network waits shortened. To reproduce it, build the site, set `AFTERLIGHT_CAPTURE=payroll` when running `node scripts/live-account.mjs --testnet --payroll`, then run `node scripts/record-tour.mjs --pitch`.
 
+## Independent collection
+
+[Check the two-browser run](https://afterlight-stellar.afterlight-stellar.workers.dev/dashboard#independent-proof) or [inspect its receipt](../web/independent.receipt.json). After A was paid, the owner started recovery. Another browser submitted B using a separate Testnet fee account. The operator refreshed the paid rows and retried both. Neither retry transferred money. This is a separate run from the film.
+
+To reproduce it, open invoice B during recovery and collect before retrying the batch. Two public Testnet addresses can be supplied at setup. A funded address receives the invoice amount. A newly created address also gets 10 test XLM to open it. The operator tab must stay open. The optional receiver flow is separate from recipient collection.
+
+With the site built and a compatible local browser, `node scripts/live-account.mjs --testnet --independent` drives two isolated browser profiles and writes real disposable Testnet transactions. The public receipt is saved under `out/`. For a read-only check run `node drill/payroll.mjs verify web/independent.receipt.json`.
+
 ## Live demonstration
 
 [Run payroll on Testnet](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=payroll) in a browser supporting WebCrypto ML-DSA-65. No wallet or deposit required.
@@ -33,7 +41,7 @@ node drill/payroll.mjs verify web/payroll.receipt.json
 node drill/live-account.mjs --testnet --payroll
 ~~~
 
-The verification reads public Testnet records. RPC keeps them for seven days, then the checker uses Horizon and the results saved in the receipt. The final command writes public disposable transactions. The [receipt](../web/payroll.receipt.json) includes public addresses and hashes. Only 13 transactions were included. The original key refusal happened before ledger inclusion. The validator checks the specific trace, including fixed recipients and transfer events. Local grant counts are client observations. A Testnet reset would remove the records.
+The verification reads public Testnet records. RPC keeps them for seven days, then the checker uses Horizon and the results saved in the receipt. The final command writes public disposable transactions. The [receipt](../web/payroll.receipt.json) includes public addresses and hashes. The original operator run has 13 included transactions. The independent run has 14. The original key refusal happened before ledger inclusion. The validator checks the specific trace, including fixed recipients and transfer events. Local grant counts are client observations. A Testnet reset would remove the records.
 
 ## Your own payday
 
@@ -64,23 +72,3 @@ The second command runs two processes. A public pairing key goes to the first pr
 ## Limits
 
 This experiment requires advance preparation. Any caller can execute approved payroll at once until expiry. A business that approves duplicate rows creates two obligations. Only the relay retry of an identical row is idempotent. Temporary receiver tabs must stay open. An opt-in non-exportable replacement key can survive navigation in IndexedDB on the same browser profile. This requires the original proof file. Storage eviction, other profile users and scripts running on this origin remain risks. No production lock, independent backup, financial guarantee or audit is claimed. Public wallet review is read-only. Additional experiments follow.
-
-## Earlier experiments • Change the key. Keep the account.
-
-Someone copied the key your team uses to send payments. You still have it. So do they. How do you make their copy useless and still send the next payment?
-
-Afterlight lets Stellar payment operators run two real Testnet experiments on disposable accounts. Both require advance preparation. No wallet installation or mainnet funds are needed.
-
-## What to try
-
-1. Open the live demo. Send a payment, retire the original signer and try that key again while there is still enough money. The browser verifies the signature locally. Stellar refuses the payment because the key has zero weight. Pay with the backup and compare the three attempts.
-2. Open **Your challenge**. Choose an amount and repeat with fresh keys. Check the signed envelopes and committed transaction using the receipt verifier.
-3. Open **Post-quantum recovery** in a browser with WebCrypto ML-DSA-65. Freeze the account and use the contract to recover the approved 10 XLM to a new address. It started with 5 XLM. Send 8 XLM to prove the recovered money can move.
-
-## What to inspect
-
-The first route uses a separate trigger account and a signed payload to preauthorize one precise change. The second combines a HashX-gated freeze, a limited native Stellar Asset Contract allowance and ML-DSA checks on Soroban. The original address in this second path stays frozen. The payment from the destination uses ordinary Stellar authorization.
-
-The console separates included transactions from a refusal at submission. Only included transactions have explorer links. The [README](../README.md) covers reproduction and [Gate 4 evidence](../drill/lifeboat-gate.receipt.json) includes the contract address and all recorded ledger numbers.
-
-An attacker who acts before the switch may still win. This is experimental Testnet software. Independent custody, recovery after closing the tab and mainnet operation are outside this release.

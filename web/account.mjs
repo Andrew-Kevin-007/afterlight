@@ -3,19 +3,43 @@ import {browserProof} from './account-proof.mjs';
 import {changeByte} from './proof-check.mjs';
 import {dailyKey, digests, check, hex, issueGrants, network, random32, unit} from './account-keys.mjs';
 
+// A relay can settle either row between any two owner actions. Recompute the
+// outflow from the pinned contract's paid bits, separately from local spending.
+export function reconcilePayroll(identity,fresh,spent,previousPaid,localPaid) {
+  const batch=fresh.payroll;
+  check(batch?.lines.length===2 && batch.expires===identity.expires &&
+    batch.lines.every(([to,value],i)=>to===identity.staff[i]&&value===150n*unit));
+  const {paid,reserved,remaining}=batch;
+  check(Number.isInteger(paid)&&paid>=0&&paid<=3 && (paid|previousPaid|localPaid)===paid);
+  const distributed=batch.lines.reduce((sum,[,value],i)=>sum+(paid&(1<<i)?value:0n),0n);
+  check(reserved===300n*unit-distributed && remaining===100n*unit-spent);
+  const settled=spent+distributed;
+  check(fresh.balance===1000n*unit-settled,'The balance changed unexpectedly. Check the ledger before continuing.');
+  return {paid,reserved,externalPaid:paid&~localPaid,settled};
+}
+
 // One disposable session. None of the returned data can sign a request.
-export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent, onGrants, guard=false, payroll=false} = {}) {
+export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent, onGrants, guard=false, payroll=false, staff} = {}) {
   check(!(guard&&payroll));
+  if(staff!==undefined){
+    check(payroll && Array.isArray(staff) && staff.length===2 && new Set(staff).size===2 &&
+      [...staff].every(id=>typeof id==='string'&&sdk.StrKey.isValidEd25519PublicKey(id)),
+      'Use two different Testnet account addresses starting with G.');
+    staff=[...staff];
+  }
   const events = [];
+  const independentSettlements=[];
+  const lookups=new Map();
   const chain = accountTransport(sdk, (step,result) => {
     const event = Object.freeze({step,...result});
     events.push(event);
     onEvent?.(event);
-  });
+  },staff);
   const {call,bytes,struct,to,asset,transaction,inspect} = chain;
   const stop = random32();
   let daily, replacement, grants = [], identity, state, waitingId, probes;
-  let busy = false, next = 'start', settled = 0n, grantEpoch, initial, evidence, released = false;
+  let busy = false, next = 'start', spent = 0n, grantEpoch, initial, evidence, released = false;
+  let localPaid=0;
   const snapshots = [];
   const digest = () => digests(sdk,identity.contract,identity.owner,state.account.label);
   const emit = (text) => onProgress?.(text);
@@ -40,23 +64,57 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
     const pending = mode() === 'Pending' ? state.account.recovery[1] : null;
     return {next, ...identity, ledger:state.ledger, time:state.time, epoch:state.epoch,
       atRisk:state.managed, left:state.left, waiting:state.waiting, ready:state.ready, daily:state.daily,
-      balance:state.balance, settled, issued:grants.length, guard,
+      balance:state.balance, settled:spent, ...state.invoices, issued:grants.length, guard,
       active:state.epoch === grantEpoch ? grants.length - Number(next==='otherApp'||next==='isolated') : 0,
       releaseAt:state.payments[0]?.ready_time, released, recoveryAt:pending?.ready_time, recovery:mode()};
+  }
+  async function traceIndependent(invoice) {
+    if(independentSettlements.some(s=>s.invoice===invoice))return;
+    // History may lag a ledger or be unavailable. A paid bit still counts,
+    // but never invent a transfer hash or include a skip as the original.
+    // Optional history must not hold up owner recovery through an RPC outage.
+    // Reuse an unfinished lookup at the next snapshot instead of starting more.
+    if(!lookups.has(invoice)){
+      lookups.set(invoice,chain.findSettlement(identity,invoice,events[1].ledger).catch(()=>null));
+    }
+    let timer;
+    const row=await Promise.race([lookups.get(invoice),new Promise(resolve=>{
+      timer=setTimeout(resolve,3000);
+    })]);
+    clearTimeout(timer);
+    if(row===undefined)return;
+    lookups.delete(invoice);
+    if(!row)return;
+    independentSettlements.push(row);
+    onEvent?.({step:'Invoice '+(invoice===0?'A':'B')+' paid by a separate relay',
+      ...row,result:'success',paid:true,independent:true});
   }
   async function refresh() {
     const fresh = await chain.snapshot();
     check(!state || fresh.ledger >= state.ledger && fresh.revision >= state.revision);
+    if(payroll){
+      const invoices=reconcilePayroll(identity,fresh,spent,state?.invoices.paid??0,localPaid);
+      fresh.invoices=invoices;
+      await Promise.all([0,1].filter(i=>invoices.externalPaid&(1<<i)).map(traceIndependent));
+    }else{
+      initial ??= fresh.balance;
+      check(fresh.balance === initial - spent, 'The balance changed unexpectedly. Check the ledger before continuing.');
+    }
     state = fresh;
-    initial ??= fresh.balance;
-    check(fresh.balance === initial - settled, 'The balance changed unexpectedly. Check the ledger before continuing.');
     return view();
+  }
+  async function settle(invoice,name){
+    const paid=await transaction(name,chain.settle(invoice),invoice);
+    check(typeof paid==='boolean' && !(paid&&(state.invoices.paid&(1<<invoice))));
+    if(paid)localPaid|=1<<invoice;
+    return paid;
   }
   const actions = {
     async start() {
       daily = await dailyKey();
       emit('Creating a temporary account and setting the 100 XLM limit…');
       identity = await chain.open(daily.key,sdk.hash(stop),60,guard,payroll);
+      if(payroll)Object.freeze(identity.staff);
       emit('Checking the signer change and trying the original key…');
       await chain.freeze();
       await refresh();
@@ -65,7 +123,7 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
     },
     async pay() {
       await transaction('Daily key paid 10 XLM',await payRequest(10n * unit));
-      settled += 10n * unit;
+      spent += 10n * unit;
       await refresh();
       check(state.managed === 90n * unit);
       next = 'grant';
@@ -84,26 +142,23 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
     },
     async spend() {
       check(await transaction('App 1 paid 1 XLM',await spendRequest(grants[0]))===true);
-      settled += unit;
+      spent += unit;
       await refresh();
       const used = await inspect(call('used',bytes(grants[0].id)));
       check(used.nonce === 1n && used.spent === unit && state.managed === 89n * unit);
       next = guard?'overCap':payroll?'firstInvoice':'queue';
     },
     async firstInvoice(){
-      check(await transaction('Pay invoice A',chain.settle(0))===true);
-      settled+=150n*unit;
+      await settle(0,'Pay invoice A');
       await refresh();
-      check(state.managed===89n*unit);
+      check((state.invoices.paid&1)===1&&state.managed===89n*unit);
       next='recover';
     },
     async resumeBatch(){
-      check(await transaction('Skip paid invoice A',chain.settle(0))===false);
-      check(await transaction('Pay invoice B during recovery',chain.settle(1))===true);
-      settled+=150n*unit;
+      check(await settle(0,'Skip paid invoice A')===false);
+      await settle(1,'Pay invoice B during recovery');
       await refresh();
-      const batch=await inspect(call('payroll'));
-      check(batch.paid===3&&batch.reserved===0n&&batch.remaining===89n*unit&&state.managed===0n);
+      check(state.invoices.paid===3&&state.managed===0n&&mode()==='Pending');
       next='finish';
     },
     async overCap() {
@@ -116,7 +171,7 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
     },
     async otherApp() {
       check(await transaction('App 2 paid 1 XLM',await spendRequest(grants[1]))===true);
-      settled+=unit;
+      spent+=unit;
       await refresh();
       check(state.managed===88n*unit && state.epoch===grantEpoch);
       next='isolated';
@@ -137,7 +192,7 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
       check(state.ready === 300n*unit && state.managed === 389n*unit);
       await transaction('Release 300 XLM',chain.release(waitingId));
       released = true;
-      settled += payment.amount;
+      spent += payment.amount;
       await refresh();
       check(state.payments.length === 0 && state.managed === 89n*unit);
     },
@@ -190,7 +245,7 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
     },
     async restore() {
       await transaction('Replacement key paid 1 XLM',await payRequest(unit,replacement));
-      settled += unit;
+      spent += unit;
       await refresh();
       check(state.left === 88n*unit && state.account.owner === identity.owner);
       next = 'done';
@@ -249,6 +304,7 @@ export function createAccountRun({sdk, proof = browserProof, onProgress, onEvent
     },
     receipt() {
       return JSON.parse(JSON.stringify({format:'afterlight-account-v1',network,...identity,
+        ...(independentSettlements.length?{independentSettlements}:{}),
         complete:next === 'done'||next==='isolated',transactions:events,snapshots},(_,v)=>typeof v==='bigint'?String(v):v));
     },
   };

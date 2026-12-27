@@ -1,6 +1,6 @@
 import {hex, network, unit} from './account-keys.mjs';
 import {accountHash,legacyHash,payrollHash,verifier} from './account-deployment.mjs';
-import {outcomeOf,wasRevoked} from './account-transport.mjs';
+import {exitTransaction,outcomeOf,wasRevoked} from './account-transport.mjs';
 import {answered,failure,horizonRecord} from './testnet-read.mjs';
 
 function check(ok, reason = 'The receipt is incomplete or does not match Stellar Testnet.') {
@@ -15,17 +15,30 @@ export function validateAccountReceipt(report) {
   check(Array.isArray(list) && [8,12,13,14].includes(list.length) && list[3].code==='tx_bad_auth' &&
     list[3].result==='rejected at submission' && !list[3].hash && !list[3].ledger);
   const hashes = new Set();
+  const validRecord=row=>{
+    check(typeof row.hash==='string' && /^[0-9a-f]{64}$/.test(row.hash) && !hashes.has(row.hash) &&
+      Number.isSafeInteger(row.ledger) && row.ledger>0);
+    check(row.outcome===undefined || typeof row.outcome==='string' &&
+      row.outcome.length<=4096 && /^[A-Za-z0-9+/]+={0,2}$/.test(row.outcome));
+    hashes.add(row.hash);
+  };
   let last=0;
   list.forEach((row,i)=>{
     if (i===3) return;
+    validRecord(row);
     check(row.result === (list.length!==8 && [2,3].includes(list.length-i) ? 'failed on ledger' : 'success') &&
-      typeof row.hash === 'string' && /^[0-9a-f]{64}$/.test(row.hash) && !hashes.has(row.hash) &&
-      Number.isSafeInteger(row.ledger) && row.ledger>last);
-    check(row.outcome===undefined || row.result==='success' && typeof row.outcome==='string' &&
-      row.outcome.length<=4096 && /^[A-Za-z0-9+/]+={0,2}$/.test(row.outcome));
+      row.ledger>last && (row.result==='success'||row.outcome===undefined));
     last=row.ledger;
-    hashes.add(row.hash);
   });
+  if(report.exit!==undefined||report.independentSettlements!==undefined){
+    check(list.length===14&&typeof report.exit==='string'&&/^G[A-Z2-7]{55}$/.test(report.exit));
+    const extra=report.independentSettlements===undefined?[]:report.independentSettlements;
+    check(Array.isArray(extra)&&extra.length<=2&&new Set(extra.map(r=>r.invoice)).size===extra.length);
+    for(const row of extra){
+      validRecord(row);
+      check([0,1].includes(row.invoice)&&row.ledger>=list[1].ledger&&row.ledger<=list[row.invoice?9:6].ledger);
+    }
+  }
   return report;
 }
 
@@ -33,7 +46,7 @@ export function validateAccountReceipt(report) {
 async function fromHorizon({TransactionEnvelope,TransactionResult},hash) {
   const r=await horizonRecord(hash);
   check(typeof r.successful==='boolean');
-  return {txHash:r.hash,ledger:r.ledger,status:r.successful?'SUCCESS':'FAILED',
+  return {txHash:r.hash,ledger:r.ledger,status:r.successful?'SUCCESS':'FAILED',createdAt:Date.parse(r.created_at)/1000,
     envelopeXdr:TransactionEnvelope.fromXDR(r.envelope_xdr,'base64'),
     resultXdr:TransactionResult.fromXDR(r.result_xdr,'base64')};
 }
@@ -50,7 +63,7 @@ async function included(sdk,server,row) {
   check(result.type===(success?'txSuccess':'txFailed'));
   const {type,value}=result.value[0].value;
   if (type!=='invokeHostFunction') return {tx};
-  if (!success) return {tx,refused:expired?value.type==='invokeHostFunctionTrapped':wasRevoked(tx)};
+  if (!success) return {tx,refused:expired?value.type==='invokeHostFunctionTrapped':wasRevoked(tx),expired};
   check(value.type==='invokeHostFunctionSuccess');
   if (expired && !row.outcome) throw failure('missing','Testnet no longer serves a result in this receipt, and the receipt has no copy.');
   const outcome=row.outcome?xdr.InvokeHostFunctionSuccessPreImage.fromXDR(row.outcome,'base64'):outcomeOf(sdk,tx);
@@ -58,32 +71,118 @@ async function included(sdk,server,row) {
   return {tx,returnValue:outcome.returnValue,logs:outcome.events};
 }
 
+// A receipt records an operator's attempts. Payment evidence is the token transfer
+// plus the pinned account's matching settlement event, whoever submitted the call.
+function settlement(sdk,r,row,id){
+  const call=row.op.func.value;
+  check(row.ops.length===1&&sdk.Address.fromScAddress(call.contractAddress).toString()===r.contract&&
+    call.functionName.toString()==='settle'&&call.args.length===1&&sdk.scValToNative(call.args[0])===id);
+  const paid=sdk.scValToNative(row.returnValue);
+  const events=row.logs.filter(e=>e.contractId&&sdk.StrKey.encodeContract(e.contractId.value)===r.contract&&
+    e.body.value.topics[0]?.value?.toString()==='settlement');
+  check(events.length===1&&typeof paid==='boolean');
+  const event=events[0].body.value;
+  check(sdk.scValToNative(event.topics[1])===id&&sdk.scValToNative(event.data).paid===paid);
+  const transfers=row.logs.filter(e=>e.body.value.topics[0]?.value?.toString()==='transfer');
+  check(transfers.length===Number(paid));
+  if(paid){
+    const t=transfers[0],{topics,data}=t.body.value;
+    check(sdk.StrKey.encodeContract(t.contractId.value)===r.asset&&sdk.scValToNative(topics[1])===r.owner&&
+      sdk.scValToNative(topics[2])===r.staff[id]&&sdk.scValToNative(data)===150n*unit);
+  }
+  return paid;
+}
+
+function payrollEvidence(rows,originals,external){
+  const recovery=rows[6],activation=rows[9];
+  const timeline=rows.map(({ledger,hash,createdAt,feeStroops},index)=>({
+    hash,ledger,createdAt,feeStroops,
+    label:['Accounts created','Payroll approved','Original key disabled','Daily payment · 10 XLM',
+      'App payment · 1 XLM',null,'Recovery started',null,null,'Replacement activated',
+      'Old daily request failed','Old app request failed','Replacement paid 1 XLM'][index],
+  }));
+  for(const [index,id] of [[5,0],[7,0],[8,1]]){
+    timeline[index].label='Invoice '+(id?'B':'A')+(originals[id]===rows[index]?' · 150 XLM':' · skipped, 0 XLM');
+  }
+  for(const id of external){
+    const {hash,ledger,createdAt,feeStroops}=originals[id];
+    timeline.push({hash,ledger,createdAt,feeStroops,label:'Separate relay · '+(id?'B':'A')+' · 150 XLM'});
+  }
+  timeline.sort((a,b)=>a.ledger-b.ledger);
+  const missing=[0,1].filter(id=>!originals[id]);
+  // Reconstruct only the checked operations. Never trust a receipt's client snapshots.
+  // Skip playback when the original transfer or the order of two calls is unknown.
+  const ordered=!missing.length&&timeline.every((row,i)=>!i||timeline[i-1].ledger<row.ledger);
+  if(ordered){
+    for(const step of timeline){
+      const at=step.ledger;
+      const paid=originals.map(row=>row.ledger<=at);
+      step.replay={
+        authority:at<rows[1].ledger?'Setup':at<rows[2].ledger?'Lock pending':
+          at<recovery.ledger?'Daily key':at<activation.ledger?'Frozen':'New key',
+        invoices:paid.map(sent=>sent?'Paid':at<rows[1].ledger?'Pending':'Approved'),
+        delivered:paid.filter(Boolean).length*150,
+        transferred:originals.some(row=>row.ledger===at)?150:0,
+      };
+    }
+  }
+  // Equal ledger numbers do not establish transaction order. Claim timing only
+  // when the transfer is strictly between the two recovery ledgers.
+  const duringRecovery=[0,1].filter(id=>originals[id]?.ledger>recovery.ledger&&originals[id].ledger<activation.ledger);
+  const secondsBeforeActivation=activation.createdAt&&originals[1]?.createdAt?
+    activation.createdAt-originals[1].createdAt:null;
+  return {complete:!missing.length,missing,external,duringRecovery,timeline,
+    secondsBeforeActivation:duringRecovery.includes(1)&&Number.isSafeInteger(secondsBeforeActivation)&&secondsBeforeActivation>0?
+      secondsBeforeActivation:null,
+    proof:recovery.proof,fees:timeline.reduce((fee,t)=>fee+BigInt(t.feeStroops),0n).toString(),
+    diagnostics:!rows[10].expired&&!rows[11].expired};
+}
+
 // Reconstruct the operations and check their result events. Local key counts and
 // pre-inclusion refusals cannot be independently attested from transaction hashes.
 // An error with a `reason` says that Stellar could not settle the question. Any other error is a
 // mismatch, and `row` counts the transaction that differs when a single one does.
 // `stopped` means that recovery came before the waiting payment could be released.
-export async function verifyAccountReceipt(input,sdk=globalThis.StellarSdk) {
+export async function verifyAccountReceipt(input,sdk=globalThis.StellarSdk,onProgress) {
   const r=validateAccountReceipt(input);
   check(sdk.Networks.TESTNET===network && sdk.Asset.native().contractId(network)===r.asset);
   const server=new sdk.rpc.Server('https://soroban-testnet.stellar.org',{timeout:30000});
   check((await answered(server.getNetwork())).passphrase===network);
-  const rows=[];
-  for (const [i,row] of r.transactions.entries()) {
-    if (!row.hash) continue;
-    const {tx,...result}=await included(sdk,server,row).catch(error=>{throw Object.assign(error,{row:i+1});});
+  let matched=0;
+  const extra=r.independentSettlements??[],total=r.transactions.length-1+extra.length;
+  async function read(row) {
+    const {tx,...result}=await included(sdk,server,row);
     const wrapper=sdk.TransactionBuilder.fromXDR(tx.envelopeXdr.toXdr('base64'),network);
     check(hex(wrapper.hash())===row.hash);
     const inner=wrapper.innerTransaction ?? wrapper;
     const ops=inner.operations;
-    if (row.proofBytes!==undefined) {
+    let proof;
+    if (ops[0].func?.value?.functionName?.toString()==='recover') {
       const {footprint:f,instructions}=inner.toEnvelope().value.tx.ext.value.resources;
-      check(ops[0].func.value.functionName.toString()==='recover' &&
-        row.proofBytes===sdk.scValToNative(ops[0].func.value.args[0]).length &&
-        (row.instructions===undefined || row.instructions===instructions) &&
-        row.writable===f.readWrite.length && row.feeStroops===String(tx.resultXdr.feeCharged));
+      proof={bytes:sdk.scValToNative(ops[0].func.value.args[0]).length,instructions,writable:f.readWrite.length};
     }
-    rows.push({...result,ledger:row.ledger,source:inner.source,ops,op:ops[0]});
+    if(row.proofBytes!==undefined){
+      check(proof && row.proofBytes===proof.bytes &&
+        (row.instructions===undefined || row.instructions===proof.instructions) &&
+        row.writable===proof.writable && row.feeStroops===String(tx.resultXdr.feeCharged));
+    }
+    onProgress?.(++matched,total);
+    // RPC may encode seconds as a decimal string even when SDK declarations
+    // say number. Treat missing timestamps as unavailable, never as epoch zero.
+    const createdAt=Number(tx.createdAt);
+    return {...result,ledger:row.ledger,hash:row.hash,createdAt:Number.isSafeInteger(createdAt)&&createdAt>0&&createdAt<1e11?createdAt:null,
+      proof,feeStroops:String(tx.resultXdr.feeCharged),source:inner.source,sequence:inner.sequence,ops,op:ops[0]};
+  }
+  // Bound parallel requests and preserve receipt order, including which row
+  // first disagreed. Wait for each group before making any more requests.
+  const rows=[];
+  for(let start=0;start<r.transactions.length;start+=3){
+    const group=r.transactions.slice(start,start+3);
+    const results=await Promise.allSettled(group.map(row=>row.hash?read(row):null));
+    for(const [i,result] of results.entries()){
+      if(result.status==='rejected')throw Object.assign(result.reason,{row:start+i+1});
+      if(result.value)rows.push(result.value);
+    }
   }
   check(rows[0].ops.some(o=>o.type==='createAccount' && o.destination===r.owner));
   check(rows.slice(1).every(x=>x.ops.length===1));
@@ -109,6 +208,7 @@ export async function verifyAccountReceipt(input,sdk=globalThis.StellarSdk) {
   check(lock.type==='setOptions' && lock.source===r.owner && lock.masterWeight===0 &&
     [lock.lowThreshold,lock.medThreshold,lock.highThreshold,lock.signer.weight].every(n=>n===1) &&
     hex(lock.signer.preAuthTx)===r.exitHash);
+  if(r.exit!==undefined)check(r.exit!==r.owner&&hex(exitTransaction(sdk,r.owner,setup.sequence,r.exit,r.expires).hash())===r.exitHash);
   const methods=guard?['pay','spend','spend','spend']:['pay','spend','pay','recover','finish','pay','spend','pay'];
   const events=guard?['paid','paid','revoked','paid']:['paid','paid','waiting','recovering','recovered',null,null,'paid'];
   if(payroll){
@@ -128,6 +228,7 @@ export async function verifyAccountReceipt(input,sdk=globalThis.StellarSdk) {
     return Math.max(...parts.map(p=>p.epoch));
   };
   let epoch=0, releasable, stopped=false;
+  const originals=[],external=[];
   for (const [i,row] of rows.slice(3).entries()) {
     const call=row.op.func.value;
     check(sdk.Address.fromScAddress(call.contractAddress).toString()===r.contract &&
@@ -135,15 +236,14 @@ export async function verifyAccountReceipt(input,sdk=globalThis.StellarSdk) {
     if (!events[i]) { check(row.refused && epochOf(call)<epoch); continue; }
     const {logs}=row;
     if(events[i]==='settlement'){
-      const id=i===5?1:0,paid=i!==4;
-      check(sdk.scValToNative(call.args[0])===id&&sdk.scValToNative(row.returnValue)===paid);
-      const transfers=logs.filter(e=>e.body.value.topics[0]?.value?.toString()==='transfer');
-      check(transfers.length===Number(paid));
-      if(paid){
-        const t=transfers[0],{topics,data}=t.body.value;
-        check(sdk.StrKey.encodeContract(t.contractId.value)===r.asset&&sdk.scValToNative(topics[1])===r.owner&&
-          sdk.scValToNative(topics[2])===r.staff[id]&&sdk.scValToNative(data)===150n*unit);
-      }
+      const id=i===5?1:0,paid=settlement(sdk,r,row,id);
+      const claim=r.transactions[i+4];
+      check((claim.invoice===undefined||claim.invoice===id)&&(claim.paid===undefined||claim.paid===paid));
+      // Legacy receipts require the original pay/skip/pay sequence. A shared run
+      // can skip the first attempt too if a separate payer got there first.
+      check(i===4?!paid:r.exit!==undefined||paid);
+      if(paid)originals[id]=row;
+      continue;
     }
     if(guard&&i>=1){
       // The permission that paid is the one that gets revoked. The last payment belongs to another app's key.
@@ -175,5 +275,13 @@ export async function verifyAccountReceipt(input,sdk=globalThis.StellarSdk) {
       releasable=sdk.scValToNative(event.body.value.data).ready_ledger;
     }
   }
-  return {count:rows.length,stopped};
+  if(!payroll)return {count:rows.length,stopped};
+  for(const record of extra){
+    const id=record.invoice;
+    const row=await read({...record,result:'success'});
+    check(!originals[id]&&settlement(sdk,r,row,id)&&row.source!==rows[id?8:5].source);
+    originals[id]=row;
+    external.push(id);
+  }
+  return {count:total,stopped,payroll:payrollEvidence(rows,originals,external)};
 }

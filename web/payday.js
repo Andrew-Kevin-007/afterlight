@@ -1,15 +1,16 @@
 import {loadSdk} from './sdk.mjs';
 import {xlm} from './exposure.mjs';
-import {formatLink,openPayday,parseLink,parsePeople,readPayday,relay} from './payday.mjs';
+import {formatLink,openPayday,parseLink,parsePeople,readPayday,relay,statusReport,timeLeft} from './payday.mjs';
 
 const el=id=>document.getElementById(id);
 const short=s=>s.slice(0,6)+'…'+s.slice(-6);
 const known=/^(This browser cannot|This link does not|This contract holds|Stellar could not|Preflight refused|Testnet quoted|Submission refused|Transaction failed on ledger|The ledger changed|The Testnet contracts|The allowance or storage)/;
-let sdk,ref,names=[],pay,busy=false,shown=0,unclaimed=false;
+let sdk,ref,names=[],pay,busy=false,shown=0,lastLedger=0;
 // Nothing from the Stellar library runs until the visitor edits the form or opens a payday link.
 const library=async()=>{await loadSdk();sdk=globalThis.StellarSdk;};
 
 function status(text,failed=false){
+  el('manualLink').hidden=true;
   el('progress').textContent=text;
   el('progress').toggleAttribute('data-failed',failed);
 }
@@ -23,6 +24,7 @@ function add(list,text){
 function logged(step,event){
   const item=add('activity',step),result=document.createElement(event.hash?'a':'span');
   if(event.hash){
+    lastLedger=Math.max(lastLedger,event.ledger);
     result.href='https://stellar.expert/explorer/testnet/tx/'+event.hash;
     result.target='_blank';
     result.rel='noopener noreferrer';
@@ -32,44 +34,81 @@ function logged(step,event){
 }
 async function copy(button,fragment){
   const label=button.textContent;
-  try{await navigator.clipboard.writeText(location.origin+'/payday'+fragment);button.textContent='Copied';}
-  catch{status('Copying is blocked in this browser. Open the link and copy it from the address bar.',true);}
+  const link=location.origin+'/payday'+fragment;
+  try{await navigator.clipboard.writeText(link);button.textContent='Copied';el('manualLink').hidden=true;}
+  catch{
+    status('Automatic copying is unavailable. Select and copy this link.',true);
+    el('manualLink').textContent=link;
+    el('manualLink').hidden=false;
+    el('manualLink').scrollIntoView({block:'nearest'});
+  }
   setTimeout(()=>{button.textContent=label;},1600);
+}
+
+function download(view){
+  const report=statusReport(ref,view);
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+  link.download='payday-'+ref.contract.slice(0,8)+'-'+view.ledger+'.json';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 }
 
 function draw(view){
   const mine=ref.row===undefined?null:view.rows[ref.row];
   const paid=view.rows.filter(r=>r.paid).length,left=view.rows.length-paid;
   if(ref.row!==undefined&&!mine)throw Error('This link does not match a payment.');
-  el('create').hidden=true;
+  el('create').hidden=el('preview').hidden=true;
   el('sheet').hidden=el('again').hidden=false;
   el('checks').replaceChildren();
   el('rows').replaceChildren();
   const done=mine?mine.paid:!left;
   const waiting=mine?xlm(mine.amount)+' XLM':xlm(view.owed)+' XLM';
-  document.title=(mine?'Your pay':'Payday')+' | Afterlight';
-  el('title').textContent=done?(mine?'You were paid '+waiting+'.':'Everyone is paid.'):
-    !view.open?'This payday has closed.':view.guaranteed?waiting+(mine?' is locked in for you.':' is locked in.'):
-      'Not confirmed. Ask before you rely on it.';
-  el('lead').textContent=done?(mine?'Stellar sent it to '+mine.to+'.':paid+' payments made. None can be repeated.'):
-    mine?'Check that this is your address: '+mine.to+'. You can collect now, without the company.':
-      paid+' of '+view.rows.length+' people paid. Send each person their link, or pay everyone now.';
-  if(!done){
-    const note=(ok,yes,no)=>{add('checks',ok?yes:no).toggleAttribute('data-failed',!ok);};
-    add('checks',mine?'Your address and amount are fixed on Stellar.':'Every address and amount is fixed on Stellar.');
-    note(view.locked,'The company’s own key is switched off until payday closes.','The company’s key may still be able to move this money.');
-    note(view.funded,'The money for every unpaid person is there.','The money for every unpaid person is not secured.');
-    if(!view.stored)note(false,'','Stellar may archive this payday before it closes.');
-    const hours=Math.max(1,Math.round((view.expires-view.ledger)*5/3600));
-    note(view.open,'Open for about '+(hours<48?hours+(hours===1?' more hour.':' more hours.'):Math.round(hours/24)+' more days.'),'Closed at ledger '+view.expires+'.');
+  document.title=(mine?'Payment '+(ref.row+1):'Payday')+' | Afterlight';
+  el('stamp').textContent='Ledger '+view.ledger;
+  el('title').textContent=done?(mine?waiting+' paid.':'Everyone is paid.'):
+    !view.open?'Payday closed.':view.confirmed?waiting+' funded.':'Funding unconfirmed.';
+  el('lead').textContent=done?(mine?'Stellar recorded this payment. A retry of this row transfers nothing.':
+    paid+' payments completed. Retrying these same rows transfers nothing.'):
+    !view.open?'This payment window ended before '+(mine?'this row was paid.':'all rows were paid.'):
+    !view.confirmed?'Check the details before you rely on this payment. A new batch could pay the same rows again.':
+    mine?'Check the destination below. Anyone can request this transfer. Only the approved address receives it.':
+    paid+' of '+view.rows.length+' payments completed. Send the links or pay the remaining rows here.';
+  el('destination').hidden=!mine;
+  el('recipient').textContent=mine?.to??'';
+  const frozen=view.recovery==='Pending';
+  el('authority').textContent=frozen?'Recovery in progress':view.recovery==='Off'?'Proof recovery off':'No recovery pending';
+  el('epoch').textContent='Epoch '+view.epoch;
+  el('flexible').textContent=xlm(view.flexible)+' XLM';
+  el('fixed').textContent=xlm(view.owed)+' XLM';
+  el('rights').textContent=(frozen?'The contract blocks new spending choices. ':'')+
+    (!view.owed?'Every approved row has settled.':!view.open?'Unpaid rows have expired.':
+      'Anyone can submit an approved row. The contract fixes the amount and destination.');
+  el('rowTitle').textContent=mine?'Payment '+(ref.row+1)+' of '+view.rows.length:paid+' of '+view.rows.length+' paid';
+  el('window').textContent=timeLeft(view);
+  const note=(ok,yes,no)=>{add('checks',ok?yes:no).toggleAttribute('data-failed',!ok);};
+  add('checks','The contract code matches the Afterlight payroll build and uses test XLM.');
+  if(!done&&view.open){
+    note(view.locked,'The original key is off. The only signer matches the exit after ledger '+view.expires+'.',
+      'Could not confirm the original key is off with the expected exit.');
+    note(view.funded,'The allowance and balance cover every unpaid row.','Could not confirm funding for every unpaid row.');
+    note(view.stored,'Instance and code stay available through ledger '+view.expires+'.',
+      'Stellar may archive the contract or its code before ledger '+view.expires+'.');
   }
-  if(!done&&view.guaranteed)add('checks','Stellar does not list permissions the company gave to other contracts before setup. If you do not trust the company, collect now.').dataset.caution='';
+  add('checks','Storage lasts through ledger '+view.until[0]+' for the instance and '+view.until[1]+' for its code.');
+  el('contract').href='https://stellar.expert/explorer/testnet/contract/'+ref.contract;
+  el('source').href='https://stellar.expert/explorer/testnet/account/'+view.owner;
+  el('summary').textContent=done?'Status comes from the contract’s paid rows.':!view.open?'Expired rows cannot settle.':
+    view.confirmed?'Funding checked at ledger '+view.ledger+'. Prior approvals to other contracts may exist.':
+    'The ledger checks are incomplete. Inspect the evidence below.';
+  el('evidence').open=!done&&view.open&&!view.confirmed;
   const button=el('collect');
-  button.hidden=done||!view.open;
+  button.hidden=done||!view.confirmed;
   button.textContent=mine?'Collect my pay':left===1?'Pay the last person':'Pay everyone';
   button.onclick=()=>settle(mine?[ref.row]:view.rows.flatMap((r,i)=>r.paid?[]:[i]));
-  el('share').hidden=!!mine;
+  el('sharing').hidden=!!mine;
   el('share').onclick=()=>copy(el('share'),formatLink(ref));
+  el('export').onclick=()=>download(view);
   if(!mine)for(const [i,row] of view.rows.entries()){
     const item=document.createElement('li'),who=document.createElement('div'),address=document.createElement('small');
     const amount=document.createElement('strong'),state=document.createElement('span');
@@ -78,6 +117,8 @@ function draw(view){
     who.append(names[i]||'Payment '+(i+1),address);
     amount.textContent=xlm(row.amount)+' XLM';
     if(row.paid)state.textContent='Paid';
+    else if(!view.open)state.textContent='Expired';
+    else if(!view.confirmed)state.textContent='Unconfirmed';
     else{
       const link=document.createElement('button');
       link.className='link';
@@ -89,26 +130,34 @@ function draw(view){
     item.append(who,amount,state);
     el('rows').append(item);
   }
-  el('after').hidden=!!mine||!view.locked||unclaimed;
+  el('after').hidden=!!mine||!view.locked||history.state?.discarded===ref.contract;
   el('closer').textContent=short(ref.exit);
   el('closeCode').textContent=view.closeCode;
   el('closeLink').href='/protect?jury=relay#'+ref.exit+'.'+view.closeCode;
-  el('note').textContent='Read from Stellar Testnet at ledger '+view.ledger+'. Test XLM only. No independent audit.';
+  el('note').textContent='Test XLM only. Anyone can read every row. Collection uses a disposable Testnet fee account. No independent audit.';
 }
 
 // Ignore a slow answer if the visitor has moved to another link.
 async function show(){
   const turn=++shown;
+  el('again').disabled=el('collect').disabled=true;
   status('Reading Stellar…');
   try{
-    const view=await readPayday(sdk,ref);
+    const view=await readPayday(sdk,ref,lastLedger);
     if(turn!==shown)return;
     draw(view);
     status('');
+    return true;
   }catch(error){
     if(turn!==shown)return;
+    el('sheet').hidden=el('collect').hidden=el('destination').hidden=true;
+    el('stamp').textContent='Unconfirmed';
+    el('title').textContent='Could not refresh payday.';
+    el('lead').textContent='Keep this link. Check the same batch before you try again. Creating another batch can pay the same people twice.';
     el('again').hidden=false;
     explain(error,'Could not read this payday. Check your connection and the link.');
+  }finally{
+    if(turn===shown)el('again').disabled=el('collect').disabled=false;
   }
 }
 
@@ -124,8 +173,8 @@ async function settle(rows){
       logged(result.paid?'Paid '+(names[row]||'payment '+(row+1)):'Payment '+(row+1)+' was already made',result);
     }
   }catch(error){failure=error;}
-  await show();
-  if(failure)explain(failure,'Could not confirm that payment. The page shows what Stellar has recorded. Trying again cannot pay anyone twice.');
+  const refreshed=await show();
+  if(failure&&refreshed)explain(failure,'A request did not finish. Check the updated row status. Retrying the same row cannot transfer twice.');
   busy=el('collect').disabled=el('again').disabled=false;
 }
 
@@ -138,9 +187,11 @@ async function review(){
   const list=el('problems');
   list.replaceChildren();
   list.classList.toggle('ok',!errors.length);
+  el('peopleCount').textContent=errors.length?'—':lines.length;
+  el('planned').textContent=errors.length?'—':xlm(total)+' XLM';
   for(const {line,reason} of errors)add('problems',(line?'Line '+line+'. ':'')+reason);
   if(!errors.length&&lines.length)add('problems',lines.length+(lines.length===1?' person':' people')+', '+xlm(total)+' XLM in total.');
-  el('lock').disabled=busy||!!errors.length||!lines.length;
+  el('lock').disabled=!!ref||busy||!!errors.length||!lines.length;
   return lines;
 }
 
@@ -153,15 +204,25 @@ async function create(event){
   const controls=[...el('create').elements];
   busy=true;
   for(const c of controls)c.disabled=true;
+  status('Preparing Testnet payroll…');
+  el('progress').scrollIntoView({block:'nearest'});
   try{
-    const created=await openPayday(sdk,{lines,exit:typed||sdk.Keypair.random().publicKey(),record:logged,progress:status});
-    names=lines.map(l=>l.name);
-    ref=created;
-    unclaimed=!typed;
-    history.replaceState(null,'',formatLink(ref));
+    await openPayday(sdk,{lines,exit:typed||sdk.Keypair.random().publicKey(),record:logged,progress:status,
+      onReference:publicRef=>{
+        ref=publicRef;
+        names=lines.map(l=>l.name);
+        history.replaceState(typed?null:{discarded:ref.contract},'',formatLink(ref));
+        el('create').hidden=el('preview').hidden=true;
+        el('stamp').textContent='Checking setup';
+        el('title').textContent='Setting up payday…';
+        el('lead').textContent='Keep this tab open. The address bar now holds the public link to check this batch if the connection drops.';
+      },
+    });
     await show();
   }catch(error){
-    explain(error,'Could not finish setup, so nobody has been promised anything. Start again to use a fresh account.');
+    if(ref){
+      if(await show())status('Setup was interrupted. Review the ledger checks before taking any further action.',true);
+    }else explain(error,'Setup stopped before submitting the payroll contract. Check the connection and try again.');
   }finally{
     for(const c of controls)c.disabled=false;
     busy=false;
@@ -200,16 +261,17 @@ el('wallet').onclick=async()=>{
 };
 addEventListener('hashchange',()=>location.reload());
 
-if(location.hash.length<2)el('create').hidden=false;
+if(location.hash.length<2)el('create').hidden=el('preview').hidden=false;
 else try{
   await library();
   ref=parseLink(location.hash,sdk);
   if(ref){
     el('title').textContent='Checking this payday…';
-    el('lead').textContent='The answer comes from Stellar, not from the company.';
+    el('stamp').textContent='Loading';
+    el('lead').textContent='Reading fixed recipients, payment status and account permissions from Stellar.';
     await show();
   }else{
-    el('create').hidden=false;
+    el('create').hidden=el('preview').hidden=false;
     status('That link is incomplete. Ask for it again, or start a new payday.',true);
   }
 }catch{status('Could not load the page. Reload to try again.',true);}

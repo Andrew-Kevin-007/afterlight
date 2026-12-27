@@ -112,6 +112,164 @@ verify.onclick = async () => {
   } finally { verify.disabled = false; }
 };
 
+const invoice = index => index===0?'A':'B';
+const number = value => value.toLocaleString('en-US');
+const clock = seconds => seconds ? new Date(seconds*1000).toISOString().slice(11,19)+' UTC' : '';
+
+// Only ledger-backed outcomes and metering reach the verdict. The recording,
+// step captions, browser snapshots and the claimed grant count are out of scope.
+function renderPayroll(output,{count,payroll},report){
+  const {proof,complete,missing,duringRecovery,secondsBeforeActivation,timeline,external}=payroll;
+  const panel=document.createElement('div');
+  panel.className='payrollFacts';
+  function add(parent,tag,value){
+    const node=document.createElement(tag);
+    node.textContent=value;
+    parent.append(node);
+    return node;
+  }
+  add(panel,'strong',complete?count+' transactions match Stellar.':'Partial evidence · '+count+' transactions matched.');
+  if(!complete){
+    add(panel,'p','The contract skipped an already paid row. The original transfer record is missing for invoice '+missing.map(invoice).join(' and ')+'.');
+  }else{
+    const finding=secondsBeforeActivation?
+      'B was paid '+number(secondsBeforeActivation)+' seconds before the new key activated.':
+      duringRecovery.includes(1)?'B was paid while the account was recovering.':'Both approved payments cleared.';
+    add(panel,'h3',finding);
+    add(panel,'p','Each recipient received 150 test XLM. Retrying A transferred zero. The replacement key later paid 1 test XLM from the same account.');
+  }
+  if(external.length)add(panel,'p','A separate transaction source delivered invoice '+external.map(invoice).join(' and ')+'. A public address cannot identify the person or device.');
+  if(complete&&timeline.every(row=>row.replay)){
+    const player=add(panel,'section','');
+    player.className='ledgerReplay';
+    player.setAttribute('aria-label','Verified transaction replay');
+    const heading=add(player,'div','');
+    const position=add(heading,'span','');
+    const explorer=add(heading,'a','');
+    explorer.target='_blank';
+    explorer.rel='noopener noreferrer';
+    const current=add(player,'strong','');
+    current.setAttribute('aria-live','polite');
+    const bar=add(player,'div','');
+    const previous=add(bar,'button','←');
+    const slider=add(bar,'input','');
+    const next=add(bar,'button','→');
+    slider.type='range';
+    slider.min=0;
+    slider.max=timeline.length-1;
+    slider.setAttribute('aria-label','Verified transaction');
+    for(const [button,label] of [[previous,'Previous transaction'],[next,'Next transaction']]){
+      button.type='button';
+      button.setAttribute('aria-label',label);
+    }
+    const readings=add(player,'dl','');
+    const values=['Flexible spending','Invoice A','Invoice B','Payroll delivered'].map(label=>{
+      const group=add(readings,'div','');
+      add(group,'dt',label);
+      return add(group,'dd','');
+    });
+    function seek(index){
+      slider.value=index;
+      const {ledger,hash,label,replay}=timeline[index];
+      position.textContent='Replay · '+(index+1)+' / '+timeline.length;
+      explorer.href='https://stellar.expert/explorer/testnet/tx/'+hash;
+      explorer.textContent='Ledger '+number(ledger)+' ↗';
+      current.textContent=label;
+      slider.setAttribute('aria-valuetext',label+', ledger '+ledger);
+      previous.disabled=index===0;
+      next.disabled=index===timeline.length-1;
+      const fields=[replay.authority,...replay.invoices,replay.delivered+' XLM'];
+      values.forEach((value,i)=>value.textContent=fields[i]);
+    }
+    slider.oninput=()=>seek(slider.valueAsNumber);
+    previous.onclick=()=>seek(slider.valueAsNumber-1);
+    next.onclick=()=>seek(slider.valueAsNumber+1);
+    seek(timeline.findIndex(row=>row.replay.invoices[1]==='Paid'));
+    add(player,'small','Step through the checked calls. The amounts cover these two invoices only.');
+  }
+  const facts=add(panel,'dl','');
+  const metric=(title,value)=>{
+    const group=add(facts,'div','');
+    add(group,'dt',title);
+    add(group,'dd',value);
+  };
+  metric('Recovery proof',number(proof.bytes)+' bytes');
+  metric('Instructions declared',number(proof.instructions));
+  metric('Writable entries',number(proof.writable));
+  metric('Fees across these records',(Number(payroll.fees)/1e7).toFixed(7)+' test XLM');
+  const details=add(panel,'details','');
+  add(details,'summary','Inspect '+count+' ledger records');
+  const list=add(details,'ol','');
+  for(const {hash,ledger,createdAt,label} of timeline){
+    const row=add(list,'li','');
+    add(row,'span',label);
+    add(row,'small',clock(createdAt));
+    const link=add(row,'a',number(ledger)+' ↗');
+    link.setAttribute('aria-label',label+' · Stellar Testnet ledger '+ledger);
+    link.href='https://stellar.expert/explorer/testnet/tx/'+hash;
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+  }
+  add(details,'small','Payment account');
+  add(details,'code',report.owner);
+  add(details,'small','Payroll contract');
+  add(details,'code',report.contract);
+  add(panel,'small','Two requests naming the previous permission epoch failed. '+
+    (payroll.diagnostics?'Stellar RPC returned the revoked-permission error. ':'Horizon retains the failed calls without their exact contract error. ')+
+    'The check covers these transactions. Local grants and refusals before inclusion cannot be verified here.');
+  output.replaceChildren(panel);
+}
+
+function ledgerFailure(error){
+  if(error.reason==='unavailable')return ['Could not reach Stellar.','This says nothing about your receipt. Check your connection and try again.'];
+  if(error.reason==='missing')return ['Stellar has no matching record.',error.message+' The receipt may have been changed, or Testnet may have been reset since the run.'];
+  return ['This receipt does not match Stellar.',(error.row?'Transaction '+error.row+' in the file differs from the ledger.':'Its details differ from the ledger.')+
+    ' The file was probably changed or damaged after the run.'];
+}
+
+async function checkAccount(report,output){
+  const {verifyAccountReceipt}=await import('./verify-account.mjs');
+  return verifyAccountReceipt(report,globalThis.StellarSdk,(done,total)=>{
+    output.textContent='Read '+done+' of '+total+' transactions. Checking transfers and permissions…';
+  });
+}
+
+const sample = byId('checkSample');
+if(sample){
+  const output=byId('sampleResult');
+  const relay=byId('checkRelay');
+  async function verifySample(independent=false){
+    if(sample.disabled)return;
+    sample.disabled=relay.disabled=true;
+    const selected=independent?relay:sample;
+    for(const button of [sample,relay])button.setAttribute('aria-pressed',String(button===selected));
+    selected.setAttribute('aria-busy','true');
+    output.textContent='Loading the public payroll receipt…';
+    let loaded=false;
+    try{
+      const {loadSdk}=await import('./sdk.mjs');
+      const [response]=await Promise.all([fetch(independent?'/independent.receipt.json':'/payroll.receipt.json',{credentials:'omit'}),loadSdk()]);
+      if(!response.ok)throw Error();
+      const report=await response.json();
+      loaded=true;
+      output.textContent='Reading transaction records from Stellar Testnet…';
+      const result=await checkAccount(report,output);
+      if(!result.payroll||independent!==result.payroll.external.includes(1))throw Error();
+      renderPayroll(output,result,report);
+    }catch(error){
+      output.textContent=loaded?ledgerFailure(error).join(' '):'Could not load the receipt or checker. No verdict is available. Please retry.';
+    }finally{
+      sample.disabled=relay.disabled=false;
+      selected.removeAttribute('aria-busy');
+    }
+  }
+  sample.onclick=()=>verifySample();
+  relay.onclick=()=>verifySample(true);
+  const openSample=()=>{if(location.hash==='#payroll-proof')verifySample();else if(location.hash==='#independent-proof')verifySample(true);};
+  addEventListener('hashchange',openSample);
+  openSample();
+}
+
 const receiptForm = byId('receiptForm');
 if (receiptForm) {
   const picker = byId('receiptFile');
@@ -130,7 +288,7 @@ if (receiptForm) {
       stage = 'load';
       const {verifyHandover, validateHandover} = await import('./verify-handover.mjs');
       if(input.format==='afterlight-account-v1'){
-        const {verifyAccountReceipt,validateAccountReceipt}=await import('./verify-account.mjs');
+        const {validateAccountReceipt}=await import('./verify-account.mjs');
         stage = 'file';
         report=validateAccountReceipt(input);
         stage = 'load';
@@ -138,8 +296,10 @@ if (receiptForm) {
         const {loadSdk}=await import('./sdk.mjs');
         await loadSdk();
         stage = 'ledger';
-        const {count,stopped}=await verifyAccountReceipt(report);
-        output.textContent=count===13?'13 transactions match. Invoice A settled once and its retry moved nothing. Invoice B settled during recovery.':count===7?'7 transactions match. The over-cap request moved nothing and ended that app’s permission. A different app then paid from the same address.':
+        const result=await checkAccount(report,output);
+        if(result.payroll)return renderPayroll(output,result,report);
+        const {count,stopped}=result;
+        output.textContent=count===7?'7 transactions match. The over-cap request moved nothing and ended that app’s permission. A different app then paid from the same address.':
           count+' transactions match. Two requests for the replaced permissions failed on the ledger, then the same account paid. '+
           (count===12?'The waiting 300 XLM left before the recovery.':stopped?'Recovery came before the waiting 300 XLM could leave.':'The waiting 300 XLM could have left before the recovery. This receipt would not show it.')+
           ' The ledger cannot confirm who signed the refused requests, the number of local grants or the refusal at submission.';
@@ -168,16 +328,8 @@ if (receiptForm) {
       } else if (stage === 'load') {
         verdict.textContent = 'The checker did not load.';
         detail = 'This says nothing about your receipt. Check your connection and try again.';
-      } else if (error.reason === 'unavailable') {
-        verdict.textContent = 'Could not reach Stellar.';
-        detail = 'This says nothing about your receipt. Check your connection and try again.';
-      } else if (error.reason === 'missing') {
-        verdict.textContent = 'Stellar has no matching record.';
-        detail = error.message + ' The receipt may have been changed, or Testnet may have been reset since the run.';
       } else {
-        verdict.textContent = 'This receipt does not match Stellar.';
-        detail = (error.row ? 'Transaction ' + error.row + ' in the file differs from the ledger.' : 'Its details differ from the ledger.') +
-          ' The file was probably changed or damaged after the run.';
+        [verdict.textContent,detail]=ledgerFailure(error);
       }
       output.replaceChildren(verdict, ' ' + detail);
     } finally {

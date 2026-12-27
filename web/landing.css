@@ -204,6 +204,35 @@ section {scroll-margin-top:80px}
 #receiptFile,#receiptForm button,#nextRun,#receiptResult:not(:empty) {margin:14px 0}
 #receiptResult {font-size:15px}
 #receiptResult code {margin-top:10px}
+#payroll-proof{position:relative;padding:clamp(24px,4vw,54px);margin:48px auto 0;border-radius:24px;background:#edf6f0}
+#independent-proof{position:absolute;top:0;left:0}
+#payroll-proof,#independent-proof{scroll-margin-top:82px}
+#payroll-proof .proofHead{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+#payroll-proof .proofHead>div:first-child{max-width:550px}
+#payroll-proof h2{font-size:clamp(27px,4vw,46px);line-height:1.05;letter-spacing:-.05em;margin:14px 0}
+#payroll-proof .proofTag,.payrollFacts>strong{font-size:14px;font-weight:600;color:#165b43}
+#payroll-proof .proofLinks{display:grid;gap:12px;font-size:14px}
+#payroll-proof .proofLinks>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}
+#payroll-proof .proofLinks button{font-size:15px}
+#payroll-proof .proofLinks button:not([aria-pressed=true]){background:#fff;border:1px solid #b8d3c1;color:#164d36}
+#payroll-proof .proofLinks button:not([aria-pressed=true]):hover{background:#f6fdf7}
+#payroll-proof .proofLinks a span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#sampleResult:not(:empty){margin-top:28px}
+.payrollFacts{padding:clamp(16px,3vw,32px);background:white;border:1px solid var(--line);border-radius:16px;overflow-wrap:anywhere}
+.payrollFacts h3{font-size:clamp(21px,3vw,32px);line-height:1.14;letter-spacing:-.045em;margin:12px 0}
+.payrollFacts dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:18px;margin:22px 0}
+.payrollFacts dt,.payrollFacts small{font-size:13px;color:#555c56}
+.payrollFacts dd{margin:3px 0 0;font:600 16px/1.4 Inter,Arial,sans-serif;letter-spacing:-.025em}
+.payrollFacts details{border-block:1px solid var(--line);margin:16px 0}
+.payrollFacts summary{padding-block:14px;font-weight:580}
+.payrollFacts ol{padding:0 0 20px;font-variant-numeric:tabular-nums}
+.payrollFacts li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.payrollFacts li span{margin-right:auto}
+.payrollFacts a,#verifyReceipt .lead+p a{color:#165b43}
+#verifyReceipt .lead+p{margin-top:18px;font-size:15px}
+#receiptResult .payrollFacts li span{width:100%}
+@media(max-width:600px){.payrollFacts li span{width:100%}#payroll-proof{padding:20px 14px}.payrollFacts{padding:16px 12px}}
+@media(max-width:425px){#payroll-proof .proofLinks>div{grid-template-columns:1fr;gap:6px;text-align:center}#payroll-proof .proofLinks a span{position:static;clip-path:none}}
 .console-page .dochead h1 {font-weight:650;letter-spacing:-.035em}
 .console-page .primary,.public-page .primary {background:#111;border-radius:32px}
 .console-page .primary:hover,.public-page .primary:hover {background:#343434}
@@ -375,18 +404,53 @@ section {scroll-margin-top:80px}
   #orbitMotion,#flowMotion {display:none}
 }
 
-.landing .payday{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;padding:5%;background:#eaf5ee;border-radius:22px;margin-bottom:48px;text-align:left}
-.payday h2{font-size:clamp(32px,4vw,64px);line-height:1.03;letter-spacing:-.055em;margin:20px 0}
-.payday p{margin-bottom:24px;line-height:1.5;max-width:35em;color:#30483d}
-.payday small{display:block;color:#30604d;font-size:14px}
-.payday a{font-size:15px;text-decoration:underline;text-underline-offset:4px;line-height:2}
-.payday .slip{background:white;border-radius:16px;padding:7%;box-shadow:0 8px 24px #14442d0b}
-.slip strong{font-size:24px;letter-spacing:-.04em}
-.slip small{margin:10px 0 20px}
-.payday .slip a{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #eee;padding:15px 0;text-decoration:none;line-height:1.4}
-.slip b{color:#126346;font-weight:550;text-align:right}
-.slip a:hover,.slip a:focus-visible{background:#f3f9f5}
-@media(max-width:760px){.landing .payday{grid-template-columns:100%;gap:20px;padding:20px}.slip strong{font-size:20px}.payday .slip a{font-size:14px}}
+.landing .hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;text-align:left;gap:5%;padding:clamp(32px,5vw,72px) 0}
+.networkLabel{display:flex;align-items:center;gap:9px;font-size:15px;color:#21583f;font-weight:560;margin-bottom:26px}
+.networkLabel img{filter:brightness(0)}
+.landing .hero h1{font-size:clamp(44px,5.9vw,84px);line-height:1.02;letter-spacing:-.065em}
+.landing .pitch>p{font-size:clamp(18px,1.53vw,21px);max-width:24em;color:#444c46;line-height:1.48;margin:23px 0 30px;text-wrap:pretty}
+.hero .pitch .actions{justify-content:flex-start;gap:8px}
+.hero .pitch .actions a{width:auto;min-width:0;padding:13px 21px}
+.hero .pitch .secondary{color:#194d3b;background:#ebf4ee}
+.testOnly{font-size:14px;color:#5b655d;margin-left:16px;display:inline-block}
+.trace{padding:clamp(20px,3.5vw,52px);border-radius:24px;background:#185339 url(/pond.png) 62% center/cover}
+.record{background:#fff;border-radius:17px;box-shadow:0 15px 58px #051d1b42;overflow:hidden}
+.traceLabel,#traceSteps button{display:flex;align-items:center;gap:12px}
+.traceLabel{justify-content:space-between;padding:21px 24px 18px;font-size:18px;letter-spacing:-.035em}
+.traceLabel span,#traceSteps time{font-size:13px;color:#53615a;letter-spacing:0;font-variant-numeric:tabular-nums}
+#traceSteps{padding:0 12px}
+#traceSteps button{background:none;border:0;border-radius:8px;padding:13px 12px;width:100%;font-size:16px;text-align:left;outline-offset:-2px}
+#traceSteps button:hover{background:#f2f4ef}
+#traceSteps button[aria-pressed=true]{background:#dff5e9;color:#0c573a}
+#traceSteps b{margin-left:auto;font-weight:570}
+#traceSteps time{font-family:ui-monospace,monospace;display:flex;align-items:center;gap:12px}
+#traceSteps time:after{content:'';width:8px;height:8px;background:#bbcac0;border-radius:50%}
+#traceSteps [aria-pressed=true] time:after{background:#08724d;box-shadow:0 0 0 4px #08724d1c}
+.traceNote{margin-top:13px;border-top:1px dashed #c6d3ca;padding:19px 24px 23px}
+.traceNote strong{font-size:22px;letter-spacing:-.04em;font-weight:610}
+.landing .traceNote p{color:#4a554e;font-size:15px;line-height:1.45;margin:4px 0 10px;min-height:3em;text-wrap:pretty}
+.traceNote a{font-size:14px;font-weight:540;color:#116248}
+.mechanism{display:grid;grid-template-columns:repeat(3,1fr);padding:27px 0;border-block:1px solid #dce4df;gap:16px}
+.mechanism a{display:block;color:#4d5b52;font-size:16px;text-decoration:none}
+.mechanism a:hover{text-decoration:underline}
+.mechanism b{display:block;color:#102c21;font-size:clamp(20px,2.1vw,31px);font-weight:590;letter-spacing:-.044em}
+@media(max-width:1040px){.hero .pitch .actions a{font-size:15px;padding:12px 15px}.testOnly{display:block;margin:8px 0 0}}
+@media(max-width:800px){
+  .landing .hero{grid-template-columns:100%;gap:32px;padding:34px 0}
+  .networkLabel{margin-bottom:17px}
+  .landing .pitch>p{margin:18px 0 22px}
+  .landing .hero h1{font-size:clamp(39px,10.7vw,64px)}
+  .mechanism{grid-template-columns:100%;gap:18px}
+  .trace{padding:16px}
+}
+@media(max-width:480px){
+  .traceLabel,.traceNote{padding:15px}
+  .traceLabel{font-size:16px;gap:5px;flex-wrap:wrap}
+  #traceSteps{padding:0 6px}
+  #traceSteps button{gap:7px;padding:12px 9px;font-size:14px}
+  #traceSteps time{font-size:12px;gap:6px}
+  .hero .pitch .actions a{padding:11px 12px;font-size:14px}
+}
 .depth{padding:72px 0 96px}
 .depth h2{font-size:clamp(36px,4.6vw,68px);line-height:1.03;letter-spacing:-.055em}
 .landing .depth .intro{text-align:left;font-size:clamp(18px,1.5vw,21px);line-height:1.5;letter-spacing:-.02em;color:#42564c;max-width:34em;margin:22px 0 52px}
@@ -408,3 +472,15 @@ section {scroll-margin-top:80px}
 .depth .fine{max-width:46em;font-size:14px;line-height:1.5;color:#66706a;margin:0}
 @media(max-width:900px){.depth dl>div{grid-template-columns:100%}}
 @media(max-width:760px){.depth{padding:32px 0 64px}.landing .depth .intro{margin:18px 0 36px}.depth ol{grid-template-columns:100%;gap:26px}.depth .under{margin-top:52px}.depth .proofs a{line-height:44px}}
+
+#independent-proof{display:block;scroll-margin-top:100px}
+
+.ledgerReplay{margin:22px 0;padding:clamp(15px,3vw,28px);background:#103c30;color:white;border-radius:15px}
+.ledgerReplay>div{display:flex;align-items:center;gap:12px;justify-content:space-between;font-size:14px;flex-wrap:wrap}
+.ledgerReplay a,.ledgerReplay small,.ledgerReplay dt{color:#cceadb}
+.ledgerReplay>strong{display:block;margin:18px 0;font-size:clamp(18px,2.6vw,28px);letter-spacing:-.04em}
+.ledgerReplay input{flex:1;min-width:0;width:100%;accent-color:#88e3b8;cursor:pointer}
+.ledgerReplay button{border:1px solid #8bc9ac;background:none;color:white;border-radius:50%;width:40px;height:40px;font-size:20px}
+.ledgerReplay button:disabled{opacity:.45;cursor:default}
+.ledgerReplay dl{grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));margin:18px 0}
+.ledgerReplay dd{color:white}
