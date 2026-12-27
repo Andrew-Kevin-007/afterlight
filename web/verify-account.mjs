@@ -93,6 +93,51 @@ function settlement(sdk,r,row,id){
   return paid;
 }
 
+// Each source must independently submit the same fixed 150 XLM row.
+// The return value, settlement event and native transfer must all agree.
+export async function verifyRecordedRace(sdk,{identity,attempts}){
+  check(identity.asset===sdk.Asset.native().contractId(network)&&attempts.length===2);
+  const server=new sdk.rpc.Server('https://soroban-testnet.stellar.org',{timeout:30000});
+  check((await answered(server.getNetwork())).passphrase===network);
+  const rows=await Promise.all(attempts.map(async row=>{
+    check(/^[0-9a-f]{64}$/.test(row.hash)&&row.outcome?.length<=4096);
+    return included(sdk,server,{...row,result:'success'});
+  }));
+  return raceResults(sdk,identity,rows);
+}
+
+export function verifyRace(sdk,identity,attempts){
+  const rows=attempts.map(tx=>{
+    const outcome=outcomeOf(sdk,tx);
+    const result=tx.resultXdr.result;
+    const innerResult=result.type==='txFeeBumpInnerSuccess'?result.value.result.result:result;
+    check(innerResult.type==='txSuccess');
+    const opResult=innerResult.value[0].value;
+    check(opResult.type==='invokeHostFunction'&&opResult.value.type==='invokeHostFunctionSuccess'&&
+      hex(sdk.hash(outcome.toXdr()))===hex(opResult.value.value.value));
+    return {tx,returnValue:outcome.returnValue,logs:outcome.events};
+  });
+  return raceResults(sdk,identity,rows);
+}
+
+function raceResults(sdk,identity,attempts){
+  check(attempts.length===2&&identity.staff.length===1);
+  const results=attempts.map(({tx,returnValue,logs})=>{
+    check(tx.status==='SUCCESS'&&Number.isSafeInteger(tx.ledger)&&tx.ledger>0);
+    const envelope=sdk.TransactionBuilder.fromXDR(tx.envelopeXdr.toXdr('base64'),network);
+    const hash=hex(envelope.hash());
+    check(hash===tx.txHash);
+    const inner=envelope.innerTransaction??envelope;
+    const ops=inner.operations;
+    const paid=settlement(sdk,identity,{ops,op:ops[0],returnValue,logs},0);
+    return {hash,source:inner.source,paid,ledger:tx.ledger,fee:tx.resultXdr.feeCharged};
+  });
+  check(results[0].source!==results[1].source&&results[0].hash!==results[1].hash);
+  check(results.filter(r=>r.paid).length===1);
+  check(results.find(r=>r.paid).ledger<=results.find(r=>!r.paid).ledger);
+  return results;
+}
+
 function payrollEvidence(rows,originals,external){
   const recovery=rows[6],activation=rows[9];
   const timeline=rows.map(({ledger,hash,createdAt,feeStroops},index)=>({

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import * as sdk from '@stellar/stellar-sdk';
-import {validateAccountReceipt,verifyAccountReceipt} from '../web/verify-account.mjs';
+import {validateAccountReceipt,verifyAccountReceipt,verifyRecordedRace} from '../web/verify-account.mjs';
 import {horizonRecord} from '../web/testnet-read.mjs';
 import {accountRun} from '../web/account-run.mjs';
 import {hex,network} from '../web/account-keys.mjs';
@@ -360,4 +360,30 @@ test('a_separate_payment_cannot_be_relabelled_repeated_or_moved_across_recovery'
   assert.equal(payroll.complete,true);
   assert.ok(payroll.timeline.every(row=>!row.replay));
   assert.deepEqual(payroll.duringRecovery,[],'A shared ledger cannot establish order by itself.');
+});
+
+test('two_relay_calls_in_one_ledger_require_distinct_sources_and_one_transfer',async t=>{
+  const report=JSON.parse(read('../web/race.receipt.json'));
+  const rows=JSON.parse(read('fixtures/race-horizon.json'));
+  class Server {
+    async getNetwork(){return {passphrase:network};}
+    async getTransaction(){return {status:'NOT_FOUND'};}
+  }
+  t.mock.method(globalThis,'fetch',async url=>Response.json(rows.find(row=>url.endsWith(row.hash))));
+  const run=r=>verifyRecordedRace({...sdk,rpc:{...sdk.rpc,Server}},r);
+  const [a,b]=await run(report);
+  assert.equal(a.ledger,b.ledger);
+  assert.notEqual(a.source,b.source);
+  assert.deepEqual([a.paid,b.paid],[false,true]);
+  for(const edit of [
+    r=>r.attempts.pop(),
+    r=>{r.attempts[0]=r.attempts[1];},
+    r=>{r.identity.staff=[r.identity.owner];},
+    r=>{r.attempts[0].outcome=r.attempts[1].outcome;},
+    r=>{r.attempts[1].ledger++;},
+  ]){
+    const copy=structuredClone(report);
+    edit(copy);
+    await assert.rejects(run(copy));
+  }
 });

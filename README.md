@@ -6,6 +6,12 @@
 
 Stellar Hacks Full Orbit · Stellar Testnet · No wallet or deposit required. Use a current Chromium browser with WebCrypto ML-DSA-65 for live recovery. The recorded receipts can be checked without making a key. Mainnet review is read-only. Never enter a secret or use real funds.
 
+## Two relays, one invoice
+
+[Race two relays on Testnet](https://afterlight-stellar.afterlight-stellar.workers.dev/payday?race=1) or choose **Verify a recorded race** for the read-only version. The live test creates one disposable invoice and submits it concurrently from two fee accounts in the same browser. It checks the settlement events, native transfer and recipient balance change. Both calls can succeed while only one transfers money.
+
+In [ledger 6,462,252](web/race.receipt.json), [A skipped](https://stellar.expert/explorer/testnet/tx/016a82ecb0cbfd9604ca952511b66d0017fad11f06763eeb32f0bf0fe5a61658) and [B paid](https://stellar.expert/explorer/testnet/tx/ab7fc066a2a69991d03a747c0b476c21f386a689adebde0866726252d1f4c8dd). The recorded verifier checks these two calls and their outcomes. It does not reconstruct historical balances or prove submission timing. New races can land in different ledgers. Separate batches have separate payment records.
+
 ## Try to pay the same row twice
 
 1. Create a test payroll with generated addresses or two different public Testnet addresses. Each invoice is 150 test XLM. Open the payment links under **Ledger evidence** to see the fixed recipients.

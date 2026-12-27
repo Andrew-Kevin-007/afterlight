@@ -165,3 +165,37 @@ export function relay(sdk){
     return {paid:sdk.scValToNative(done.returnValue),hash:done.txHash,ledger:done.ledger};
   };
 }
+
+// One click, two disposable senders. Neither has access to the payroll keys.
+export async function racePayday(sdk,{progress,record,onReference,onAttempt}){
+  const {verifyRace}=await import('./verify-account.mjs');
+  const chain=transport(sdk);
+  const receiver=sdk.Keypair.random().publicKey();
+  const amount=150n*unit;
+  const ref=await openPayday(sdk,{lines:[{to:receiver,amount}],exit:sdk.Keypair.random().publicKey(),
+    progress,record,onReference});
+  progress('Funding two separate Testnet fee accounts…');
+  const payers=[sdk.Keypair.random(),sdk.Keypair.random()];
+  for(const payer of payers)await chain.fund(payer);
+  const before=await readPayday(sdk,ref);
+  const row=before.rows[0];
+  check(before.confirmed&&before.rows.length===1&&!row.paid&&row.to===receiver&&row.amount===amount);
+  const balance=async ledger=>(await chain.entries([sdk.Keypair.fromPublicKey(receiver)],ledger)).values[0].balance;
+  const start=await balance(before.ledger);
+  progress('Sending two requests for the same invoice…');
+  const request=new sdk.Contract(ref.contract).call('settle',chain.u32(0));
+  const attempts=await Promise.allSettled(payers.map(async(payer,i)=>{
+    const tx=await submitContract(sdk,chain,payer,payer,request,{limit:5n*unit});
+    onAttempt(i,tx.txHash,tx.ledger);
+    return tx;
+  }));
+  check(attempts.every(a=>a.status==='fulfilled'),'Could not confirm both relay attempts.');
+  progress('Matching settlement events, transfers and the recipient balance…');
+  const results=verifyRace(sdk,{...ref,owner:before.owner,asset:sdk.Asset.native().contractId(network),
+    staff:[receiver]},attempts.map(a=>a.value));
+  const last=Math.max(...results.map(r=>r.ledger));
+  const after=await readPayday(sdk,ref,last);
+  const end=await balance(after.ledger);
+  check(after.rows[0].paid&&after.owed===0n&&end-start===amount);
+  return {receiver,start,end,results};
+}

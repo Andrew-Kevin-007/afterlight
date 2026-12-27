@@ -243,6 +243,10 @@ async function exercise(client,origin){
       await js('location.hash="#broken"');
       await waitFor('document.querySelector("#progress")?.textContent.includes("link is incomplete")');
       assert.equal(await js('readCount'),0,'A broken payday link reached the network');
+      await open('/payday?race=1');
+      await waitFor('document.querySelector("#raceStart:enabled")?.checkVisibility() && document.querySelector("#raceRead:enabled")?.checkVisibility()');
+      for(const width of [320,390,1440])await layout('relay race',width);
+      await untouched('/payday?race=1');
     }
     if(path==='/protect'){
       await waitFor('document.querySelector("#go:enabled")?.checkVisibility()');

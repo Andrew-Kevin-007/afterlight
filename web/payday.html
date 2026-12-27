@@ -16,6 +16,12 @@ Run your own payday
       <h2>Fixed destination</h2>
       <code id="recipient"></code>
     </div>
+    <div id="raceIntro" hidden>
+      <button class="primary" id="raceStart">Race two relays →</button>
+      <button class="secondary" id="raceRead">Verify a recorded race</button>
+      <p class="hint">The live race creates a disposable payroll and sends public Testnet transactions. No wallet needed. Keep this tab open. The recorded race only reads public records.</p>
+      <a id="raceBatch" hidden>Check the original payroll ↗</a>
+    </div>
     <div class="acts">
       <button class="primary" id="collect" hidden></button>
       <button class="secondary" id="again" hidden>Check again</button>
@@ -24,6 +30,17 @@ Run your own payday
     <code id="manualLink" hidden></code>
     <p class="note" id="note">Test XLM only. Everyone can read the addresses and amounts in the batch. Names stay in this tab. No independent audit.</p>
   </div>
+  <section id="raceBoard" hidden aria-label="Payment race">
+    <div class="raceLane"><span>Relay A</span><strong>Ready</strong><a hidden target="_blank" rel="noopener"></a></div>
+    <div class="raceLane"><span>Relay B</span><strong>Ready</strong><a hidden target="_blank" rel="noopener"></a></div>
+    <div class="raceTotal">
+      <span>One approved invoice</span><strong>150 XLM</strong>
+      <p id="raceBalance">Both relays can submit the invoice number. Neither can change its destination or amount.</p>
+      <a id="raceReceiver" target="_blank" rel="noopener" hidden>Inspect recipient ↗</a>
+    </div>
+    <p class="hint" id="raceResult" role="status">Stellar decides which request settles first.</p>
+    <a href="/protect?jury=payroll">Try collecting during a key recovery →</a>
+  </section>
   <form id="create" hidden>
     <div class="line"><label for="people">People to pay</label><button type="button" class="link" id="sample">Use three test people</button></div>
     <p class="hint" id="format">Paste a name, public Testnet address and XLM amount per line. Never enter a secret key.</p>

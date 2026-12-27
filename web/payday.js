@@ -1,6 +1,6 @@
 import {loadSdk} from './sdk.mjs';
 import {xlm} from './exposure.mjs';
-import {formatLink,openPayday,parseLink,parsePeople,readPayday,relay,statusReport,timeLeft} from './payday.mjs';
+import {formatLink,openPayday,parseLink,parsePeople,readPayday,racePayday,relay,statusReport,timeLeft} from './payday.mjs';
 
 const el=id=>document.getElementById(id);
 const short=s=>s.slice(0,6)+'…'+s.slice(-6);
@@ -261,7 +261,77 @@ el('wallet').onclick=async()=>{
 };
 addEventListener('hashchange',()=>location.reload());
 
-if(location.hash.length<2)el('create').hidden=el('preview').hidden=false;
+function prepareRace(){
+  document.title='Two relays, one invoice | Afterlight';
+  el('raceIntro').hidden=el('raceBoard').hidden=false;
+  el('stamp').textContent='Live experiment';
+  el('title').textContent='Can you pay it twice?';
+  el('lead').textContent='Send the same invoice from two accounts at once. Watch which one pays and check the recipient’s actual balance.';
+  const lanes=[...document.querySelectorAll('.raceLane')];
+  const start=el('raceStart');
+  const read=el('raceRead');
+  const onAttempt=(i,hash,ledger)=>{
+    lanes[i].querySelector('strong').textContent='Included';
+    const link=lanes[i].querySelector('a');
+    link.href='https://stellar.expert/explorer/testnet/tx/'+hash;
+    link.textContent='Ledger '+ledger+' ↗';
+    link.hidden=false;
+  };
+  async function recordedRace(){
+    const {verifyRecordedRace}=await import('./verify-account.mjs');
+    const receipt=await (await fetch('/race.receipt.json')).json();
+    const results=await verifyRecordedRace(sdk,receipt);
+    results.forEach(({hash,ledger},i)=>onAttempt(i,hash,ledger));
+    return {results,receiver:receipt.identity.staff[0]};
+  }
+  start.onclick=()=>run(false);
+  read.onclick=()=>run(true);
+  async function run(recorded){
+    start.disabled=read.disabled=true;
+    el('stamp').textContent=recorded?'Checking recorded race':'Preparing live race';
+    const progress=message=>{el('raceResult').textContent=message;};
+    progress(recorded?'Matching both transaction records with Stellar…':'Preparing payroll…');
+    lanes.forEach(l=>l.querySelector('strong').textContent=recorded?'Checking':'Preparing');
+    try{
+      await library();
+      const result=recorded?await recordedRace():await racePayday(sdk,{record:logged,progress,onReference:ref=>{
+        const link=el('raceBatch');
+        link.href='/payday'+formatLink(ref);
+        link.target='_blank';
+        link.rel='noopener';
+        link.hidden=false;
+        history.replaceState({discarded:ref.contract},'',link.href);
+      },onAttempt});
+      for(const [i,attempt] of result.results.entries()){
+        lanes[i].dataset.paid=String(attempt.paid);
+        lanes[i].querySelector('strong').textContent=attempt.paid?'Paid 150 XLM':'Skipped · 0 XLM';
+      }
+      const [a,b]=result.results;
+      el('title').textContent='Two requests. One payment.';
+      el('lead').textContent='Stellar confirmed both calls. Only one transferred money. The contract recorded the payment and moved the funds together.';
+      el('raceBalance').textContent=recorded?'The two recorded calls include one native transfer of 150 test XLM.':'Recipient balance '+xlm(result.start)+' → '+xlm(result.end)+' test XLM. The opening balance was funded separately.';
+      el('raceReceiver').href='https://stellar.expert/explorer/testnet/account/'+result.receiver;
+      el('raceReceiver').hidden=false;
+      progress((a.ledger===b.ledger?'Both landed in the same ledger. ':'The requests landed in different ledgers. ')+
+        'The two relays paid '+xlm(BigInt(a.fee)+BigInt(b.fee))+' test XLM in fees.');
+      el('stamp').textContent=recorded?'Verified recording':'Verified on Testnet';
+    }catch(error){
+      el('stamp').textContent='Unconfirmed';
+      el('title').textContent='The result is incomplete.';
+      el('lead').textContent=recorded?'No payment was requested. The recording could not be checked.':'A payment may have gone through. Check the original batch if available before starting another test.';
+      progress(known.test(error.message)?error.message:'Could not match both calls and the balance. No verdict is available.');
+    }finally{
+      start.hidden=read.hidden=true;
+      const again=document.createElement('a');
+      again.href='/payday?race=1';
+      again.textContent='Return to race setup';
+      el('raceIntro').append(again);
+    }
+  }
+}
+
+if(location.hash.length<2&&new URLSearchParams(location.search).get('race')==='1')prepareRace();
+else if(location.hash.length<2)el('create').hidden=el('preview').hidden=false;
 else try{
   await library();
   ref=parseLink(location.hash,sdk);
