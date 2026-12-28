@@ -21,7 +21,10 @@ await withPreview(async({attach,send,js,errors},origin)=>{
   }
   const open=async path=>{
     await send('Page.navigate',{url:origin+path});
-    await wait('location.href==='+JSON.stringify(origin+path)+'&&document.readyState==="complete"');
+    // Cloudflare canonicalizes directory routes with a trailing slash.
+    const directory=new URL(path,origin);
+    directory.pathname+='/';
+    await wait(JSON.stringify([origin+path,directory.href])+'.includes(location.href)&&document.readyState==="complete"');
   };
   async function layout(path,width){
     await send('Emulation.setDeviceMetricsOverride',{width,height:820,mobile:width<=390,deviceScaleFactor:1});
