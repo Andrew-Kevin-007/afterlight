@@ -98,3 +98,12 @@
  .incident #advance{margin-top:14px}
  .incident .trials .check{padding:19px}
 }
+
+.incident #jump{font-size:14px;padding:9px 12px;margin-bottom:14px}
+.incident #jumpLabel{color:#505a55;font-size:13px}
+.incident :is(#consent,#registryRun,#agentRun,#reimport){scroll-margin-top:90px}
+.incident #agentLog{font-size:14px;line-height:1.75;overflow-wrap:anywhere;padding-left:20px}
+.incident #agentLog:empty{display:none}
+.incident #agentStatus{font-size:14px}
+.incident #agentStatus:empty{display:none}
+.incident .trials .kicker+a{display:block;margin:10px 0;font-size:14px}

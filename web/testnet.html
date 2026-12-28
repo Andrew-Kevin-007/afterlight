@@ -1,0 +1,65 @@
+Stellar Testnet experiments
+<div class="bench">
+  <div class="benchHeading">
+    <div><p class="eyebrow">Afterlight &nbsp; / &nbsp; Stellar Testnet</p>
+      <h1>What survives a failure?</h1>
+      <p>Explore real Testnet payments. No wallet, deposit or sign-in needed.</p>
+    </div>
+    <a class="watch" href="/afterlight-incident.webm">▶ &nbsp; Watch 60 seconds</a>
+  </div>
+  <div class="caseGrid">
+    <nav id="cases" aria-label="Choose an experiment">
+      <a id="payroll" href="#payroll"><span>01</span>Freeze a key<small>14 records</small></a>
+      <a id="standalone" href="#standalone"><span>02</span>Lose the operator<small>1 record</small></a>
+      <a id="registry" href="#registry"><span>03</span>Import twice<small>8 records</small></a>
+      <a id="agent" href="#agent"><span>04</span>Replace an agent<small>7 records</small></a>
+      <a id="race" href="#race"><span>05</span>Race two relays<small>2 records</small></a>
+    </nav>
+    <section id="casePanel" aria-labelledby="caseHeading">
+      <p class="eyebrow" id="caseLabel">Recorded on Testnet</p>
+      <h2 id="caseHeading">Payroll during recovery</h2>
+      <div id="stepsView" aria-label="Recorded sequence"></div>
+      <p id="explain"></p>
+      <div class="benchActions">
+        <a id="tryIt" href="/incident">Replay payroll →</a>
+        <a id="live" href="/incident#consent">Fresh Testnet run</a>
+      </div>
+      <p id="requirements"></p>
+    </section>
+  </div>
+  <section id="verifyPanel">
+    <div><h2>Check the evidence</h2>
+      <p>Saved checks compare receipts with bundled ledger records on this device. A Stellar check reads the public network. Neither sends a payment.</p></div>
+    <div class="checks">
+      <button id="saved" disabled>Check all 32 saved records</button>
+      <button id="online" disabled>Check with Stellar</button>
+    </div>
+    <div id="localResult" role="status"></div>
+    <div id="onlineResult" role="status"></div>
+  </section>
+  <section id="inspector">
+    <div class="proofTitle"><h2 id="listTitle">Recorded transactions</h2>
+      <div><a id="getReceipt" href="/independent.receipt.json" download>Receipt ↓</a> · <a id="sourceCode" target="_blank" rel="noopener">Read code ↗</a></div></div>
+    <p id="scope"></p>
+    <p id="timing" hidden></p>
+    <ol id="txList"></ol>
+  </section>
+  <section id="more">
+    <h2>More experiments</h2>
+    <p>Each link opens a separate exercise. A new Testnet run creates its own account. Keep any active tab open.</p>
+    <nav aria-label="Additional exercises">
+      <a href="/demo">Classic key handover →</a>
+      <a href="/demo#challenge">Choose a payment amount →</a>
+      <a href="/protect?jury=payroll">Guided payroll and proof inspection →</a>
+      <a href="/protect?jury=1">Disconnect a single app →</a>
+      <a href="/protect?jury=2">Revoke 1,000 grants →</a>
+      <a href="/payday">Prepare up to 32 payments →</a>
+      <a href="/incident#model">Export a continuity report →</a>
+      <a href="/protect?jury=receiver">Pair a recovery device →</a>
+      <a href="/protect?jury=exit">Prepare a standby exit →</a>
+      <a href="/demo#lifeboat">Recover to another address →</a>
+      <a href="/dashboard#verifyReceipt">Verify your own handover →</a>
+      <a href="https://github.com/Andrew-Kevin-007/afterlight/blob/main/docs/benchmarks.md">Reproduce measurements ↗</a>
+    </nav>
+  </section>
+</div>

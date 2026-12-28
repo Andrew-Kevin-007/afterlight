@@ -1,6 +1,6 @@
 # Afterlight / Freeze the key. Keep payday.
 
-[**Open the interactive incident**](https://afterlight-stellar.afterlight-stellar.workers.dev/incident) · [Watch the new 60-second film](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-incident.webm)
+[**Inspect all 32 Testnet records**](https://afterlight-stellar.afterlight-stellar.workers.dev/testnet) · [**Open the interactive incident**](https://afterlight-stellar.afterlight-stellar.workers.dev/incident) · [Watch the new 60-second film](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-incident.webm)
 
 An operator retires a copied key between two approved payments. Move through the seven recorded steps, check all 14 transactions directly against Stellar, then try a fresh disposable payroll. The second recipient was paid 15 seconds after recovery began. The account kept its address and its spent budget.
 

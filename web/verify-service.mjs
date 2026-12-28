@@ -21,7 +21,7 @@ export async function verifyService(sdk,receipt){
   check((await answered(server.getNetwork())).passphrase===network);
   async function read(row){
     const {tx,returnValue,logs}=await included(sdk,server,row);
-    const wrapper=sdk.TransactionBuilder.fromXDR(tx.envelopeXdr.toXdr('base64'),network);
+    const wrapper=sdk.TransactionBuilder.fromXDR(tx.envelopeXdr,network);
     check(hex(wrapper.hash())===row.hash);
     const inner=wrapper.innerTransaction??wrapper;
     return {ledger:row.ledger,hash:row.hash,source:inner.source,sequence:inner.sequence,

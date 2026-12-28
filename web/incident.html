@@ -8,7 +8,7 @@ Break the treasury
     <h1>Break the treasury.</h1>
     <p>Someone copied the payroll key. Alice got paid. Ben is still waiting. Can you shut down spending and keep his payday?</p>
   </div>
-  <nav class="shortcuts" aria-label="Experiments"><a href="#exercise">Play incident ↓</a><a href="/afterlight-incident.webm">Watch 60 seconds</a><a href="#proofs">Site outage proof</a><a href="#registry">Reimport a batch</a><a href="#agent">Replace an agent</a><a href="#model">Model a failure</a><a href="#evidence">Inspect transactions</a></nav>
+  <nav class="shortcuts" aria-label="Experiments"><a href="#exercise">Play incident ↓</a><a href="#consent">Run live</a><a href="/testnet#payroll" target="_blank" rel="noopener">Check all saved evidence ↗</a><a href="/afterlight-incident.webm">Watch 60 seconds</a><a href="#proofs">Site outage proof</a><a href="#registry">Reimport a batch</a><a href="#agent">Replace an agent</a><a href="#model">Model a failure</a><a href="#evidence">Inspect transactions</a></nav>
   <div id="exercise" class="workspace">
     <section class="vault" aria-label="Treasury snapshot">
       <div class="acct"><a id="owner" target="_blank" rel="noopener">Treasury</a><span id="height"></span></div>
@@ -21,6 +21,8 @@ Break the treasury
       <div class="ticket"><span>B</span><div>Ben<small>Invoice 02</small></div><b>150 XLM</b><strong id="ben">—</strong></div>
     </section>
     <section class="controls">
+      <label for="jump" id="jumpLabel">Jump to a recorded step</label>
+      <select id="jump" disabled aria-labelledby="jumpLabel"><option>Opening…</option></select>
       <div id="chapter"></div>
       <h2 id="stage">Opening the incident…</h2>
       <p id="detail"></p>
@@ -42,7 +44,7 @@ Break the treasury
     </section>
   </div>
   <section id="proofs" class="trials">
-    <p class="kicker">Three separate Testnet experiments · public receipts</p>
+    <p class="kicker">Three separate Testnet experiments · public receipts</p><a href="/testnet#standalone" target="_blank" rel="noopener">Check the saved evidence without a Stellar connection ↗</a>
     <h2>Can the payments outlive the app?</h2>
     <article id="standalone">
       <div>
@@ -59,15 +61,22 @@ Break the treasury
         <h3>02 &nbsp; Send the payroll file again</h3>
         <p>Fund A and B. Pay A. Import B, C and A in a different order. Only C needs funding. All three have the same amount and recipient, so the registry uses the issuer’s stable IDs to tell them apart.</p>
         <p class="scope">This <a href="https://github.com/Andrew-Kevin-007/afterlight/tree/main/contracts/commitments">separate escrow contract</a> shares state across imports within one registry. A new ID or registry creates a separate obligation. The guided payroll still uses row numbers. Changing A’s amount was refused in simulation only.</p>
-        <details><summary>Run a fresh import on Testnet</summary><p>Creates a disposable registry, funds three payments and retries them. Addresses and payments are public. No wallet required.</p><button id="newRegistry">Create registry and send 450 test XLM</button></details>
+        <details id="registryRun"><summary>Run a fresh import on Testnet</summary><p>Creates a disposable registry, funds three payments and retries them. Addresses and payments are public. No wallet required.</p><button id="newRegistry">Create registry and send 450 test XLM</button></details>
       </div>
       <div class="check"><strong>0 XLM</strong><span>Recorded · additional funding on final import</span><button>Verify eight transactions</button><a href="/commitments.receipt.json" download>Receipt ↓</a></div>
+      <div id="reimport"></div>
     </article>
     <article id="agent">
       <div>
         <h3>03 &nbsp; Replace the paying agent</h3>
         <p>Two automated clients buy one treasury report each. The second client pays an approved invoice while the owner’s flexible budget is frozen. The service checks payment before returning the report.</p>
         <p class="scope">The <a href="https://github.com/Andrew-Kevin-007/afterlight/tree/main/integrations/agent">local HTTP 402 service</a> uses a custom protocol. Stellar confirms the payments, fee sources and recovery sequence. HTTP responses are local observations.</p>
+        <details id="agentRun"><summary>Run both agents on Testnet</summary>
+          <p>A local browser worker checks the two 1 XLM invoices directly on Stellar. This version exchanges messages on your device. The CLI version uses HTTP. Both use disposable accounts. Requires ML-DSA-65. Keep this tab open for several minutes.</p>
+          <button id="newAgent">Create treasury and pay 2 test XLM</button>
+          <output id="agentStatus" role="status"></output>
+          <ol id="agentLog"></ol>
+        </details>
       </div>
       <div class="check"><strong>1 + 1 XLM</strong><span>Recorded · two reports, two fee accounts</span><button>Verify seven transactions</button><a href="/service.receipt.json" download>Receipt ↓</a></div>
     </article>

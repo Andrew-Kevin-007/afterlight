@@ -6,7 +6,7 @@
 
 Alice has been paid. Ben hasn't. Someone copied the payroll key. The operator starts recovery, Ben collects from another browser, and the operator retries the entire batch. Neither person gets paid twice. The replacement key then pays from the same Stellar address.
 
-[**Break the treasury**](https://afterlight-stellar.afterlight-stellar.workers.dev/incident) · [**Race two relays**](https://afterlight-stellar.afterlight-stellar.workers.dev/payday?race=1) · [**Verify the ledger**](https://afterlight-stellar.afterlight-stellar.workers.dev/dashboard#independent-proof) · [**Watch 60 seconds**](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-incident.webm)
+[**Inspect all 32 Testnet records**](https://afterlight-stellar.afterlight-stellar.workers.dev/testnet) · [**Break the treasury**](https://afterlight-stellar.afterlight-stellar.workers.dev/incident) · [**Race two relays**](https://afterlight-stellar.afterlight-stellar.workers.dev/payday?race=1) · [**Verify the ledger**](https://afterlight-stellar.afterlight-stellar.workers.dev/dashboard#independent-proof) · [**Watch 60 seconds**](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-incident.webm)
 
 Stellar Hacks · Full Orbit | Stellar Testnet | [CI](https://github.com/Andrew-Kevin-007/afterlight/actions/workflows/checks.yml) | [Apache 2.0](LICENSE)
 
@@ -14,13 +14,17 @@ Stellar Hacks · Full Orbit | Stellar Testnet | [CI](https://github.com/Andrew-K
 
 ## Start here
 
-[Open the incident](https://afterlight-stellar.afterlight-stellar.workers.dev/incident). The first seven steps replay an interrupted payroll. Choose **Check all 14 with Stellar** to verify the complete run, or **Run a fresh Testnet incident** to create your own. In the recorded run, Ben got paid **15 seconds after the freeze and 55 seconds before the replacement key activated**. [Reproduce the timing and fees](docs/benchmarks.md). The [original payroll film](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-payroll.webm) shows a separate operator-only run.
+[Open the Testnet explorer](https://afterlight-stellar.afterlight-stellar.workers.dev/testnet). No login, wallet or faucet required. Choose **Check all 32 saved records** to compare five receipts with bundled ledger data on your device. Expand any transaction to inspect the evidence. Select the **Check … with Stellar** button for an independent read of that experiment’s public history. Both paths are read-only. [How verification works and what it cannot prove](docs/archive.md).
+
+For a hands-on run, [edit a payroll file locally](https://afterlight-stellar.afterlight-stellar.workers.dev/incident#reimport), [send a fixed batch to a fresh Testnet registry](https://afterlight-stellar.afterlight-stellar.workers.dev/incident#registryRun), or [run two payment agents](https://afterlight-stellar.afterlight-stellar.workers.dev/incident#agentRun). The browser service exchanges 402 and 200 messages with a worker. The CLI uses loopback HTTP. Stellar records the payments and recovery steps. Report delivery is checked by the client.
+
+[Open the incident](https://afterlight-stellar.afterlight-stellar.workers.dev/incident). The first seven steps replay an interrupted payroll. Choose **Check all 14 with Stellar** to verify the complete run, or [**Run a fresh Testnet incident**](https://afterlight-stellar.afterlight-stellar.workers.dev/incident#consent) to create your own. In the recorded run, Ben got paid **15 seconds after the freeze and 55 seconds before the replacement key activated**. [Reproduce the timing and fees](docs/benchmarks.md). The [original payroll film](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-payroll.webm) shows a separate operator-only run.
 
 | What if… | Test it | What the evidence establishes |
 | --- | --- | --- |
 | Afterlight itself disappears? | [Standalone relay](https://afterlight-stellar.afterlight-stellar.workers.dev/incident#proofs) · [SDK](portable/README.md) | We closed the operator browser and blocked Afterlight in a separate profile. A saved HTML file delivered [150 test XLM](https://stellar.expert/explorer/testnet/tx/0caad35dc468b571caeef108812a3fe317df361a6aab199168e18a88a2600e99). The ledger verifies the payment. The [browser harness](drill/portable-live.mjs) tests the outage. |
-| The payroll file gets imported again? | [Reorder and retry](https://afterlight-stellar.afterlight-stellar.workers.dev/incident#registry) · [Rust registry](contracts/commitments/README.md) | A second import funded only the new ID. Importing all three again added zero principal. The [eight transactions](web/commitments.receipt.json) use a separate escrow contract. |
-| A payment agent gets replaced? | [Two agents](https://afterlight-stellar.afterlight-stellar.workers.dev/incident#agent) · [Run the service](integrations/agent/README.md) | A local HTTP 402 service sold two reports. A new fee account delivered the second payment while new spending was frozen. [Seven transactions](web/service.receipt.json) verify the Stellar steps. |
+| The payroll file gets imported again? | [Reorder and retry](https://afterlight-stellar.afterlight-stellar.workers.dev/incident#registryRun) · [Rust registry](contracts/commitments/README.md) | A second import funded only the new ID. Importing all three again added zero principal. The [eight transactions](web/commitments.receipt.json) use a separate escrow contract. |
+| A payment agent gets replaced? | [Two agents](https://afterlight-stellar.afterlight-stellar.workers.dev/incident#agentRun) · [Run the service](integrations/agent/README.md) | A local HTTP 402 service sold two reports. A new fee account delivered the second payment while new spending was frozen. [Seven transactions](web/service.receipt.json) verify the Stellar steps. |
 | A dependency fails tomorrow? | [Continuity report](https://afterlight-stellar.afterlight-stellar.workers.dev/incident#model) | Select a failure at any step and export a conditional assessment. These six scenarios are projections based on the displayed state. |
 
 ### More ways to try it
@@ -315,6 +319,9 @@ node drill/build-site.mjs
 node drill/release-check.mjs
 node drill/renewals-check.mjs drill/renewals.receipt.json --offline
 node scripts/browser-test.mjs
+node scripts/testnet-check.mjs
+# Optional read-only check against public Testnet history
+node scripts/testnet-check.mjs --verify
 cargo test --manifest-path contracts/account/Cargo.toml --locked --lib
 cargo test --manifest-path contracts/commitments/Cargo.toml --locked --lib
 node scripts/incident-check.mjs

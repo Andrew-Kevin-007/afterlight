@@ -1,6 +1,9 @@
 import {loadSdk} from './sdk.mjs';
 import {check,unit} from './account-keys.mjs';
 
+import {mountReimport} from './reimport.mjs';
+mountReimport(document.getElementById('reimport'));
+
 const tests={
   standalone:async(sdk,receipt)=>{
     const {verifyTransfer}=await import('./standalone.mjs');
@@ -69,4 +72,43 @@ start.onclick=async()=>{
     file.textContent='Download this run ↓';
     output.append(file);
   }catch{progress('Could not confirm this run. Some Testnet transactions may have settled. Reloading creates a separate registry.');}
+};
+
+const agent=document.getElementById('newAgent');
+agent.onclick=async()=>{
+  agent.disabled=true;
+  const output=document.getElementById('agentStatus');
+  const log=document.getElementById('agentLog');
+  const progress=message=>output.textContent=message;
+  function append(item){
+    const li=document.createElement('li');
+    li.append(item);
+    log.append(li);
+  }
+  function onEvent({step,hash,ledger}){
+    if(!ledger)return append(step+' · no ledger entry');
+    const a=document.createElement('a');
+    a.textContent=step+' · '+ledger+' ↗';
+    a.href='https://stellar.expert/explorer/testnet/tx/'+hash;
+    a.target='_blank';a.rel='noopener';
+    append(a);
+  }
+  function onReport(r){
+    append('Report '+(r.terms.row+1)+' received · flexible spending '+Number(r.flexibleStroops)/1e7+' test XLM');
+  }
+  progress('Loading the Stellar SDK…');
+  try{
+    await loadSdk();
+    const {runAgent}=await import('./agent-live.mjs');
+    const {receipt,verified}=await runAgent(globalThis.StellarSdk,{progress,onEvent,onReport});
+    progress(verified.count+' Stellar records matched. Both reports delivered.');
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(receipt)],{type:'application/json'}));
+    a.download='afterlight-agent.receipt.json';
+    a.textContent='Download this run ↓';
+    output.append(document.createElement('br'),a);
+    output.dataset.matched='true';
+  }catch{
+    progress('Run unconfirmed. Check any transactions below. For a fresh run, use a browser with ML-DSA-65 and Testnet access. You can still inspect the saved run.');
+  }
 };

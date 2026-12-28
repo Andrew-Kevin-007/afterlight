@@ -124,7 +124,7 @@ function raceResults(sdk,identity,attempts){
   check(attempts.length===2&&identity.staff.length===1);
   const results=attempts.map(({tx,returnValue,logs})=>{
     check(tx.status==='SUCCESS'&&Number.isSafeInteger(tx.ledger)&&tx.ledger>0);
-    const envelope=sdk.TransactionBuilder.fromXDR(tx.envelopeXdr.toXdr('base64'),network);
+    const envelope=sdk.TransactionBuilder.fromXDR(tx.envelopeXdr,network);
     const hash=hex(envelope.hash());
     check(hash===tx.txHash);
     const inner=envelope.innerTransaction??envelope;
@@ -197,7 +197,7 @@ export async function verifyAccountReceipt(input,sdk=globalThis.StellarSdk,onPro
   const extra=r.independentSettlements??[],total=r.transactions.length-1+extra.length;
   async function read(row) {
     const {tx,...result}=await included(sdk,server,row);
-    const wrapper=sdk.TransactionBuilder.fromXDR(tx.envelopeXdr.toXdr('base64'),network);
+    const wrapper=sdk.TransactionBuilder.fromXDR(tx.envelopeXdr,network);
     check(hex(wrapper.hash())===row.hash);
     const inner=wrapper.innerTransaction ?? wrapper;
     const ops=inner.operations;

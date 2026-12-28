@@ -71,3 +71,9 @@ stellar contract build --manifest-path contracts/commitments/Cargo.toml --locked
 ```
 
 The optimized module was 5,706 bytes with SHA-256 `c4823a05de5116f318be36295fb487e5620affbbf3aaab36126d4db1afc13a5a`. After a reset, an authorized operator can use `node drill/commitments.mjs --testnet --upload-built` to publish the matching binary on Testnet and start a new run. The [host tests](src/tests.rs) use simulated authorization and a local Stellar Asset Contract, including a 32-row import. The live trace covers three IDs. This prototype is unaudited.
+
+## Rehearse a different import
+
+Open [Edit and retry a batch](https://afterlight-stellar.afterlight-stellar.workers.dev/incident#reimport). This [local model](../../web/reimport.mjs) starts after A has been paid. Edit the draft rows, reverse the order, change A or add a new ID. Preview shows the new deposit before committing. Pay individual rows or advance beyond the fixed payment window and refund unpaid rows. Download the JSON reconciliation for balances, ID states and action history.
+
+The simulation uses short uppercase labels for stable IDs and recipients, one fixed window and exact amounts down to a stroop. It assumes sufficient funds and successful authorization. It performs no Stellar calls, signatures or storage checks. The [cross-check](../../drill/reimport.test.mjs) decodes the actual input rows from all seven recorded calls, maps the recipient to PAYEE, checks the settlement window and compares every simulated amount against verified transfers. Run `node --test drill/reimport.test.mjs` offline.

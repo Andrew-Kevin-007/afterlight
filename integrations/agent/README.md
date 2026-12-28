@@ -1,6 +1,10 @@
 # Buy a report while the controller is frozen
 
-A local HTTP service sells two readings of a Stellar treasury, one test XLM each. The owner fixes the two invoice recipients and amounts in advance. An automated client buys the first report. The owner starts proof recovery. A fresh client buys the second report while the controller's discretionary authority is zero.
+A metered service sells two readings of a Stellar treasury, one test XLM each. The owner fixes the two invoice recipients and amounts in advance. An automated client buys the first report. The owner starts proof recovery. A fresh client buys the second report while the controller's discretionary authority is zero.
+
+[Try the browser experiment](https://afterlight-stellar.afterlight-stellar.workers.dev/incident#agentRun) in Chromium with WebCrypto ML-DSA-65. Keep the tab open through activation. Each fresh run makes public Stellar Testnet transactions.
+
+The [browser and CLI](../../web/agent-live.mjs) share the same payment and recovery flow. In the browser a disposable [Web Worker](../../web/agent-meter.mjs) receives public invoice information and checks the contract directly through Testnet RPC. It returns local 402 and 200 messages. The CLI sends actual HTTP requests to a loopback server. Neither version contacts an outside merchant.
 
 ## Run it
 
@@ -8,9 +12,10 @@ Use Node 26 at the repository root with the existing drill dependencies. If need
 
 | Command | Effect |
 | --- | --- |
-| `node --test drill/agent-service.test.mjs` | Offline checks with a loopback HTTP server and captured public Horizon records |
+| `node --test drill/agent-live.test.mjs drill/agent-service.test.mjs` | Offline checks for the meter, loopback HTTP server and captured public Horizon records |
 | `node integrations/agent/demo.mjs --verify` | Read seven public Testnet records for the [saved example](../../web/service.receipt.json) |
 | `node integrations/agent/demo.mjs --testnet` | Write fresh public Testnet transactions, generate a recovery proof and check the resulting records |
+| `node drill/build-site.mjs` then `node drill/agent-live-browser.mjs --testnet` | Repeat the live experiment in a fresh local Chromium profile using the browser worker |
 
 The live command needs Friendbot, Testnet RPC and the deployed Testnet contracts. Allow several minutes for ledger closes and recovery. The program prints progress and public transaction IDs to stderr, then a JSON receipt to stdout. No wallet or environment variables are required. If the run stops, inspect the last confirmed transactions before starting a new one. Every run creates a separate disposable treasury.
 
@@ -38,4 +43,4 @@ The [read-only verifier](../../web/verify-service.mjs) checks transaction envelo
 
 The two reports, HTTP statuses, retry behavior and restored spending snapshot are observations of the live program. The ledger independently establishes the two distinct transaction sources, payment amounts, recipients and ordering. It cannot establish physical device separation or prove every intervening operation.
 
-The agents are deterministic HTTP clients in one local process. This example uses a custom HTTP 402 exchange over Afterlight's Stellar settlement contract. It does not implement x402 or MPP. The two invoices authorize immediate settlement by anyone. Access to this demonstration's reports is process-local, and the report cache disappears on shutdown. Production merchant authentication, durable entitlements, Mainnet custody and autonomous provider selection are outside this example.
+The agents are deterministic clients on one device. This example uses a custom exchange over Afterlight's Stellar settlement contract. It does not implement x402 or MPP. The two invoices authorize immediate settlement by anyone. Access to this demonstration's reports is session-local, and the report cache disappears on shutdown. Production merchant authentication, durable entitlements, Mainnet custody and autonomous provider selection are outside this example.

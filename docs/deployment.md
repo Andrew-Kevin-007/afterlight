@@ -2,7 +2,7 @@
 
 ## Public architecture
 
-The public app has eleven HTML routes. The Cloudflare Worker serves the wallet API on the same origin. A static-only build runs the Testnet exercises without authentication. The Mainnet wallet review requires the Worker and D1. Only disposable Testnet accounts can submit transactions. Mainnet login uses a signed message. The optional standby exit also supports a separate Testnet payment to the backup wallet.
+The public app has twelve HTML routes. The Cloudflare Worker serves the wallet API on the same origin. A static-only build runs the Testnet exercises without authentication. The Mainnet wallet review requires the Worker and D1. Only disposable Testnet accounts can submit transactions. Mainnet login uses a signed message. The optional standby exit also supports a separate Testnet payment to the backup wallet.
 
 ### Wallet service
 
@@ -49,7 +49,7 @@ node drill/build-site.mjs
 
 Publish only **web/dist** at the origin root over HTTPS. Use the two commands
 above as one build command joined with `&&`, as `vercel.json` does. The output includes the SDK,
-fonts and art, eleven HTML routes, the prover, public example JSON, licenses and a Pages
+fonts and art, twelve HTML routes, the prover, public example JSON, licenses and a Pages
 headers file. Vercel settings are in `vercel.json`. No framework preset,
 SPA fallback, secrets or environment variables are needed. Keep deployment
 artifacts clean by building in a fresh working tree. Never publish the

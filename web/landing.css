@@ -484,3 +484,10 @@ section {scroll-margin-top:80px}
 .ledgerReplay button:disabled{opacity:.45;cursor:default}
 .ledgerReplay dl{grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));margin:18px 0}
 .ledgerReplay dd{color:white}
+
+.mast #resources{max-height:calc(100dvh - 78px);overflow-y:auto}
+.demoAccess{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;border-radius:14px;background:#eef6ef;padding:13px 18px;margin:18px 0 8px;color:#164336;font:500 14px/1.45 Inter,sans-serif}
+.demoAccess a,.testnetLink{text-decoration:underline;text-underline-offset:3px}
+.demoAccess a:first-child{text-decoration:none}
+.testnetLink{display:inline-block;font-size:14px;margin:0 0 15px;color:#164336}
+@media(max-width:680px){.demoAccess{font-size:13px;gap:8px 14px;padding:12px}.demoAccess a:first-child{width:100%}}

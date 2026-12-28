@@ -1,0 +1,18 @@
+.incident #registry{row-gap:10px;min-width:0}
+.reimport{grid-column:1/-1;min-width:0}
+.reimport summary{cursor:pointer;color:#164e3a;text-decoration:underline;text-underline-offset:4px}
+.ri-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,4vw,46px);font-size:14px;padding:clamp(14px,3vw,25px);background:#f4f5f1;border-radius:16px;overflow-wrap:anywhere}
+.reimport textarea{display:block;resize:vertical;width:100%;max-width:100%;min-height:88px;box-sizing:border-box;border-radius:10px;border:1px solid #aab5ad;line-height:1.6;padding:9px 12px;margin:6px 0;color:#103c30;background:white;font-size:16px}
+.reimport textarea[aria-invalid=true]{border-color:#a14224}
+.incident .trials .reimport button{font-size:14px;margin:6px 6px 0 0;padding:9px 13px}
+.incident .trials .reimport button.ri-light{background:white;color:#103c30;border:1px solid #bccdc1}
+.incident .trials .reimport button.ri-light:hover{background:#def2e2}
+.incident .trials .reimport button:disabled{background:#d7ddd6;color:#445249;cursor:default}
+.incident .trials .reimport .ri-hint{margin:11px 0 2px}
+.ri-line,.ri-totals{display:grid;gap:9px;align-items:center;padding:8px 0}
+.ri-line{grid-template-columns:minmax(0,1fr) auto auto;border-bottom:1px solid #d7ddd6}
+.ri-totals{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px;font-size:13px;color:#345249}
+.ri-totals b{display:block;color:#103c30;letter-spacing:-.03em;font-size:21px;font-weight:550}
+.incident .trials .ri-line button{margin:0}
+.incident .trials .reimport output{margin-bottom:8px}
+@media(max-width:760px){.ri-grid{grid-template-columns:minmax(0,1fr)}}

@@ -90,6 +90,11 @@ test('every module and worker a page script loads is published',()=>{
     const name=queue.pop();
     if(seen.has(name))continue;
     seen.add(name);
+    // Dedicated workers import the same pinned SDK that the lazy loader uses.
+    if(vendor.has(name)){
+      assert.ok(existsSync(vendor.get(name)),name+' is missing');
+      continue;
+    }
     assert.ok(files.includes(name),name+' is not published');
     const code=readFileSync(new URL(name,web),'utf8');
     for(const [,dep] of code.matchAll(/(?:from\s*|import\s*(?:\(\s*)?|new Worker\(\s*new URL\(\s*)['"]\.\/([\w.-]+\.m?js)['"]/g))queue.push(dep);
