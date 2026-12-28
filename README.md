@@ -14,7 +14,7 @@ Stellar Hacks · Full Orbit | Stellar Testnet | [CI](https://github.com/Andrew-K
 
 ## Start here
 
-[Open the incident](https://afterlight-stellar.afterlight-stellar.workers.dev/incident). The first seven steps replay an interrupted payroll. Choose **Check all 14 with Stellar** to verify the complete run, or **Run a fresh Testnet incident** to create your own. In the recorded run, Ben got paid **15 seconds after the freeze and 55 seconds before the replacement key activated**. [Reproduce the timing and fees](docs/benchmarks.md).
+[Open the incident](https://afterlight-stellar.afterlight-stellar.workers.dev/incident). The first seven steps replay an interrupted payroll. Choose **Check all 14 with Stellar** to verify the complete run, or **Run a fresh Testnet incident** to create your own. In the recorded run, Ben got paid **15 seconds after the freeze and 55 seconds before the replacement key activated**. [Reproduce the timing and fees](docs/benchmarks.md). The [original payroll film](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-payroll.webm) shows a separate operator-only run.
 
 | What if… | Test it | What the evidence establishes |
 | --- | --- | --- |
@@ -318,6 +318,7 @@ node scripts/browser-test.mjs
 cargo test --manifest-path contracts/account/Cargo.toml --locked --lib
 cargo test --manifest-path contracts/commitments/Cargo.toml --locked --lib
 node scripts/incident-check.mjs
+node drill/portable-build.mjs
 node drill/portable-live.mjs --smoke
 cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
@@ -329,7 +330,7 @@ python scripts/scan.py
 
 The two mutation scripts plant 41 faults and fail if the tests miss one. They cover 6 in the checkpoint policy, 27 in the spending and recovery rules of the account contract, and 8 in the succession model.
 
-The browser checks require local Chromium, Edge or Chrome. Set `AFTERLIGHT_BROWSER` for a custom path. These additional commands **write public Testnet transactions** using fresh disposable accounts.
+The portable build writes `out/afterlight-relay.html` and prints its SHA-256 digest. The local smoke check opens that file without a network connection. Build it before running the standalone Testnet test below. The browser checks require local Chromium, Edge or Chrome. Set `AFTERLIGHT_BROWSER` for a custom path. These additional commands **write public Testnet transactions** using fresh disposable accounts.
 
 ```sh
 node scripts/incident-check.mjs --testnet
