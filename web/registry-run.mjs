@@ -2,11 +2,12 @@ import {check,hex,network,random32,unit} from './account-keys.mjs';
 import {deploymentAddress,outcomeOf} from './account-transport.mjs';
 import {submitContract} from './account-fees.mjs';
 import {transport} from './lifeboat-transport.mjs';
-import {imports,payment,registryWasm,verifyCommitments} from './verify-commitments.mjs';
+import {imports,registryTerms,registryWasm,verifyCommitments} from './verify-commitments.mjs';
 
 // Testnet only. No key, transaction, contract address or service endpoint is accepted
 // from a visitor. The relay has its own key and never signs a treasury debit.
-export async function runRegistry(sdk,progress=()=>{}){
+export async function runRegistry(sdk,progress=()=>{},input){
+  const terms=input===undefined?undefined:registryTerms(input);
   const {Address,Asset,Contract,Keypair,Operation,scValToNative}=sdk;
   const chain=transport(sdk);
   const {server,entries,id}=chain;
@@ -30,7 +31,8 @@ export async function runRegistry(sdk,progress=()=>{}){
   });
   const contract=deploymentAddress(sdk,deployment);
   const transactions=[];
-  const receipt={format:'afterlight-commitments-v1',network,contract,asset,wasmHash:registryWasm,
+  const schema=terms?{format:'afterlight-commitments-v2',terms}:{format:'afterlight-commitments-v1'};
+  const receipt={...schema,network,contract,asset,wasmHash:registryWasm,
     treasury:id(owner),recipient:id(to),relay:id(relay),opens,expires:opens+5000,transactions};
   async function invoke(step,source,operation,expected){
     progress((transactions.length+1)+'/8 · '+step+'…');
@@ -41,17 +43,13 @@ export async function runRegistry(sdk,progress=()=>{}){
   }
   await invoke('Deploy registry',owner,deployment,contract);
   const registry=new Contract(contract);
-  const {steps,conflict}=imports(sdk,receipt);
+  const {steps,value}=imports(sdk,receipt);
   for(const [step,method,arg,expected] of steps){
     await invoke(step,method==='fund'?owner:relay,registry.call(method,arg),expected);
   }
-  progress('Checking the recipient balance and simulating a changed invoice…');
-  const {values:[recipient,treasury]}=await entries([to,owner],transactions.at(-1).ledger);
-  check(recipient.balance-start===3n*payment);
-  const changed=chain.build(owner,treasury.seqNum,[registry.call('fund',conflict)]);
-  const sim=await server.simulateTransaction(changed);
-  check(sdk.rpc.Api.isSimulationError(sim)&&sim.error.includes('Contract, #2)'),
-    'Testnet did not confirm the expected refusal for a changed invoice.');
+  progress('Checking the recipient balance after the final import…');
+  const {values:[recipient]}=await entries([to],transactions.at(-1).ledger);
+  check(recipient.balance-start===3n*value);
   progress('Reading back the deployment, imports and transfers from Stellar…');
   await verifyCommitments(sdk,receipt);
   return receipt;

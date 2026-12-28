@@ -107,3 +107,18 @@
 .incident #agentStatus{font-size:14px}
 .incident #agentStatus:empty{display:none}
 .incident .trials .kicker+a{display:block;margin:10px 0;font-size:14px}
+.incident[hidden],.incident [hidden]{display:none!important}
+.incident.live .trials article,.incident.live .workspace:has(.vault[hidden]){grid-template-columns:minmax(0,760px)}
+.incident.live .trials details{background:#f4f5f1;border-radius:16px;padding:0 20px 10px}
+.incident #registryTerms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr));gap:12px;border:0;padding:0;margin:18px 0 0;min-width:0}
+.incident #registryTerms legend{font-weight:600;padding:0 0 6px}
+.incident #registryTerms p{grid-column:1/-1;font-size:14px;margin:0}
+.incident #registryTerms input{display:block;margin-top:6px;width:100%;min-width:0}
+.incident.live #registryRun output{overflow-wrap:anywhere}
+.incident #termsError{color:#942a1d}
+
+.incident #audit{margin:32px 0;padding:clamp(16px,3vw,32px);background:#f3f6f1;border-radius:20px;scroll-margin-top:90px}
+.incident #payrollLink{display:block;box-sizing:border-box;width:100%;margin:8px 0 16px}
+.incident :is(#conditions,#journal){font-size:15px;overflow-wrap:anywhere}
+.incident :is(#conditions,#journal) p{margin:8px 0}
+.incident #journal summary{font-size:16px}

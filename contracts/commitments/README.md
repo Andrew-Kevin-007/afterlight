@@ -40,7 +40,7 @@ node drill/commitments.mjs --testnet
 node drill/commitments.mjs verify out/commitments.receipt.json
 ```
 
-The [runner](../../web/registry-run.mjs) observes a recipient balance change from 2 to 452 test XLM and simulates changing A's amount by one stroop. It requires error 2 from preflight. The receipt independently verifies the 450 XLM in transfers. Neither the balance snapshots nor the simulated refusal is a separate included transaction. Both fee accounts are controlled by one process in this experiment.
+The [runner](../../web/registry-run.mjs) checks the recipient balance delta and verifies eight included transactions. The defaults send 450 test XLM across three IDs. The live browser path accepts three distinct test IDs and a whole amount per payment. Its receipt binds those terms to the calls. A historical preflight for conflicting terms is excluded from fresh runs. Both fee accounts are controlled by one process.
 
 ## Contract interface
 

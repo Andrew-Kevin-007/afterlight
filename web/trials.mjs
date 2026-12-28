@@ -1,8 +1,11 @@
 import {loadSdk} from './sdk.mjs';
 import {check,unit} from './account-keys.mjs';
 
-import {mountReimport} from './reimport.mjs';
-mountReimport(document.getElementById('reimport'));
+export const liveOnly=new URLSearchParams(location.search).get('live')==='1';
+if(!liveOnly){
+  const {mountReimport}=await import('./reimport.mjs');
+  mountReimport(document.getElementById('reimport'));
+}
 
 const tests={
   standalone:async(sdk,receipt)=>{
@@ -33,10 +36,17 @@ function render(output,[verdict,rows]){
     a.target='_blank';a.rel='noopener';
     a.textContent=label+' · '+t.ledger+' ↗';
     output.append(a);
+    if(liveOnly){
+      const detail=document.createElement('details'),title=document.createElement('summary');
+      title.textContent=(t.method??'Deploy')+' · '+t.feeStroops+' stroops fee';
+      detail.append(title,t.hash);
+      if(t.instructions!=null)detail.append(document.createElement('br'),t.instructions.toLocaleString('en-US')+' declared instructions');
+      output.append(detail);
+    }
   }
   output.dataset.matched='true';
 }
-for(const [id,test] of Object.entries(tests)){
+if(!liveOnly)for(const [id,test] of Object.entries(tests)){
   const box=document.querySelector('#'+id+' .check');
   const output=document.createElement('output');
   box.append(output);
@@ -54,7 +64,34 @@ for(const [id,test] of Object.entries(tests)){
 }
 
 const start=document.getElementById('newRegistry');
+const fields=document.getElementById('registryTerms');
+let readTerms;
+if(liveOnly){
+  const {registryTerms}=await import('./verify-commitments.mjs');
+  document.querySelector('#registry p').textContent='Fund the first two IDs, pay the first, then import all three in a different order. Retry the first payment, settle the others and check the final import on Stellar. Each ID pays the same disposable recipient.';
+  const message=document.getElementById('termsError');
+  readTerms=()=>{
+    try{
+      const ids=['A','B','C'].map(suffix=>document.getElementById('registry'+suffix).value);
+      const terms=registryTerms({ids,amount:document.getElementById('registryAmount').value});
+      message.textContent='';
+      start.textContent='Create registry and send '+(3*Number(terms.amount))+' test XLM';
+      start.disabled=false;
+      return terms;
+    }catch(error){
+      start.disabled=true;
+      start.textContent='Check payment details';
+      message.textContent=error.message;
+    }
+  };
+  fields.hidden=false;
+  fields.oninput=readTerms;
+  readTerms();
+}
 start.onclick=async()=>{
+  const terms=readTerms?.();
+  if(liveOnly&&!terms)return;
+  fields.disabled=true;
   start.disabled=true;
   const output=document.createElement('output');
   start.after(output);
@@ -64,7 +101,7 @@ start.onclick=async()=>{
     await loadSdk();
     const {runRegistry}=await import('./registry-run.mjs');
     const sdk=globalThis.StellarSdk;
-    const receipt=await runRegistry(sdk,progress);
+    const receipt=await runRegistry(sdk,progress,terms);
     render(output,await tests.registry(sdk,receipt));
     const file=document.createElement('a');
     file.href=URL.createObjectURL(new Blob([JSON.stringify(receipt,null,2)],{type:'application/json'}));
@@ -109,6 +146,6 @@ agent.onclick=async()=>{
     output.append(document.createElement('br'),a);
     output.dataset.matched='true';
   }catch{
-    progress('Run unconfirmed. Check any transactions below. For a fresh run, use a browser with ML-DSA-65 and Testnet access. You can still inspect the saved run.');
+    progress('Run unconfirmed. Check any transactions below. For a fresh run, use a browser with ML-DSA-65 and Testnet access.');
   }
 };

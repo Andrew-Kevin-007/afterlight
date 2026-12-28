@@ -1,31 +1,52 @@
 import {check,hex,network,unit} from './account-keys.mjs';
 import {included} from './verify-account.mjs';
 
-// One fixed Testnet experiment. The treasury assigns a stable, opaque 32-byte ID
-// to each debt. Equal recipients and amounts do not imply equal obligations.
+// Equal recipients and amounts do not imply equal obligations.
 export const registryWasm='c4823a05de5116f318be36295fb487e5620affbbf3aaab36126d4db1afc13a5a';
 export const payment=150n*unit;
 
+export function registryTerms(input){
+  const {ids,amount}=input??{};
+  check(Array.isArray(ids)&&ids.length===3&&new Set(ids).size===3&&
+    [...ids].every(id=>typeof id==='string'&&/^[A-Z0-9_-]{1,32}$/.test(id)),
+    'Use three different IDs of 1–32 uppercase letters, digits, underscores or hyphens.');
+  check(typeof amount==='string'&&/^[1-9][0-9]{0,3}$/.test(amount)&&Number(amount)<=1500,
+    'Use 1–1500 whole test XLM per invoice without leading zeros.');
+  return {ids:[...ids],amount};
+}
+
 export function imports(sdk,r) {
   const {Address,nativeToScVal,xdr}=sdk;
+  const legacy=r.format==='afterlight-commitments-v1';
+  check(legacy?r.terms===undefined:r.format==='afterlight-commitments-v2');
+  const {ids:[a,b,c],amount}=legacy?{ids:['A','B','C'],amount:'150'}:registryTerms(r.terms);
+  const value=BigInt(amount)*unit;
   const vec=items=>xdr.ScVal.scvVec(items);
   const u32=n=>nativeToScVal(n,{type:'u32'});
-  const id=name=>nativeToScVal(new Uint8Array(32).fill(name.charCodeAt(0)));
-  const row=(name,amount=payment)=>vec([id(name),xdr.ScVal.scvMap([
-    ['amount',nativeToScVal(amount,{type:'i128'})],['expires',u32(r.expires)],
+  // V1 used repeated letter bytes. V2 IDs are ASCII right-padded with zeros.
+  // NUL is excluded from the input alphabet, so distinct names cannot alias.
+  const key=name=>{
+    const bytes=new Uint8Array(32);
+    if(legacy)bytes.fill(name.charCodeAt(0));
+    else bytes.set(new TextEncoder().encode(name));
+    return bytes;
+  };
+  const id=name=>nativeToScVal(key(name));
+  const row=name=>vec([id(name),xdr.ScVal.scvMap([
+    ['amount',nativeToScVal(value,{type:'i128'})],['expires',u32(r.expires)],
     ['opens',u32(r.opens)],['recipient',new Address(r.recipient).toScVal()]
   ].map(([field,val])=>new xdr.ScMapEntry({key:xdr.ScVal.scvSymbol(field),val})))]);
-  const batch=names=>vec([...names].map(name=>row(name)));
+  const batch=(...names)=>vec(names.map(row));
   return {
-    conflict:vec([row('A',payment+1n)]),
+    key,value,
     steps:[
-      ['Fund A and B','fund',batch('AB'),2n*payment,'AB'],
-      ['Pay A','settle',id('A'),true,'A'],
-      ['Import B, C and A','fund',batch('BCA'),payment,'C'],
-      ['Retry A','settle',id('A'),false,''],
-      ['Pay B','settle',id('B'),true,'B'],
-      ['Pay C','settle',id('C'),true,'C'],
-      ['Reimport C, A and B','fund',batch('CAB'),0n,''],
+      ['Fund '+a+' and '+b,'fund',batch(a,b),2n*value,[a,b]],
+      ['Pay '+a,'settle',id(a),true,[a]],
+      ['Import '+b+', '+c+' and '+a,'fund',batch(b,c,a),value,[c]],
+      ['Retry '+a,'settle',id(a),false,[]],
+      ['Pay '+b,'settle',id(b),true,[b]],
+      ['Pay '+c,'settle',id(c),true,[c]],
+      ['Reimport '+c+', '+a+' and '+b,'fund',batch(c,a,b),0n,[]],
     ]
   };
 }
@@ -34,12 +55,12 @@ export function imports(sdk,r) {
 // fee sources and exact ordered import arguments. A UI label is never a verdict.
 export async function verifyCommitments(sdk,r){
   const {Address,StrKey,TransactionBuilder,scValToNative}=sdk;
-  check(r.format==='afterlight-commitments-v1'&&r.network===network&&r.wasmHash===registryWasm);
+  check(r.network===network&&r.wasmHash===registryWasm);
   const people=[r.treasury,r.recipient,r.relay];
   check(new Set(people).size===3&&people.every(a=>StrKey.isValidEd25519PublicKey(a)));
   check(StrKey.isValidContract(r.contract)&&r.asset===sdk.Asset.native().contractId(network));
   check(Number.isSafeInteger(r.opens)&&r.opens>0&&r.expires===r.opens+5000&&r.expires<=0xffffffff);
-  const {steps}=imports(sdk,r);
+  const {steps,key,value}=imports(sdk,r);
   const rows=r.transactions;
   check(Array.isArray(rows)&&rows.length===steps.length+1&&new Set(rows.map(t=>t.hash)).size===rows.length);
   for(const [i,t] of rows.entries()){
@@ -81,13 +102,13 @@ export async function verifyCommitments(sdk,r){
     for(const [j,event] of events.entries()){
       const {topics,data}=event.body.value;
       check(topics.length===2&&scValToNative(topics[0])===(deposit?'funded':'closed'));
-      check(hex(scValToNative(topics[1]))===hex(new Uint8Array(32).fill(changed.charCodeAt(j))));
+      check(hex(scValToNative(topics[1]))===hex(key(changed[j])));
       if(deposit){
         const {terms}=scValToNative(data);
-        check(terms.amount===payment&&terms.recipient===r.recipient&&terms.opens===r.opens&&terms.expires===r.expires);
+        check(terms.amount===value&&terms.recipient===r.recipient&&terms.opens===r.opens&&terms.expires===r.expires);
       }else check(scValToNative(data).status[0]==='Paid');
     }
-    const amount=deposit?expected:expected?payment:0n;
+    const amount=deposit?expected:expected?value:0n;
     const transfers=logs.filter(e=>e.body.value.topics[0]?.value?.toString()==='transfer');
     check(transfers.length===Number(amount>0n));
     if(amount){

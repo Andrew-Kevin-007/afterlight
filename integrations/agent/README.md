@@ -2,7 +2,7 @@
 
 A metered service sells two readings of a Stellar treasury, one test XLM each. The owner fixes the two invoice recipients and amounts in advance. An automated client buys the first report. The owner starts proof recovery. A fresh client buys the second report while the controller's discretionary authority is zero.
 
-[Try the browser experiment](https://afterlight-stellar.afterlight-stellar.workers.dev/incident#agentRun) in Chromium with WebCrypto ML-DSA-65. Keep the tab open through activation. Each fresh run makes public Stellar Testnet transactions.
+[Try the browser experiment](https://afterlight-stellar.afterlight-stellar.workers.dev/incident?live=1#agentRun) in Chromium with WebCrypto ML-DSA-65. Keep the tab open through activation. Each fresh run makes public Stellar Testnet transactions.
 
 The [browser and CLI](../../web/agent-live.mjs) share the same payment and recovery flow. In the browser a disposable [Web Worker](../../web/agent-meter.mjs) receives public invoice information and checks the contract directly through Testnet RPC. It returns local 402 and 200 messages. The CLI sends actual HTTP requests to a loopback server. Neither version contacts an outside merchant.
 

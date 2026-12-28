@@ -5,7 +5,9 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {withPreview} from './browser.mjs';
 const published=process.argv.includes('--production');
 const live=process.argv.includes('--verify');
-await withPreview(async({attach,send,js,errors},origin)=>{
+const write=process.argv.includes('--testnet');
+if(write&&published)throw Error('Use the local build for fresh payments.');
+await withPreview(async({attach,send,js,errors,httpFailures},origin)=>{
   await attach();
   if(published){
     origin='https://afterlight-stellar.afterlight-stellar.workers.dev';
@@ -30,6 +32,51 @@ await withPreview(async({attach,send,js,errors},origin)=>{
     await send('Emulation.setDeviceMetricsOverride',{width,height:820,mobile:width<=390,deviceScaleFactor:1});
     await js('document.fonts.ready.then(()=>new Promise(r=>requestAnimationFrame(()=>r(true))))');
     assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),path+' overflow '+width);
+  }
+  await open('/incident?live=1#registryRun');
+  await wait('document.querySelector(".incident.live:not([hidden]) #registryRun[open]")');
+  assert.equal(await js('document.querySelectorAll("#model,#jump,#reimport,.check,#review").length'),0);
+  assert.equal(await js('performance.getEntriesByType("resource").some(r=>/receipt[.]json|reimport[.]mjs|archive-data/.test(r.name))'),false);
+  assert.equal(await js('document.querySelector(".vault").hidden'),true);
+  for(const w of [320,390,768,1440])await layout('live review',w);
+  const change=async(id,value)=>js('(()=>{const input=document.getElementById("'+id+'");input.value='+JSON.stringify(value)+';input.dispatchEvent(new Event("input",{bubbles:true}));return true})()');
+  await change('registryB','A');
+  assert.equal(await js('document.getElementById("newRegistry").disabled'),true);
+  await change('registryB','OPS-02');
+  await change('registryAmount','2');
+  assert.match(await js('document.getElementById("newRegistry").textContent'),/send 6 test XLM/);
+  await change('payrollLink','invalid');
+  await js('document.getElementById("readPayroll").click()');
+  await wait('document.getElementById("auditStatus").textContent.includes("No verdict")');
+  await change('payrollLink','');
+  if(write){
+    await send('Network.setBlockedURLs',{urls:['https://horizon.stellar.org/*']});
+    const click=id=>js('document.getElementById("'+id+'").click()');
+    await click('newRegistry');
+    await wait('document.querySelector("#registryRun output[data-matched=true]")||document.querySelector("#registryRun output")?.textContent.includes("Could not")',200000);
+    const verdict=await js('document.querySelector("#registryRun output").textContent');
+    console.log(verdict);
+    assert.match(verdict,/6 XLM delivered/);
+    await click('begin');
+    await wait('document.getElementById("payrollLink").value.startsWith("http")||document.getElementById("stage").textContent.includes("No verdict")',200000);
+    await click('readPayroll');
+    await wait('!document.getElementById("readPayroll").disabled',60000);
+    console.log(await js('document.getElementById("auditStatus").textContent'));
+    assert.equal(await js('document.getElementById("auditFile").hidden'),false);
+    assert.match(await js('document.getElementById("conditions").textContent'),/Invoice 2 · Unpaid/);
+    for(const i of [2,4,5,6,7]){
+      await click('advance');
+      await wait('document.getElementById("chapter").textContent.startsWith("0'+i+'")&&!document.getElementById("advance").disabled',220000);
+      console.log(await js('document.getElementById("stage").textContent'));
+    }
+    await click('advance');
+    await wait('document.getElementById("status").textContent.includes("records matched")',100000);
+    console.log(await js('document.getElementById("status").textContent'));
+    // The disabled original signer must be refused before inclusion (tx_bad_auth).
+    assert.deepEqual(httpFailures,[{status:400,submission:true}]);
+    assert.ok(errors.length<=1&&errors.every(e=>e==='network error'));
+    assert.ok(await js('document.getElementById("log").textContent.includes("refused before inclusion")'));
+    return;
   }
   await open('/testnet');
   await wait('document.querySelector("#saved:enabled")');
@@ -66,4 +113,4 @@ await withPreview(async({attach,send,js,errors},origin)=>{
   assert.equal(await js('typeof StellarSdk'),'undefined');
   assert.deepEqual(errors,[]);
   console.log('All five archived checks, proof inspector, direct links, step selection and screen sizes passed.');
-},live?660000:120000);
+},write?1100000:live?660000:120000);
