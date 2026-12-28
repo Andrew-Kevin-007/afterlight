@@ -1,0 +1,48 @@
+name: Afterlight usability report
+description: Describe your own Testnet experience or an integration need
+title: "[Usability] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is public. Omit names, wallet addresses, keys, payroll data, customer details, files and private links. Report security issues through SECURITY.md instead.
+  - type: dropdown
+    id: path
+    attributes:
+      label: Which path did you try?
+      options:
+        - Recorded incident
+        - Fresh Testnet recovery
+        - Independent relay
+        - Cross-batch registry
+        - Agent service
+        - Developer integration
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: How did it go?
+      options:
+        - Completed independently
+        - Completed with help
+        - Could not finish
+        - Only read the description
+    validations:
+      required: true
+  - type: textarea
+    id: friction
+    attributes:
+      label: What happened, and where did you hesitate?
+      description: Include approximate time and device type if useful.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What process would this replace for you?
+      description: What would prevent you using this approach for recurring payouts?
+  - type: textarea
+    id: improvement
+    attributes:
+      label: What is the single change you would make?

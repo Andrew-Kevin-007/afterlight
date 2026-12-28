@@ -1,6 +1,14 @@
 # Afterlight / Freeze the key. Keep payday.
 
-[Watch the captioned 60-second walkthrough](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-payroll.webm) · [Download the recording](../web/afterlight-payroll.webm)
+[**Open the interactive incident**](https://afterlight-stellar.afterlight-stellar.workers.dev/incident) · [Watch the new 60-second film](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-incident.webm)
+
+An operator retires a copied key between two approved payments. Move through the seven recorded steps, check all 14 transactions directly against Stellar, then try a fresh disposable payroll. The second recipient was paid 15 seconds after recovery began. The account kept its address and its spent budget.
+
+**Three independent experiments** explore different failures. In the [outage test](../portable/README.md), a saved HTML file paid an invoice with the operator browser closed and Afterlight blocked. In the [registry test](../contracts/commitments/README.md), a reordered import charged only the new ID. In the [metered service](../integrations/agent/README.md), an automated client paid for a second report during the freeze. The registry has its own escrow and the service uses a custom local HTTP 402 exchange.
+
+The new film combines ten browser captures of verified historical records across four runs. It has no live signing or uncut timing claim. Rebuild the site, run `node scripts/incident-check.mjs --verify --capture` and then `node scripts/record-tour.mjs --incident`. See the [performance report](benchmarks.md) for ledger intervals, grant issuance and costs.
+
+[Original captioned payroll walkthrough](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-payroll.webm) · [Download the recording](../web/afterlight-payroll.webm)
 
 **Live site:** https://afterlight-stellar.afterlight-stellar.workers.dev
 **Source:** https://github.com/Andrew-Kevin-007/afterlight
@@ -71,4 +79,4 @@ The second command runs two processes. A public pairing key goes to the first pr
 
 ## Limits
 
-This experiment requires advance preparation. Any caller can execute approved payroll at once until expiry. A business that approves duplicate rows creates two obligations. Only the relay retry of an identical row is idempotent. Temporary receiver tabs must stay open. An opt-in non-exportable replacement key can survive navigation in IndexedDB on the same browser profile. This requires the original proof file. Storage eviction, other profile users and scripts running on this origin remain risks. No production lock, independent backup, financial guarantee or audit is claimed. Public wallet review is read-only. Additional experiments follow.
+This experiment requires advance preparation. Any caller can execute approved payroll at once until expiry. A business that approves duplicate rows creates two obligations. Only the relay retry of an identical row is idempotent. Temporary receiver tabs must stay open. An opt-in non-exportable replacement key can survive navigation in IndexedDB on the same browser profile. This requires the original proof file. Storage eviction, other profile users and scripts running on this origin remain risks. No production lock, independent backup, financial guarantee or audit is claimed. Public wallet review is read-only. The independent escrow experiment has a different identity model and no proof-based controller recovery.

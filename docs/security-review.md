@@ -1,5 +1,12 @@
 # Afterlight security review notes
 
+## Continuity experiments, 28 December 2026
+
+The [new escrow registry](../contracts/commitments/README.md) introduces a separate authorization and custody model. A treasury authorizes funding fixed terms. Anyone can trigger settlement to the fixed recipient during the window or refund to the treasury after expiry. Retries do not authorize any new destination. The tests exercise rollback on failed token transfers, conflicting imports, expiry and already consumed IDs. The deployment only exercises native Testnet XLM. The registry has no independent audit, migration path, universal business identity or automatic storage renewal. Review authorization and asset behavior before considering other tokens.
+
+The [portable relay](../portable/README.md) embeds its dependencies and operates without the original website once saved. Trust in the saved artifact, browser and Stellar endpoints remains. Obtain it from a trusted build. Closing the temporary operator session loses its unsaved keys. Payment evidence cannot independently establish browser isolation. The [HTTP service](../integrations/agent/README.md) is a single-process demonstration with an in-memory receipt cache. The [incident report](../web/incident.mjs) projects scenarios from a fixed guided payroll. It cannot certify an arbitrary wallet or future availability.
+
+
 ## Follow-up, 23 December 2026
 
 This section covers work after commit 3cf7531 and supersedes the open items it names in the audit below. It is still a builder review.

@@ -6,7 +6,8 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {withPreview} from './browser.mjs';
 
 const consoleOnly=process.argv.includes('--console');
-const pitch=process.argv.includes('--pitch');
+const incident=process.argv.includes('--incident');
+const pitch=incident||process.argv.includes('--pitch');
 const fps=pitch?12:consoleOnly?30:60;
 const save=(name,data)=>writeFileSync(new URL('../web/'+name,import.meta.url),data);
 const bytes=n=>Buffer.from(n.toString(16).padStart(Math.ceil(n.toString(16).length/2)*2,'0'),'hex');
@@ -355,7 +356,19 @@ async function mp4({attach,send,js},origin) {
 }
 
 async function pitchFilm({attach,send,js},url){
-  const captions=[
+  const incidentShots=['0','1','2','3','4','5','6','standalone','registry','agent'];
+  const captions=incident?[
+    'A payroll key leaks. Alice was paid. Ben is waiting. Can the operator stop new spending?',
+    'One ownership proof retires the old permissions. Ben’s approved 150 XLM stays payable.',
+    'Another fee account delivers Ben’s payment while discretionary spending is zero.',
+    'The operator retries both invoices. Both calls succeed. Neither transfers money.',
+    'The replacement takes over with 89 XLM left to spend. The limit never reset.',
+    'The old daily key and an unused app permission both fail on Stellar.',
+    'The new key pays from the original address. Check all 14 transactions yourself.',
+    'Separate test. The operator closed the browser. A saved file paid B without Afterlight.',
+    'Separate registry. Three imports, three invoice IDs. The final import adds no debt.',
+    'Two automated clients bought reports across a key change. Try it at /incident.',
+  ]:[
     'Your payroll key is stolen halfway through payday. Who still gets paid?',
     'The owner approved two 150 XLM invoices and a separate 100 XLM spending limit.',
     'The daily key spent 10 XLM. Can a thousand new keys multiply the remaining 90?',
@@ -372,15 +385,16 @@ async function pitchFilm({attach,send,js},url){
   await attach();
   await send('Page.navigate',{url:url+'/'});
   await delay(800);
+  await js('document.fonts.ready.then(()=>true)');
   await js('('+encode.toString()+')(1440,1080,1,'+fps+',true)');
   for(const [i,caption] of captions.entries()){
-    const png=readFileSync('out/film/'+i+'.png').toString('base64');
-    const points=Array.from({length:5*fps},()=>[-100,-100,1,1,0,0,1]);
+    const png=readFileSync(incident?'out/incident/'+incidentShots[i]+'.png':'out/film/'+i+'.png').toString('base64');
+    const points=Array.from({length:(incident?6:5)*fps},()=>[-100,-100,1,1,0,0,1]);
     await js('addFrames('+JSON.stringify(png)+','+JSON.stringify(points)+','+JSON.stringify(caption)+')');
   }
   const frames=await js('finishClip()');
   assert.equal(frames.length,60*fps);
-  save('afterlight-payroll.webm',webm(1440,1080,frames));
+  save(incident?'afterlight-incident.webm':'afterlight-payroll.webm',webm(1440,1080,frames));
 }
 
 await withPreview(pitch?pitchFilm:process.argv.includes('--mp4') ? mp4 : record,900000);

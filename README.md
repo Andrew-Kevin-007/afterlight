@@ -6,7 +6,7 @@
 
 Alice has been paid. Ben hasn't. Someone copied the payroll key. The operator starts recovery, Ben collects from another browser, and the operator retries the entire batch. Neither person gets paid twice. The replacement key then pays from the same Stellar address.
 
-[**Run the incident**](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=payroll) · [**Race two relays**](https://afterlight-stellar.afterlight-stellar.workers.dev/payday?race=1) · [**Verify the ledger**](https://afterlight-stellar.afterlight-stellar.workers.dev/dashboard#independent-proof) · [**Watch 60 seconds**](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-payroll.webm)
+[**Break the treasury**](https://afterlight-stellar.afterlight-stellar.workers.dev/incident) · [**Race two relays**](https://afterlight-stellar.afterlight-stellar.workers.dev/payday?race=1) · [**Verify the ledger**](https://afterlight-stellar.afterlight-stellar.workers.dev/dashboard#independent-proof) · [**Watch 60 seconds**](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-incident.webm)
 
 Stellar Hacks · Full Orbit | Stellar Testnet | [CI](https://github.com/Andrew-Kevin-007/afterlight/actions/workflows/checks.yml) | [Apache 2.0](LICENSE)
 
@@ -14,9 +14,20 @@ Stellar Hacks · Full Orbit | Stellar Testnet | [CI](https://github.com/Andrew-K
 
 ## Start here
 
+[Open the incident](https://afterlight-stellar.afterlight-stellar.workers.dev/incident). The first seven steps replay an interrupted payroll. Choose **Check all 14 with Stellar** to verify the complete run, or **Run a fresh Testnet incident** to create your own. In the recorded run, Ben got paid **15 seconds after the freeze and 55 seconds before the replacement key activated**. [Reproduce the timing and fees](docs/benchmarks.md).
+
+| What if… | Test it | What the evidence establishes |
+| --- | --- | --- |
+| Afterlight itself disappears? | [Standalone relay](https://afterlight-stellar.afterlight-stellar.workers.dev/incident#proofs) · [SDK](portable/README.md) | We closed the operator browser and blocked Afterlight in a separate profile. A saved HTML file delivered [150 test XLM](https://stellar.expert/explorer/testnet/tx/0caad35dc468b571caeef108812a3fe317df361a6aab199168e18a88a2600e99). The ledger verifies the payment. The [browser harness](drill/portable-live.mjs) tests the outage. |
+| The payroll file gets imported again? | [Reorder and retry](https://afterlight-stellar.afterlight-stellar.workers.dev/incident#registry) · [Rust registry](contracts/commitments/README.md) | A second import funded only the new ID. Importing all three again added zero principal. The [eight transactions](web/commitments.receipt.json) use a separate escrow contract. |
+| A payment agent gets replaced? | [Two agents](https://afterlight-stellar.afterlight-stellar.workers.dev/incident#agent) · [Run the service](integrations/agent/README.md) | A local HTTP 402 service sold two reports. A new fee account delivered the second payment while new spending was frozen. [Seven transactions](web/service.receipt.json) verify the Stellar steps. |
+| A dependency fails tomorrow? | [Continuity report](https://afterlight-stellar.afterlight-stellar.workers.dev/incident#model) | Select a failure at any step and export a conditional assessment. These six scenarios are projections based on the displayed state. |
+
+### More ways to try it
+
 | If you want to… | Open | What to check |
 | --- | --- | --- |
-| See the incident in a minute | [Captioned film](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-payroll.webm) | Watch who can spend during the handover. Network waits are shortened. |
+| See the incident in a minute | [Captioned film](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-incident.webm) | Watch who can spend during the handover. Network waits are shortened. |
 | Check the result without signing | [Independent collection](https://afterlight-stellar.afterlight-stellar.workers.dev/dashboard#independent-proof) | Verify the records, then move the replay slider. Invoice B clears between recovery and activation. |
 | Test duplicate payment yourself | [Relay race](https://afterlight-stellar.afterlight-stellar.workers.dev/payday?race=1) | Start a fresh race or choose **Verify a recorded race**. Compare the two transaction results with the transfer events. |
 | Play the operator | [Interrupted payroll](https://afterlight-stellar.afterlight-stellar.workers.dev/protect?jury=payroll) | Pay A, begin recovery, open B in another browser and collect. Refresh the operator view, retry both rows and activate the replacement. |
@@ -55,6 +66,23 @@ Follow the [two-browser receipt](web/independent.receipt.json) on [one account](
 In [ledger 6,462,252](web/race.receipt.json), [A skipped](https://stellar.expert/explorer/testnet/tx/016a82ecb0cbfd9604ca952511b66d0017fad11f06763eeb32f0bf0fe5a61658) and [B paid](https://stellar.expert/explorer/testnet/tx/ab7fc066a2a69991d03a747c0b476c21f386a689adebde0866726252d1f4c8dd). The recorded verifier checks these two calls and their outcomes. It does not reconstruct historical balances or prove submission timing. New races can land in different ledgers. Separate batches have separate payment records.
 
 The [race verifier](web/verify-account.mjs) requires two distinct transaction sources, two valid calls to the same row and exactly one paid result. It compares the return values with the settlement and native transfer events. The live runner also reads the paid mask, remaining reserve and recipient balance. If either submission cannot be confirmed, the page withholds a verdict. Check the original batch before retrying.
+
+## What survives a file reimport?
+
+The [registry prototype](contracts/commitments/src/lib.rs) changes the payment identity to **registry address + issuer-assigned 32-byte ID**. One treasury and one asset are fixed at construction. A treasury-authorized import of up to 32 rows transfers only the additional principal into escrow. Each ID fixes a recipient, amount, opening ledger and expiry ledger. Matching terms reuse the existing record. A conflict rejects the whole import.
+
+| Operation in the [Testnet registry](https://stellar.expert/explorer/testnet/contract/CBZQZJRWLXPSQGL7JXPR7T5HV2EG76BNN4JCQO3CG4OFTEB7QJRKEL33) | New funding | Paid out | Outstanding |
+| --- | ---: | ---: | ---: |
+| Import A, B | 300 | 0 | 300 |
+| Pay A | 0 | 150 | 150 |
+| Import B, C, A | 150 | 0 | 300 |
+| Retry A | 0 | 0 | 300 |
+| Pay B and C | 0 | 300 | 0 |
+| Reimport C, A, B | 0 | 0 | 0 |
+
+The [local 1,000-obligation test](docs/benchmarks.md#reimport-after-a-partial-payout) pays half, reverses the input, changes the batch size, and settles the remainder. It uses the native Soroban test host.
+
+All amounts in the live table are test XLM. The three IDs intentionally share a recipient and amount. A changed amount for A failed in RPC simulation only. Anyone can settle a funded ID during its window or trigger a refund to the original treasury after expiry. Terminal records remain in persistent storage and require lifecycle management. A different ID or registry can create a second obligation. **The registry is a separate prototype.** The guided recovery account uses an allowance and a paid mask, with no cross-batch guarantee.
 
 ## How Afterlight works
 
@@ -123,11 +151,15 @@ node drill/build-site.mjs
 node drill/preview.mjs
 ~~~
 
-Open [the live test](http://127.0.0.1:4191/protect?jury=payroll). To check the two recorded runs without submitting transactions, use another shell.
+Open [the incident](http://127.0.0.1:4191/incident). To verify the recorded experiments without submitting transactions, use another shell.
 
 ~~~sh
 node drill/payroll.mjs verify web/independent.receipt.json
 node drill/payroll.mjs verify web/payroll.receipt.json
+node drill/portable-client.mjs verify web/standalone.receipt.json
+node drill/commitments.mjs verify web/commitments.receipt.json
+node integrations/agent/demo.mjs --verify
+node drill/benchmarks.mjs --testnet
 ~~~
 
 Use the replay slider after verification to step through each transaction. Watch spending freeze while B changes from approved to paid. The replay uses checked operations and omits ambiguous or incomplete sequences.
@@ -284,6 +316,9 @@ node drill/release-check.mjs
 node drill/renewals-check.mjs drill/renewals.receipt.json --offline
 node scripts/browser-test.mjs
 cargo test --manifest-path contracts/account/Cargo.toml --locked --lib
+cargo test --manifest-path contracts/commitments/Cargo.toml --locked --lib
+node scripts/incident-check.mjs
+node drill/portable-live.mjs --smoke
 cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
@@ -297,6 +332,10 @@ The two mutation scripts plant 41 faults and fail if the tests miss one. They co
 The browser checks require local Chromium, Edge or Chrome. Set `AFTERLIGHT_BROWSER` for a custom path. These additional commands **write public Testnet transactions** using fresh disposable accounts.
 
 ```sh
+node scripts/incident-check.mjs --testnet
+node drill/portable-live.mjs --testnet
+node drill/commitments.mjs --testnet
+node integrations/agent/demo.mjs --testnet
 node scripts/live-account.mjs --testnet
 node scripts/live-account.mjs --testnet --payroll
 node scripts/live-account.mjs --testnet --independent
@@ -315,6 +354,14 @@ node drill/lifeboat-gate.mjs --testnet ef825470f78ac7adae3e69d29aea29f2ae0204922
 ```
 
 For the contract build use Stellar CLI 30.0.1 and Rust 1.100.1 with wasm32v1-none. Run `stellar contract build --manifest-path spikes/gate4-lifeboat/contract/Cargo.toml --locked`. After a Testnet reset an authorized operator can append `--upload-built` to the gate command to upload the matching module.
+
+## Integration and evaluation
+
+Start with the [JavaScript relay SDK](portable/continuity.mjs) and its [CLI consumer](drill/portable-client.mjs). The standalone file includes the SDK, its pinned Stellar dependency and license notices. It can collect an approved invoice when the website is gone. It still needs Stellar connectivity, a public invoice reference, usable storage, an unexpired allowance and a fee payer. Account recovery also requires surviving credentials. Closing a disposable operator session loses unsaved keys.
+
+The [agent example](integrations/agent/README.md) uses deterministic clients and a custom HTTP 402 exchange on loopback. It does not implement x402 or MPP. A separate demonstration of the registry uses escrow. Neither demo establishes production availability, independent organizational control or adoption.
+
+[Run a usability trial](docs/pilot.md) · [Share public feedback](https://github.com/Andrew-Kevin-007/afterlight/issues/new?template=pilot.yml) · [Benchmark the release](docs/benchmarks.md)
 
 ## Further reading
 

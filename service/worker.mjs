@@ -110,6 +110,6 @@ async function film(request,assets){
 }
 export default {async fetch(request,env){
   const path=new URL(request.url).pathname;
-  if(path.startsWith('/console-tour')||/^\/(freeze|access|afterlight-payroll)(-phone)?\.webm$/.test(path))return film(request,env.ASSETS);
+  if(path.startsWith('/console-tour')||/^\/(freeze|access|afterlight-payroll|afterlight-incident)(-phone)?\.webm$/.test(path))return film(request,env.ASSETS);
   try{return await api(request,env);}catch{return reply({},503);}
 }};

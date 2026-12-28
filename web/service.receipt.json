@@ -1,0 +1,118 @@
+{
+  "format": "afterlight-agent-v1",
+  "network": "Test SDF Network ; September 2015",
+  "identity": {
+    "owner": "GCQ5I6SGFRVN3RXP2BZPRMTFAQLJCYETWGXIUUTQN3WJMI75KNLTE67L",
+    "to": "GAZ7Z5WYS5POTUDWYJWNYRTQB2SGKEOOW35GFRFSTF2U4VNX3U4G5IJA",
+    "contract": "CCYMI4K34ELLEXGAGIWYLSIUC23PCYQXCF73PUKNMKRYG3YVPQJIGV4C",
+    "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "expires": 6485287,
+    "exitHash": "92743f955206f0c6a4270117df1a5454c4f8add44de7e3a0d18d24781c3de266",
+    "sequence": "27811145897213953",
+    "staff": [
+      "GBYTGDUET5A5TPLXG2ESBJP64MES3I2ZIK47MVWKVEWXD6ANADKKECJB",
+      "GBMF3OAMPC3U2HYRRFVQN76FBAHY23CTXW4VNYXPLV4MSABDLXE67ZM5"
+    ],
+    "exit": "GBRFCWCO33BQE3BAVX4WLWEPHDY6JYVJRIWYWGAJ6R6BKNLXEDDPOFK4"
+  },
+  "events": [
+    {
+      "step": "Create disposable accounts",
+      "result": "success",
+      "hash": "1d6823e853f38cd1ce6537c796c02035f4f7944a237697707bdc274fae449982",
+      "ledger": 6475287,
+      "feeStroops": "300"
+    },
+    {
+      "step": "Set the shared limit",
+      "result": "success",
+      "hash": "2bd6e78629575e4029a02cb693fe8bb2bf84515321e1ecaa889ee1a45ec8a630",
+      "ledger": 6475288,
+      "feeStroops": "347215",
+      "outcome": "AAAAEgAAAAGwxHFb4RayXMAyLYXJFBa28WIXEX+30U1io4NvFXwSgwAAAAEAAAAAAAAAAdeSi3LCcDzP6vfrn/TvTVBKVai5efybRQ6iyEK00c5hAAAAAQAAAAAAAAAEAAAADwAAAAdhcHByb3ZlAAAAABIAAAAAAAAAAKHUekYsat3G79By+LJlBBaRYJOxropScG7sliP9U1cyAAAAEgAAAAGwxHFb4RayXMAyLYXJFBa28WIXEX+30U1io4NvFXwSgwAAAA4AAAAGbmF0aXZlAAAAAAAQAAAAAQAAAAIAAAAKf////////////////////wAAAAMAYvUn"
+    },
+    {
+      "step": "Disable the original key",
+      "result": "success",
+      "hash": "b8c9cf67fac58223c73a4709f4269417b253399fb5856f9fc5dae0b9e21bc955",
+      "ledger": 6475290,
+      "feeStroops": "100"
+    },
+    {
+      "step": "Try the disabled original key",
+      "result": "rejected at submission"
+    },
+    {
+      "step": "Agent 1 paid for report 1",
+      "result": "success",
+      "hash": "bb768d5dc61a06b95a44497fe404ee60dc00e78bf4b97acd30dce9e88c564ee9",
+      "ledger": 6475293,
+      "outcome": "AAAAAAAAAAEAAAACAAAAAAAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAAAAAACh1HpGLGrdxu/QcviyZQQWkWCTsa6KUnBu7JYj/VNXMgAAABIAAAAAAAAAAHEzDoSfQdm9dzaJIKX+4wkto1lCufZWyqktcfgNANSiAAAADgAAAAZuYXRpdmUAAAAAAAoAAAAAAAAAAAAAAAAAmJaAAAAAAAAAAAGwxHFb4RayXMAyLYXJFBa28WIXEX+30U1io4NvFXwSgwAAAAEAAAAAAAAAAgAAAA8AAAAKc2V0dGxlbWVudAAAAAAAAwAAAAAAAAARAAAAAQAAAAEAAAAPAAAABHBhaWQAAAAAAAAAAQ=="
+    },
+    {
+      "step": "Recover with one proof",
+      "result": "success",
+      "hash": "77377ca71a44adbd0f0ae6bb6d3d7f09aece67124d2328854be7a75baa2d6845",
+      "ledger": 6475296,
+      "feeStroops": "539491",
+      "outcome": "AAAABQAAAABrMWjIAAAAAQAAAAAAAAABsMRxW+EWslzAMi2FyRQWtvFiFxF/t9FNYqODbxV8EoMAAAABAAAAAAAAAAEAAAAPAAAACnJlY292ZXJpbmcAAAAAABEAAAABAAAABAAAAA8AAAAFZXBvY2gAAAAAAAADAAAAAQAAAA8AAAAIa2V5X2hhc2gAAAANAAAAICcOBmmx6lAEDL1kw5uXAkxPJt1omD+iD04k2dmAr9GRAAAADwAAAAxyZWFkeV9sZWRnZXIAAAADAGLOJgAAAA8AAAAKcmVhZHlfdGltZQAAAAAABQAAAABrMWjI"
+    },
+    {
+      "step": "Agent 2 paid for report 2",
+      "result": "success",
+      "hash": "f327f9bfa278164bf7f9e2d05e1b2a5871fec107f1ff1037f20f43024026b88a",
+      "ledger": 6475299,
+      "outcome": "AAAAAAAAAAEAAAACAAAAAAAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAAAAAACh1HpGLGrdxu/QcviyZQQWkWCTsa6KUnBu7JYj/VNXMgAAABIAAAAAAAAAAFhduAx4t00fEYlrBv/FCA+NbFO9uVbi7114yQAjXcnvAAAADgAAAAZuYXRpdmUAAAAAAAoAAAAAAAAAAAAAAAAAmJaAAAAAAAAAAAGwxHFb4RayXMAyLYXJFBa28WIXEX+30U1io4NvFXwSgwAAAAEAAAAAAAAAAgAAAA8AAAAKc2V0dGxlbWVudAAAAAAAAwAAAAEAAAARAAAAAQAAAAEAAAAPAAAABHBhaWQAAAAAAAAAAQ=="
+    },
+    {
+      "step": "Activate replacement key",
+      "result": "success",
+      "hash": "9f0b98416f36ddd533755e27d7812bb4a1e43d7746aa5aa09ae9b8e0210c325c",
+      "ledger": 6475309,
+      "feeStroops": "4666",
+      "outcome": "AAAAAQAAAAEAAAAAAAAAAbDEcVvhFrJcwDIthckUFrbxYhcRf7fRTWKjg28VfBKDAAAAAQAAAAAAAAABAAAADwAAAAlyZWNvdmVyZWQAAAAAAAARAAAAAQAAAAEAAAAPAAAABWVwb2NoAAAAAAAAAwAAAAE="
+    }
+  ],
+  "reports": [
+    {
+      "terms": {
+        "service": "continuity-report-v1",
+        "network": "Test SDF Network ; September 2015",
+        "contract": "CCYMI4K34ELLEXGAGIWYLSIUC23PCYQXCF73PUKNMKRYG3YVPQJIGV4C",
+        "owner": "GCQ5I6SGFRVN3RXP2BZPRMTFAQLJCYETWGXIUUTQN3WJMI75KNLTE67L",
+        "row": 0,
+        "recipient": "GBYTGDUET5A5TPLXG2ESBJP64MES3I2ZIK47MVWKVEWXD6ANADKKECJB",
+        "expires": 6485287,
+        "asset": "XLM",
+        "stroops": "10000000"
+      },
+      "ledger": 6475293,
+      "epoch": 0,
+      "recovery": "On",
+      "flexibleStroops": "250000000",
+      "unpaidStroops": "10000000",
+      "remainingRows": 1
+    },
+    {
+      "terms": {
+        "service": "continuity-report-v1",
+        "network": "Test SDF Network ; September 2015",
+        "contract": "CCYMI4K34ELLEXGAGIWYLSIUC23PCYQXCF73PUKNMKRYG3YVPQJIGV4C",
+        "owner": "GCQ5I6SGFRVN3RXP2BZPRMTFAQLJCYETWGXIUUTQN3WJMI75KNLTE67L",
+        "row": 1,
+        "recipient": "GBMF3OAMPC3U2HYRRFVQN76FBAHY23CTXW4VNYXPLV4MSABDLXE67ZM5",
+        "expires": 6485287,
+        "asset": "XLM",
+        "stroops": "10000000"
+      },
+      "ledger": 6475299,
+      "epoch": 1,
+      "recovery": "Pending",
+      "flexibleStroops": "0",
+      "unpaidStroops": "0",
+      "remainingRows": 0
+    }
+  ],
+  "retryStatus": 200,
+  "restoredStroops": "250000000"
+}

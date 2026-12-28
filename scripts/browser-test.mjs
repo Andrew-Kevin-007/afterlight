@@ -195,13 +195,13 @@ async function exercise(client,origin){
     await follow('/demo#lifeboat','',width===1440);
     await rescueReady();
   }
-  for(const path of ['/','/wallet','/payday','/protect','/demo','/demo/#challenge','/demo/#lifeboat','/review/','/dashboard','/drill','/docs/','/support']){
+  for(const path of ['/','/incident','/wallet','/payday','/protect','/demo','/demo/#challenge','/demo/#lifeboat','/review/','/dashboard','/drill','/docs/','/support']){
     await open(path);
     assert.ok(await js('document.fonts.load("16px Inter").then(faces=>faces.length>0)'),path+' missing fallback webfont');
     for(const width of [320,390,768,1024,1440])await layout(path,width);
     await untouched(path);
     if(path==='/'){
-      assert.equal(await js('document.querySelector(".hero .primary").getAttribute("href")'),'/protect?jury=payroll');
+      assert.equal(await js('document.querySelector(".hero .primary").getAttribute("href")'),'/incident');
       await js('document.querySelector("#traceSteps button").click()');
       await waitFor('document.getElementById("traceTx").textContent.includes("6,389,581")');
       assert.match(await text('traceTitle'),/First payment/);
@@ -210,6 +210,18 @@ async function exercise(client,origin){
       assert.match(await text('answer'),/Nothing was sent/);
       assert.equal(await js('document.getElementById("address").value'),'');
       await untouched('/#inspect');
+    }
+    if(path==='/incident'){
+      await waitFor('document.querySelector("#advance:enabled")');
+      await js('document.getElementById("advance").click()');
+      await waitFor('document.getElementById("flex").textContent==="0 XLM"');
+      assert.equal(await text('reserve'),'150 XLM');
+      await js('document.getElementById("failure").value="network";document.getElementById("failure").dispatchEvent(new Event("change"))');
+      assert.equal(await js('Array.from(document.querySelectorAll("#matrix b")).every(b=>b.textContent==="Unavailable")'),true);
+      await js('document.getElementById("advance").click()');
+      await waitFor('document.getElementById("ben").textContent==="Paid"');
+      assert.equal(await text('balance'),'689');
+      await untouched(path);
     }
     if(path==='/wallet'){
       assert.deepEqual(await js('[...document.querySelectorAll("#getWallet a")].map(a=>a.hostname)'),['chromewebstore.google.com','addons.mozilla.org','help.varialwallet.com']);

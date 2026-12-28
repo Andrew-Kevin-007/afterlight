@@ -28,7 +28,7 @@ test('hosted builds contain exactly the expected public files and reproduce byte
   buildSite(out);
   const first = hashes(out);
   const pages = [...routes.keys()].map(path => path==='/' ? 'index.html' : path.slice(1)+'/index.html');
-  const expected = [...files,...vendor.keys(),...pages,'report.json','404.html','_headers'].sort();
+  const expected = [...files,...vendor.keys(),...pages,'afterlight-relay.txt','report.json','404.html','_headers'].sort();
   assert.deepEqual(Object.keys(first).sort(), expected);
   const config = JSON.parse(readFileSync(new URL('../vercel.json',import.meta.url)));
   assert.equal(config.outputDirectory,'web/dist');

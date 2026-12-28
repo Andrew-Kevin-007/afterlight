@@ -20,7 +20,7 @@ if(!existsSync(new URL('../web/dist/review/index.html',import.meta.url)))throw E
 function protocol(child){
   let id=0,buffer='',sessionId;
   const pending=new Map();
-  const errors=[];
+  const errors=[],httpFailures=[];
   function send(method,params={}){
     return new Promise((resolve,reject)=>{
       const request={id:++id,method,params,sessionId};
@@ -34,6 +34,10 @@ function protocol(child){
     while((end=buffer.indexOf('\0'))!==-1){
       const message=JSON.parse(buffer.slice(0,end));
       buffer=buffer.slice(end+1);
+      if(message.method==='Network.responseReceived'&&message.params.response.status>=400){
+        const {status,url}=message.params.response;
+        httpFailures.push({status,submission:url==='https://horizon-testnet.stellar.org/transactions'});
+      }
       if(message.method==='Runtime.exceptionThrown')errors.push('script exception');
       if(message.method==='Log.entryAdded'&&message.params.entry.level==='error')
         errors.push(message.params.entry.source+' error');
@@ -64,7 +68,7 @@ function protocol(child){
     if(result.exceptionDetails)throw Error('Page evaluation failed: '+result.exceptionDetails.exception?.description);
     return result.result.value;
   }
-  return {send,attach,js,errors};
+  return {send,attach,js,errors,httpFailures};
 }
 
 export async function withPreview(exercise,timeoutMs=90000){

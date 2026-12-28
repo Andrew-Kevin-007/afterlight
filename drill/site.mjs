@@ -7,9 +7,11 @@ const licensed=process.env.AFTERLIGHT_DIE_GROTESK==='1';
 routes.set('/protect','protect.html');
 routes.set('/wallet','onboard.html');
 routes.set('/payday','payday.html');
+routes.set('/incident','incident.html');
 const media=resolve(web);
 export const files=[...new Set([
-  'continuity.mjs','afterlight-payroll.webm','payroll.receipt.json','independent.receipt.json','race.receipt.json','onboard.js','login-message.mjs',
+  'standalone.mjs','standalone.receipt.json','verify-service.mjs','service.receipt.json','verify-commitments.mjs','registry-run.mjs','commitments.receipt.json',
+  'trials.mjs','incident.js','incident.css','incident.mjs','continuity.mjs','afterlight-payroll.webm','afterlight-incident.webm','payroll.receipt.json','independent.receipt.json','race.receipt.json','onboard.js','login-message.mjs',
   'payday.js','payday.css','payday.mjs','protect.js','protect.css','account.mjs','account-transport.mjs','account-fees.mjs','account-keys.mjs','account-run.mjs',
   'exposure.mjs','account-proof.mjs','account-proof-worker.mjs','proof-check.mjs','testnet-read.mjs','account-deployment.mjs','pokos_web.wasm','permissions.mjs','verify-account.mjs',
   'runs.mjs','navigation.js','console-tour.mp4','console-tour-phone.mp4',
@@ -38,14 +40,14 @@ const load=file=>readFileSync(new URL(file,web),'utf8');
 export function page(path,hosted=false){
   const name=routes.get(path);
   const [title,source]=load(name).trim().split(/\r?\n([\s\S]*)/);
-  if(path==='/'||path==='/demo'||path==='/dashboard'||path==='/protect'||path==='/wallet'||path==='/payday'){
+  if(path==='/'||path==='/demo'||path==='/dashboard'||path==='/protect'||path==='/wallet'||path==='/incident'||path==='/payday'){
     return load('live.html').replace('@@mode@@',hosted?'static':'local')
       .replaceAll('@@title@@',()=>title).replace('@@body@@',()=>source)
-      .replace('@@type@@',(path==='/'?'<script type="module" src="/landing.js"></script>':'')+(licensed?'<link rel="stylesheet" href="/die-grotesk.css">':'')+'<link rel="stylesheet" href="/landing.css">'+(path==='/protect'||path==='/payday'?'<link rel="stylesheet" href="'+path+'.css">':''))
+      .replace('@@type@@',(path==='/'?'<script type="module" src="/landing.js"></script>':'')+(licensed?'<link rel="stylesheet" href="/die-grotesk.css">':'')+'<link rel="stylesheet" href="/landing.css">'+(path==='/protect'||path==='/incident'||path==='/payday'?'<link rel="stylesheet" href="'+path+'.css">':''))
       .replace('@@class@@',path==='/'?'landing':path==='/dashboard'?'console-page':'public-page')
       .replace('@@console@@',()=>path==='/dashboard'?load('console.html').replace('<h2>Transaction log</h2>','<h1>Transaction log</h1>'):load('console.html'))
       .replace(/@@icon:([a-z-]+)@@/g,(_,id)=>'<svg aria-hidden="true"><use href="/icons.svg#'+id+'"/></svg>')
-      .replace('@@script@@',path==='/demo'?'demo':path==='/protect'?'protect':path==='/wallet'?'onboard':path==='/payday'?'payday':'lookup');
+      .replace('@@script@@',path==='/demo'?'demo':path==='/protect'?'protect':path==='/wallet'?'onboard':path==='/incident'?'incident':path==='/payday'?'payday':'lookup');
   }
   const workspace=path==='/drill'||path==='/review';
   const layout=load(workspace?'workspace.html':'public.html');

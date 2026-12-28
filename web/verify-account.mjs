@@ -53,7 +53,7 @@ async function fromHorizon({TransactionEnvelope,TransactionResult},hash) {
 
 // A successful call's result is the hash of its return value and events. Bytes saved in the receipt
 // are therefore as good as the ledger's own. Only RPC can explain why a call was refused.
-async function included(sdk,server,row) {
+export async function included(sdk,server,row) {
   const {xdr}=sdk, success=row.result==='success';
   const recent=await answered(server.getTransaction(row.hash)), expired=recent.status==='NOT_FOUND';
   const tx=expired?await fromHorizon(xdr,row.hash):recent;

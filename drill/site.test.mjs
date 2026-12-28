@@ -25,7 +25,7 @@ test('hosted pages use only published assets, routes and anchors',()=>{
         if(dest==='/demo'&&['#challenge','#lifeboat'].includes(url.hash))continue; // Demo modes exercised in scripts/browser-test.mjs.
         if(url.hash&&!['#example','#start-drill','#rejected','#practice-000'].includes(url.hash))
           assert.ok(page(dest,true).includes('id="'+url.hash.slice(1)+'"'),href);
-      } else assert.ok(files.includes(name)||vendor.has(name)||name==='report.json',href);
+      } else assert.ok(files.includes(name)||vendor.has(name)||name==='report.json'||name==='afterlight-relay.txt',href);
     }
   }
   assert.ok(policy.includes("frame-ancestors 'none'"));

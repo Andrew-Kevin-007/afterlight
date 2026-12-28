@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src data: @@hashes@@; style-src 'unsafe-inline'; connect-src https://soroban-testnet.stellar.org https://friendbot.stellar.org https://horizon-testnet.stellar.org; base-uri 'none'; form-action 'none'">
+<title>Independent payroll relay · Stellar Testnet</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f7f5ec;color:#183e30;font:17px/1.48 system-ui;margin:0}
+main{max-width:46rem;margin:clamp(1rem,6vw,4rem) auto;padding:0 1.25rem}
+header{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap;border-bottom:1px solid #bac6b7;padding-bottom:1rem}
+header b{font-size:1.35rem;letter-spacing:-.05em}
+header small{font:700 .8rem monospace;text-transform:uppercase;letter-spacing:.06em}
+h1{font:500 clamp(2.5rem,7vw,4rem)/1 Georgia;letter-spacing:-.05em;margin:.6em 0 .35em}
+h2{font-size:1.2rem;margin:0 0 .5rem}
+section,details{background:white;border:1px solid #d3ddd1;border-radius:1rem;margin-top:1.15rem;padding:clamp(1rem,3vw,1.6rem)}
+section p{font-size:.94rem}
+section p:last-child{margin-bottom:0}
+input{font:inherit;width:100%;min-width:0;margin:1rem 0}
+input[type=text]{border:1px solid #8b9b8e;border-radius:.45rem;padding:.8rem;background:#fafaf6}
+button{background:#0e533f;color:white;padding:.8rem 1.1rem;border:none;border-radius:.5rem;font:600 1rem system-ui;cursor:pointer}
+button:disabled{background:#65736f;cursor:wait}
+summary,label{font-weight:600}
+summary{cursor:pointer}
+article{border-top:1px solid #d3ddd1;margin-top:1rem;padding-top:1rem}
+code,pre{display:block;font:.88rem/1.5 monospace;overflow-wrap:anywhere;white-space:pre-wrap;margin:.45rem 0 .8rem}
+pre{max-height:23rem;overflow:auto}
+a{color:#146647}
+small{display:block;margin-top:.5rem}
+#status{font-weight:600}
+[role=alert]{color:#97350d}
+</style>
+<main>
+  <header><b>Afterlight / Independent relay</b><small>Stellar Testnet</small></header>
+  <h1>Collect an approved payment.</h1>
+  <p>The operator can be offline. This file checks the invoice directly with Stellar. Only the original recipient can receive the funds.</p>
+  <section>
+    <label for="link">Payment or batch link</label>
+    <input id="link" type="text" autocomplete="off" spellcheck="false" maxlength="1024" placeholder="…/payday#C…G…">
+    <button id="check" disabled>Read Stellar</button>
+    <p>Paste a public link only. Never enter a secret. The host in the link is ignored. This step cannot pay anyone.</p>
+  </section>
+  <p role="status" id="status">Loading the local relay. Use a current Chromium browser.</p>
+  <section id="result" hidden aria-label="Payment status"></section>
+  <section id="proof" hidden aria-label="Payment evidence"></section>
+  <details>
+    <summary>Check a saved transfer</summary>
+    <p>Choose a transfer receipt from this relay. Stellar Horizon supplies the transaction envelope and outcome commitment. The file stays local.</p>
+    <label for="file">Transfer receipt (.json)</label>
+    <input type="file" id="file" accept=".json,application/json" disabled>
+  </details>
+  <details>
+    <summary>What this file needs</summary>
+    <p>The program and Stellar SDK are embedded here. You still need internet access to Stellar Testnet. No Afterlight website, wallet or payroll key is needed.</p>
+    <p>Collection uses Friendbot to fund a temporary fee account. The contract must be available, funded and within its approval window. Other approvals can affect funding. Separate batches are independent.</p>
+    <p>A receipt proves one native transfer and its settlement call. It cannot prove the operator was offline or that other batches never paid the recipient.</p>
+  </details>
+  <details><summary>Software licenses</summary><pre>@@licenses@@</pre></details>
+</main>
+<script>@@sdk@@</script>
+<script type="importmap">@@modules@@</script>
+<script type="module">@@boot@@</script>
+</html>

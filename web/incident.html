@@ -1,0 +1,102 @@
+Break the treasury
+<div class="incident wrap">
+  <div class="topline">
+    <span><img src="/stellar.svg" alt="" width="18" height="18"> Stellar Testnet</span>
+    <span id="origin">Recorded run · 14 transactions</span>
+  </div>
+  <div class="brief">
+    <h1>Break the treasury.</h1>
+    <p>Someone copied the payroll key. Alice got paid. Ben is still waiting. Can you shut down spending and keep his payday?</p>
+  </div>
+  <nav class="shortcuts" aria-label="Experiments"><a href="#exercise">Play incident ↓</a><a href="/afterlight-incident.webm">Watch 60 seconds</a><a href="#proofs">Site outage proof</a><a href="#registry">Reimport a batch</a><a href="#agent">Replace an agent</a><a href="#model">Model a failure</a><a href="#evidence">Inspect transactions</a></nav>
+  <div id="exercise" class="workspace">
+    <section class="vault" aria-label="Treasury snapshot">
+      <div class="acct"><a id="owner" target="_blank" rel="noopener">Treasury</a><span id="height"></span></div>
+      <div class="money"><span>Account balance</span><strong id="balance">—</strong> test XLM</div>
+      <div class="rails">
+        <div><div>Flexible spending <b id="flex">—</b></div><progress max="100" value="0" id="budget" aria-label="Available spending out of 100"></progress><small id="controller"></small></div>
+        <div><div>Approved and unpaid <b id="reserve">—</b></div><progress max="300" value="0" id="owed" aria-label="Unpaid out of 300"></progress><small id="obligations"></small></div>
+      </div>
+      <div class="ticket"><span>A</span><div>Alice<small>Invoice 01</small></div><b>150 XLM</b><strong id="alice">—</strong></div>
+      <div class="ticket"><span>B</span><div>Ben<small>Invoice 02</small></div><b>150 XLM</b><strong id="ben">—</strong></div>
+    </section>
+    <section class="controls">
+      <div id="chapter"></div>
+      <h2 id="stage">Opening the incident…</h2>
+      <p id="detail"></p>
+      <button type="button" id="advance" disabled>Loading…</button>
+      <div id="choice" hidden>
+        <button type="button" id="checkB">Refresh after independent collection</button>
+        <a id="collectB" target="_blank" rel="noopener">Open Ben’s invoice ↗</a>
+        <input readonly id="reference" aria-label="Public link for invoice B">
+        <p>Save this link and the <a href="/afterlight-relay.txt" download="afterlight-relay.html">standalone relay</a>. Paste the link into the downloaded HTML file to collect without this website. Closing this tab discards the replacement key and ends the guided run.</p>
+      </div>
+      <p id="status" role="status"></p>
+      <div id="review"><button type="button" id="back">Back</button><button type="button" id="verify">Check all 14 with Stellar</button></div>
+      <details id="consent">
+        <summary>Run a fresh Testnet incident</summary>
+        <p>This creates a disposable treasury, pays 10 XLM, signs 1,000 grants locally, spends 1 through one app and pays Alice. Transactions are public. Keep this tab open. Requires WebCrypto ML-DSA-65.</p>
+        <button id="begin" type="button">Create and pay on Testnet</button>
+      </details>
+      <a id="save" hidden download="afterlight-incident.json">Download public receipt</a>
+    </section>
+  </div>
+  <section id="proofs" class="trials">
+    <p class="kicker">Three separate Testnet experiments · public receipts</p>
+    <h2>Can the payments outlive the app?</h2>
+    <article id="standalone">
+      <div>
+        <h3>01 &nbsp; Switch off Afterlight</h3>
+        <p>The operator started recovery and closed the browser. A fresh browser opened a saved HTML file with access to Afterlight blocked. It read Stellar directly and paid invoice B.</p>
+        <p class="scope">The transaction proves the transfer. <a href="https://github.com/Andrew-Kevin-007/afterlight/blob/main/drill/portable-live.mjs">The browser test</a> checks isolation. Stellar access, a fee payer and the public invoice link are still required.</p>
+        <a href="/afterlight-relay.txt" download="afterlight-relay.html">Save standalone relay ↓</a> · <a href="https://github.com/Andrew-Kevin-007/afterlight/tree/main/portable">Integrate the SDK ↗</a>
+        <p class="scope">Start a fresh incident above and freeze the key to get Ben’s public link. Save the relay as HTML before closing the site.</p>
+      </div>
+      <div class="check"><strong>150 XLM</strong><span>Recorded · invoice B</span><button>Verify transfer</button><a href="/standalone.receipt.json" download>Receipt ↓</a></div>
+    </article>
+    <article id="registry">
+      <div>
+        <h3>02 &nbsp; Send the payroll file again</h3>
+        <p>Fund A and B. Pay A. Import B, C and A in a different order. Only C needs funding. All three have the same amount and recipient, so the registry uses the issuer’s stable IDs to tell them apart.</p>
+        <p class="scope">This <a href="https://github.com/Andrew-Kevin-007/afterlight/tree/main/contracts/commitments">separate escrow contract</a> shares state across imports within one registry. A new ID or registry creates a separate obligation. The guided payroll still uses row numbers. Changing A’s amount was refused in simulation only.</p>
+        <details><summary>Run a fresh import on Testnet</summary><p>Creates a disposable registry, funds three payments and retries them. Addresses and payments are public. No wallet required.</p><button id="newRegistry">Create registry and send 450 test XLM</button></details>
+      </div>
+      <div class="check"><strong>0 XLM</strong><span>Recorded · additional funding on final import</span><button>Verify eight transactions</button><a href="/commitments.receipt.json" download>Receipt ↓</a></div>
+    </article>
+    <article id="agent">
+      <div>
+        <h3>03 &nbsp; Replace the paying agent</h3>
+        <p>Two automated clients buy one treasury report each. The second client pays an approved invoice while the owner’s flexible budget is frozen. The service checks payment before returning the report.</p>
+        <p class="scope">The <a href="https://github.com/Andrew-Kevin-007/afterlight/tree/main/integrations/agent">local HTTP 402 service</a> uses a custom protocol. Stellar confirms the payments, fee sources and recovery sequence. HTTP responses are local observations.</p>
+      </div>
+      <div class="check"><strong>1 + 1 XLM</strong><span>Recorded · two reports, two fee accounts</span><button>Verify seven transactions</button><a href="/service.receipt.json" download>Receipt ↓</a></div>
+    </article>
+  </section>
+  <section id="model" class="lab">
+    <div><p class="kicker">Continuity report</p><h2>What still works?</h2></div>
+    <div><label for="failure">Model a failure at this step</label>
+      <select id="failure">
+        <option value="site">Afterlight disappears</option>
+        <option value="lost">Operator tab closes</option>
+        <option value="secret">Original secret is lost</option>
+        <option value="expiry">Allowance expires</option>
+        <option value="storage">Contract storage is archived</option>
+        <option value="network">Stellar is unreachable</option>
+      </select>
+    </div>
+    <div id="matrix"></div>
+    <p class="caveat">Scenario model for this prepared treasury. Changing the selector sends nothing. Collection assumes a funded account, active allowance, accessible storage and someone paying fees. Separate approvals can affect spendability. <button id="exportReport" type="button">Save report</button></p>
+  </section>
+  <details id="evidence">
+    <summary>Inspect ledger evidence <span id="count"></span></summary>
+    <p>Open a transaction to inspect its envelope and operations. Pre-inclusion refusals have no ledger record. Fees are in test XLM. Names are illustrative.</p>
+    <ol id="log"></ol>
+  </details>
+  <section class="next">
+    <h2>Try a different failure</h2>
+    <div><a href="/payday?race=1">Race two relays ↗<small>Submit one invoice twice.</small></a>
+    <a href="/payday">Prepare a batch ↗<small>Up to 32 fixed payments.</small></a>
+    <a href="/protect?jury=exit">Lose a device ↗<small>Test a separate standby signer.</small></a></div>
+    <p class="caveat">Building a payout system? <a href="https://github.com/Andrew-Kevin-007/afterlight/blob/main/docs/benchmarks.md">Read the measurements</a> or <a href="https://github.com/Andrew-Kevin-007/afterlight/issues/new?template=pilot.yml">share feedback on GitHub</a>. Feedback is public. Omit personal and account details.</p>
+  </section>
+</div>

@@ -1,5 +1,6 @@
 import {lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {portableRelay} from './portable-build.mjs';
 import {integrity} from '../web/sdk.mjs';
 import {milestones} from '../web/timeline.mjs';
 import {join, relative} from 'node:path';
@@ -82,6 +83,7 @@ export function manifest() {
   if ('sha384-'+createHash('sha384').update(entries.get('stellar-sdk.js')).digest('base64') !== integrity) {
     throw Error('Stellar SDK integrity mismatch');
   }
+  add('afterlight-relay.txt',portableRelay(entries,source));
   add('report.json', publicReport(readFileSync(source(new URL('../out/example/report.json', web)), 'utf8')));
   // A top-level 404 prevents a missing API path from serving the home page.
   add('404.html', '<!doctype html><html lang="en"><meta charset="utf-8"><title>Page unavailable | Afterlight</title><h1>Page unavailable</h1><a href="/">Return to Afterlight</a></html>\n');

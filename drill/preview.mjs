@@ -5,7 +5,7 @@ import {web, routes, files, vendor, serveAsset} from './site.mjs';
 import {headers} from './build-site.mjs';
 
 const root = new URL('dist/', web);
-const paths = new Map([...files, ...vendor.keys(), 'report.json'].map(name => ['/'+name, name]));
+const paths = new Map([...files, ...vendor.keys(), 'report.json','afterlight-relay.txt'].map(name => ['/'+name, name]));
 for (const route of routes.keys()) {
   const name = route === '/' ? 'index.html' : route.slice(1)+'/index.html';
   paths.set(route, name);
