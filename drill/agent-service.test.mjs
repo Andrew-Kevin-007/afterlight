@@ -4,7 +4,8 @@ import {readFileSync} from 'node:fs';
 import * as sdk from '@stellar/stellar-sdk';
 import {unit,network} from '../web/account-keys.mjs';
 import {verifyService} from '../web/verify-service.mjs';
-import {purchase,quote,serve} from '../integrations/agent/service.mjs';
+import {purchase,quote,meter} from '../web/agent-meter.mjs';
+import {serveCharge} from '../integrations/agent/service.mjs';
 
 const identity={contract:'fixed',owner:'treasury',staff:['merchant-A','merchant-B'],expires:900};
 const view=()=>({confirmed:true,owner:identity.owner,expires:identity.expires,ledger:42,
@@ -13,8 +14,7 @@ const view=()=>({confirmed:true,owner:identity.owner,expires:identity.expires,le
 
 test('a fresh agent pays during recovery and retrieving its receipt does not charge again',async t=>{
   const state=view();
-  const service=await serve(identity,async()=>state);
-  t.after(service.close);
+  const request=meter(identity,async()=>state);
   const approval=quote(identity,1);
   let payments=0;
   const pay=async(contract,row)=>{
@@ -25,16 +25,16 @@ test('a fresh agent pays during recovery and retrieving its receipt does not cha
     state.owed=0n;
     return {paid:true,ledger:state.ledger};
   };
-  const paid=await purchase(approval,service.request,pay);
+  const paid=await purchase(approval,request,pay);
   assert.deepEqual(paid.statuses,[402,200]);
   assert.equal(paid.report.flexibleStroops,'0');
   assert.equal(paid.report.unpaidStroops,'0');
   state.ledger++;
-  const retry=await purchase(approval,service.request,pay);
+  const retry=await purchase(approval,request,pay);
   assert.deepEqual(retry.statuses,[200]);
   assert.deepEqual(retry.report,paid.report);
   assert.equal(payments,1);
-  assert.equal((await service.request(2)).status,404);
+  assert.equal((await request(2)).status,404);
 });
 
 test('a changed charge is refused before relay submission',async()=>{
@@ -50,9 +50,8 @@ test('a changed charge is refused before relay submission',async()=>{
 });
 
 test('a relay receipt alone cannot unlock an unpaid report',async t=>{
-  const service=await serve(identity,async()=>view());
-  t.after(service.close);
-  await assert.rejects(purchase(quote(identity,1),service.request,async()=>({paid:true,ledger:43})),
+  const request=meter(identity,async()=>view());
+  await assert.rejects(purchase(quote(identity,1),request,async()=>({paid:true,ledger:43})),
     /No confirmed report/);
 });
 
@@ -61,14 +60,13 @@ test('unconfirmed terms and unreadable network state return no reading or paymen
   wrong.rows[0].to='other';
   const attempts=[wrong,{...view(),confirmed:false},{...view(),owner:'other'},
     {...view(),expires:1000},{...view(),rows:[{...view().rows[0],amount:unit+1n},view().rows[1]]}];
-  const service=await serve(identity,async()=>{
+  const request=meter(identity,async()=>{
     if(!attempts.length)throw Error('internal network detail');
     return attempts.shift();
   });
-  t.after(service.close);
   const count=attempts.length+1;
   for(let i=0;i<count;i++){
-    const answer=await service.request(0);
+    const answer=await request(0);
     assert.equal(answer.status,503);
     assert.deepEqual(answer.body,{error:'Cannot confirm the payment on Testnet.'});
   }
@@ -107,4 +105,95 @@ test('recorded service payments bracket recovery and different terms or evidence
     change(altered);
     await assert.rejects(verify(altered));
   }
+});
+
+// Real HTTP transport, with a controlled chain reader for failure cases.
+async function startCharge(t){
+  const state=view();
+  Object.assign(state,{epoch:0,recovery:'On',flexible:25n*unit,owed:2n*unit});
+  state.rows[0].paid=false;
+  const hash=i=>String(i+1).repeat(64);
+  const proofs=[];
+  const service=await serveCharge({...identity,asset:'native-contract'},async()=>state,async(i,payload)=>{
+    assert.equal(payload.hash,hash(i));
+    assert.equal(payload.ledger,proofs[i]?.ledger);
+    return proofs[i].source;
+  });
+  t.after(service.close);
+  const pay=async(contract,i)=>{
+    assert.equal(contract,identity.contract);
+    assert.equal(state.rows[i].paid,false);
+    state.rows[i].paid=true;
+    state.owed-=unit;
+    return proofs[i]={ledger:++state.ledger,hash:hash(i),paid:true,source:'relay-'+i};
+  };
+  const freeze=()=>{
+    Object.assign(state,{epoch:1,recovery:'Pending',flexible:0n});
+    state.ledger++;
+  };
+  return {state,service,pay,freeze,hash};
+}
+
+test('HTTP transfer of service access preserves exactly one remaining authorized invoice',async t=>{
+  const {service,pay,freeze,hash}=await startCharge(t);
+  const a=service.request;
+  await assert.rejects(service.replace());
+  assert.equal((await a(1)).status,403);
+  const first=await purchase(quote(identity,0),a,pay);
+  assert.deepEqual(first.statuses,[402,200]);
+  assert.equal(first.report.paymentReceipt.reference,hash(0));
+  assert.equal(first.report.remainingRows,1);
+  await assert.rejects(service.replace());
+  freeze();
+  const b=await service.replace();
+  await assert.rejects(service.replace());
+  assert.equal((await a(0)).status,403);
+  assert.equal((await a(1)).status,403);
+  assert.equal((await b(0)).status,403);
+  const second=await purchase(quote(identity,1),b,pay);
+  assert.deepEqual(second.statuses,[402,200]);
+  assert.equal(second.report.paymentReceipt.reference,hash(1));
+  assert.equal(second.report.remainingRows,0);
+  assert.equal(second.report.flexibleStroops,'0');
+  assert.equal((await b(1,second.settlement)).status,403);
+  const retry=await purchase(quote(identity,1),b,pay);
+  assert.deepEqual(retry.statuses,[200]);
+  assert.deepEqual(retry.report,second.report);
+});
+
+test('a paid bit without a matching settlement credential cannot unlock a new HTTP report',async t=>{
+  const {service,pay}=await startCharge(t);
+  const request=service.request;
+  assert.equal((await request(0)).status,402);
+  const evidence=await pay(identity.contract,0);
+  assert.equal((await request(0)).status,403);
+  assert.equal((await request(0,{...evidence,hash:'7'.repeat(64)})).status,503);
+  assert.equal((await request(0,{...evidence,ledger:identity.expires+1})).status,403);
+  assert.equal((await request(0,evidence)).status,200);
+});
+
+test('replacing a service client needs a later confirmed freeze and exactly one unpaid row',async t=>{
+  const {service,pay,state,freeze}=await startCharge(t);
+  await purchase(quote(identity,0),service.request,pay);
+  freeze();
+  const valid={...state};
+  for(const mutation of [{ledger:43},{confirmed:false},{owed:0n},{flexible:1n},
+    {epoch:2},{recovery:'On'},{ledger:identity.expires}]){
+    Object.assign(state,valid,mutation);
+    await assert.rejects(service.replace());
+  }
+  Object.assign(state,valid);
+  const rotations=await Promise.allSettled([service.replace(),service.replace()]);
+  assert.equal(rotations.filter(r=>r.status==='fulfilled').length,1);
+});
+
+test('the HTTP service refuses a second reading paid by the retired fee source',async t=>{
+  const {service,pay,freeze}=await startCharge(t);
+  await purchase(quote(identity,0),service.request,pay);
+  freeze();
+  const b=await service.replace();
+  assert.equal((await b(1)).status,402);
+  const payment=await pay(identity.contract,1);
+  payment.source='relay-0';
+  assert.equal((await b(1,payment)).status,403);
 });

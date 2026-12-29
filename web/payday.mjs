@@ -136,7 +136,7 @@ export async function readPayday(sdk,{contract,exit},minLedger=0){
       'Stellar could not read this payday. Try again.');
     return {value:scValToNative(result.result.retval),ledger:result.latestLedger};
   };
-  const {until}=await inspectStorage(sdk,server,contractFootprint(sdk,[[contract,payrollHash]]));
+  const {until,ledger:storageLedger}=await inspectStorage(sdk,server,contractFootprint(sdk,[[contract,payrollHash]]));
   for(let attempt=0;attempt<5;attempt++){
     const [state,payroll,limits]=await Promise.all([
       read('state'),read('payroll'),read('exposure',new Address(asset).toScVal()),
@@ -148,7 +148,8 @@ export async function readPayday(sdk,{contract,exit},minLedger=0){
     check(batch,'This contract holds no payday.');
     const {values:[account],ledger}=await chain.entries([Keypair.fromPublicKey(rules.owner)]);
     if(exposure.at.revision!==at.revision||exposure.balance!==account.balance||ledger!==state.ledger)continue;
-    return assess(sdk,{exit,account,batch,until,recovery:rules.recovery[0],exposure:{...exposure,owner:rules.owner}});
+    const view=assess(sdk,{exit,account,batch,until,recovery:rules.recovery[0],exposure:{...exposure,owner:rules.owner}});
+    return {...view,storageLedger,verifier:rules.verifier,balance:account.balance,allowance:exposure.allowance};
   }
   throw Error('The ledger changed during the read. Try again.');
 }

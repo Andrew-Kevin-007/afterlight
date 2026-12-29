@@ -27,7 +27,7 @@ const experiments={
     explanation:'The registry remembers paid and outstanding IDs across reordered imports. All three IDs used the same recipient and amount. Retrying A moved no money.',
     scope:'The checker validates deployment and seven calls to a separate escrow contract. IDs are scoped to one registry. A new ID can create a second obligation. Network fees still apply.',
     primary:['Run live imports','/incident?live=1#registryRun'],
-    live:['Inspect transactions','#inspector'],
+    live:['Use during recovery','/incident?live=1#linked'],
     needs:'Choose three public test IDs and an amount. Each run deploys a new escrow on Testnet.',
     code:'contracts/commitments/src/lib.rs',
   },

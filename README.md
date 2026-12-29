@@ -14,11 +14,15 @@ Stellar Hacks · Full Orbit | Stellar Testnet | [CI](https://github.com/Andrew-K
 
 ## Start here
 
-**Technical reviewers** · [Run directly on Testnet](https://afterlight-stellar.afterlight-stellar.workers.dev/incident?live=1) · [Inspect a public payroll](https://afterlight-stellar.afterlight-stellar.workers.dev/incident?live=1#audit) · [Run the six technical checks](docs/technical-review.md). This entry point skips the replay and the failure model. It never substitutes recorded data if a call fails.
+**Technical reviewers** · [One treasury, two browsers, three named invoices](https://afterlight-stellar.afterlight-stellar.workers.dev/incident/?live=1#linked) · [Run directly on Testnet](https://afterlight-stellar.afterlight-stellar.workers.dev/incident?live=1) · [Inspect a public payroll](https://afterlight-stellar.afterlight-stellar.workers.dev/incident?live=1#audit) · [Run the six technical checks](docs/technical-review.md). This entry point skips the replay and the failure model. It never substitutes recorded data if a call fails.
+
+**Read the chain without a wallet.** Run `node drill/portable-client.mjs trace-ids drill/linked.reference.json` with the drill dependencies installed. The file contains only public identifiers and terms. The client fetches each settlement and checks where the money went. Testnet history can expire.
+
+**Try the handoff.** Pay one ID, start recovery and save the public invoices. Reopen the file in a second browser at **Named invoices**. Pay another ID and retry the first. Refresh in the original tab, activate the replacement and settle the last ID. The same treasury funds the escrow and sets up its recovery controller before locking. The file contains no keys. [How to reproduce this with two isolated profiles](docs/technical-review.md#reopen-a-batch-during-recovery).
 
 [Open the Testnet explorer](https://afterlight-stellar.afterlight-stellar.workers.dev/testnet). No login, wallet or faucet required. Choose **Check all 32 saved records** to compare five receipts with bundled ledger data on your device. Expand any transaction to inspect the evidence. Select the **Check … with Stellar** button for an independent read of that experiment’s public history. Both paths are read-only. [How verification works and what it cannot prove](docs/archive.md).
 
-For a hands-on run, [edit a payroll file locally](https://afterlight-stellar.afterlight-stellar.workers.dev/incident#reimport), [send three IDs to a fresh Testnet registry](https://afterlight-stellar.afterlight-stellar.workers.dev/incident?live=1#registryRun), or [run two payment agents](https://afterlight-stellar.afterlight-stellar.workers.dev/incident?live=1#agentRun). The browser service exchanges 402 and 200 messages with a worker. The CLI uses loopback HTTP. Stellar records the payments and recovery steps. Report delivery is checked by the client.
+For a hands-on run, [edit a payroll file locally](https://afterlight-stellar.afterlight-stellar.workers.dev/incident#reimport), [send three IDs to a fresh Testnet registry](https://afterlight-stellar.afterlight-stellar.workers.dev/incident?live=1#registryRun), or [run two payment agents](https://afterlight-stellar.afterlight-stellar.workers.dev/incident?live=1#agentRun). The browser service exchanges 402 and 200 messages with a worker. The CLI rotates access credentials on a loopback HTTP service using a custom Afterlight charge method. Stellar records the payments and recovery steps. Report delivery is checked by the client.
 
 [Open the incident](https://afterlight-stellar.afterlight-stellar.workers.dev/incident). The first seven steps replay an interrupted payroll. Choose **Check all 14 with Stellar** to verify the complete run, or [**Run a fresh Testnet incident**](https://afterlight-stellar.afterlight-stellar.workers.dev/incident?live=1#consent) to create your own. In the recorded run, Ben got paid **15 seconds after the freeze and 55 seconds before the replacement key activated**. [Reproduce the timing and fees](docs/benchmarks.md). The [original payroll film](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-payroll.webm) shows a separate operator-only run.
 
@@ -324,6 +328,8 @@ node scripts/browser-test.mjs
 node scripts/testnet-check.mjs
 # Optional read-only check against public Testnet history
 node scripts/testnet-check.mjs --verify
+# Optional local Soroban benchmark with pinned Wasm artifacts (docs/scale.md)
+node drill/scale.mjs
 cargo test --manifest-path contracts/account/Cargo.toml --locked --lib
 cargo test --manifest-path contracts/commitments/Cargo.toml --locked --lib
 node scripts/incident-check.mjs

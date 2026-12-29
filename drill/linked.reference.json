@@ -1,0 +1,17 @@
+{
+  "format": "afterlight-linked-v1",
+  "network": "Test SDF Network ; September 2015",
+  "owner": "GBT37UHSGCZ54FJAJXXYTLSESVZBWHDYKTBGCW7JWLBN62EUDMSOTGUX",
+  "controller": "CD63Z6TQVHNS4EGWER5LPYZVMRR3AJ2JC7UTDED7RI4SI5RI7BHA3DN5",
+  "registry": "CBEDF3SZ6AG2BMMXBVOOI2P3MLLLKQMIII7JEPC63SB3UP4PRWC7VFHW",
+  "opens": 6498561,
+  "recipient": "GA3EHBZRWVGOFDVYANXMCHOPKMJFCFDAXZN4MDIFG4UUTL7TRU7UUN5F",
+  "terms": {
+    "ids": [
+      "OPS-01",
+      "OPS-02",
+      "OPS-03"
+    ],
+    "amount": "2"
+  }
+}

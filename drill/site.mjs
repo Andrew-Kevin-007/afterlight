@@ -14,7 +14,7 @@ export const files=[...new Set([
   'archive.mjs','archive-worker.mjs','archive-checks.mjs','archive-data.mjs','reimport.mjs','reimport.css',
   'agent-live.mjs','agent-meter.mjs','testnet.css','testnet.js','experiments.mjs',
   'standalone.mjs','standalone.receipt.json','verify-service.mjs','service.receipt.json','verify-commitments.mjs','registry-run.mjs','commitments.receipt.json',
-  'trials.mjs','incident.js','incident.css','incident.mjs','continuity.mjs','afterlight-payroll.webm','afterlight-incident.webm','payroll.receipt.json','independent.receipt.json','race.receipt.json','onboard.js','login-message.mjs',
+  'linked.mjs','linked-ui.mjs','continuity-audit.mjs','trials.mjs','incident.js','incident.css','incident.mjs','continuity.mjs','afterlight-payroll.webm','afterlight-incident.webm','payroll.receipt.json','independent.receipt.json','race.receipt.json','onboard.js','login-message.mjs',
   'payday.js','payday.css','payday.mjs','protect.js','protect.css','account.mjs','account-transport.mjs','account-fees.mjs','account-keys.mjs','account-run.mjs',
   'exposure.mjs','account-proof.mjs','account-proof-worker.mjs','proof-check.mjs','testnet-read.mjs','account-deployment.mjs','pokos_web.wasm','permissions.mjs','verify-account.mjs',
   'runs.mjs','navigation.js','console-tour.mp4','console-tour-phone.mp4',

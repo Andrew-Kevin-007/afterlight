@@ -82,8 +82,8 @@ export function deploymentAddress(sdk,operation) {
 
 // The source, endpoint and asset are fixed here. Only the public recipients
 // and the optional exit signer may come from the visitor.
-export function accountTransport(sdk, record, staff) {
-  const chain = transport(sdk);
+export function accountTransport(sdk, record, staff, retryReads=false) {
+  const chain = transport(sdk,retryReads);
   const {server, entries, id, client, bytes, u32, build} = chain;
   const {Address, Asset, Contract, Keypair, Operation, TransactionBuilder, Account, rpc,
     scValToNative, nativeToScVal, xdr} = sdk;
@@ -144,7 +144,13 @@ export function accountTransport(sdk, record, staff) {
     const {values:[source]} = await entries([payer], last);
     return read(op,source);
   }
-  async function open(key, stop, wait, autoDisconnect=false,payroll=false,backup=null,own=null) {
+  async function open(key, stop, wait, autoDisconnect=false,payroll=false,backup=null,own=null,commitments=null) {
+    let escrow;
+    if(commitments){
+      check(!own&&!backup&&!payroll&&!autoDisconnect);
+      const {registryTerms}=await import('./verify-commitments.mjs');
+      commitments=registryTerms(commitments);
+    }
     if(own)check(payroll&&backup!==null&&own.lines.length>0&&own.lines.length<=32);
     if(backup!==null)check(payroll===Boolean(own)&&!autoDisconnect&&sdk.StrKey.isValidEd25519PublicKey(backup)&&backup!==ownerId);
     const accountHash=payroll?payrollHash:standardHash;
@@ -155,7 +161,7 @@ export function accountTransport(sdk, record, staff) {
     const fresh=staff?await unfundedAddresses(sdk,server,staff):lines.map(l=>l.to);
     // A supplied payday funds only the account it guards and any address that is new to Testnet.
     const accounts=own?[{to:ownerId,amount:own.balance},...own.fresh.map(to=>({to,amount:unit}))]:
-      [ownerId,to,id(trial),id(unused),...fresh].map(to=>({to,amount:(to===ownerId?1000n:10n)*unit}));
+      [ownerId,to,id(trial),id(unused),...fresh].map(to=>({to,amount:(to===ownerId?1000n+3n*BigInt(commitments?.amount??0):10n)*unit}));
     const [wasm, checker] = await Promise.all([server.getContractWasmByHash(unhex(accountHash)),
       server.getContractWasmByContractId(verifier)]);
     check(hex(sdk.hash(wasm)) === accountHash && hex(sdk.hash(checker)) === verifierHash,
@@ -164,6 +170,12 @@ export function accountTransport(sdk, record, staff) {
     last = await classic('Create disposable accounts', accounts.map(a =>
       Operation.createAccount({destination:a.to, startingBalance:decimal(a.amount)})));
     expires = last + (own ? own.window : backup ? 30 : 10000);
+    if(commitments){
+      // Fund only before lock. The account then has exactly its ordinary starting balance.
+      const {prefund}=await import('./registry-run.mjs');
+      escrow=await prefund(sdk,{owner:ownerId,recipient:to,asset,opens:last,terms:commitments},
+        server,(step,op)=>invoke(step,op,owner));
+    }
     // The owner is the transaction source, including the constructor's nested SAC approval.
     const deployment=Operation.createCustomContract({
       address:new Address(ownerId), wasmHash:unhex(accountHash), salt:random32(),
@@ -189,7 +201,7 @@ export function accountTransport(sdk, record, staff) {
     const exitAddress=backup??id(Keypair.random());
     const exit=exitTransaction(sdk,ownerId,a.seqNum,exitAddress,expires);
     lock = {accountHash,seq:a.seqNum, hash:exit.hash()};
-    return {owner:ownerId, to, contract:contract.contractId(), asset, expires, exitHash:hex(lock.hash),
+    return {...(escrow?{escrow}:{}),owner:ownerId, to, contract:contract.contractId(), asset, expires, exitHash:hex(lock.hash),
       ...(backup?{sequence:String(lock.seq)}:{}),
       ...(payroll?{staff:lines.map(l=>l.to),exit:exitAddress}:{})};
   }

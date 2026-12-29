@@ -188,7 +188,7 @@ el('begin').onclick=()=>perform(async()=>{
   session=createAccountRun({sdk:globalThis.StellarSdk,payroll:true,onProgress:status});
   el('consent').hidden=true;
   if(!liveOnly)el('jump').hidden=el('jumpLabel').hidden=el('review').hidden=true;
-  if(liveOnly)document.querySelector('.shortcuts a').href='#exercise';
+  if(liveOnly)document.querySelector('.shortcuts a[href="#consent"]').href='#exercise';
   put('origin','Live · preparing treasury');
   put('chapter','Live setup');
   put('stage','Creating a fresh payroll');
@@ -226,6 +226,7 @@ const root=document.querySelector('.incident');
 if(liveOnly){
   root.classList.add('live');
   mountAudit();
+  import('./linked-ui.mjs').then(({mount})=>mount()).catch(()=>put('linkedStatus','Could not load the invoice tools. Reload this page.'));
   for(const node of root.querySelectorAll('#model,#reimport,.check,#review,#jump,#jumpLabel,#proofs>.kicker+a,.next'))node.remove();
   root.querySelector('.vault').hidden=el('advance').hidden=el('evidence').hidden=true;
   root.querySelector('h1').textContent='Run on Stellar Testnet';
@@ -235,7 +236,7 @@ if(liveOnly){
   put('detail','Pay Alice first. Then start recovery and choose who delivers Ben’s invoice. You can inspect each included transaction and download the receipt.');
   const nav=root.querySelector('.shortcuts');
   nav.replaceChildren();
-  for(const [id,label] of [['consent','Live payroll'],['audit','Inspect a payroll'],['registryRun','Run imports'],['agentRun','Run two agents'],['standalone','Standalone relay']]){
+  for(const [id,label] of [['linked','Named invoices'],['consent','Live payroll'],['audit','Inspect a payroll'],['registryRun','Run imports'],['agentRun','Run two agents'],['standalone','Standalone relay']]){
     const link=document.createElement('a');
     link.href='#'+id;
     link.textContent=label+' ↓';
@@ -292,7 +293,7 @@ function journal({snapshots,contract,exit}){
 }
 function mountAudit(){
   el('audit').hidden=false;
-  const input=el('payrollLink'),button=el('readPayroll'),panel=el('conditions'),file=el('auditFile');
+  const input=el('payrollLink'),button=el('readPayroll'),panel=el('conditions'),file=el('auditFile'),upload=el('auditUpload');
   function clear(){
     if(file.href)URL.revokeObjectURL(file.href);
     file.removeAttribute('href');
@@ -301,41 +302,61 @@ function mountAudit(){
     put('auditStatus','');
   }
   input.oninput=clear;
-  button.onclick=async()=>{
+  button.onclick=()=>inspect();
+  upload.onchange=()=>{if(upload.files.length)inspect(upload.files[0]);};
+  async function inspect(saved){
     clear();
-    button.disabled=input.disabled=true;
+    button.disabled=input.disabled=upload.disabled=true;
     put('auditStatus','Reading the contract, storage and signing rules…');
     try{
-      const text=input.value.trim();
-      const hash=text.startsWith('#')?text:new URL(text).hash;
-      if(!/^#C[A-Z2-7]{55}\.G[A-Z2-7]{55}(?:\.[0-9]{1,2})?$/.test(hash))throw Error();
-      const [{parseLink,readPayday}]=await Promise.all([import('./payday.mjs'),loadSdk()]);
-      const sdk=globalThis.StellarSdk,ref=parseLink(hash,sdk);
-      check(ref);
-      const s=await readPayday(sdk,ref);
-      check(ref.row===undefined||ref.row<s.rows.length);
-      const checks=[
-        ['Only the expected exit signer controls the account',s.locked],
-        ['Allowance and available funding cover unpaid rows',s.funded],
-        ['Settlement window open through ledger '+s.expires,s.open],
-        ['Instance and code storage cover the window',s.stored],
-      ];
-      const limits='Point-in-time RPC read. Refresh after each action. Storage lifetimes are read separately. Future funding, fee access, recovery secrets and recipient availability are unverified.';
-      const output={format:'afterlight-payroll-check-v1',network:'Stellar Testnet',contract:ref.contract,exit:ref.exit,
-        owner:s.owner,ledger:s.ledger,epoch:s.epoch,recovery:s.recovery,expires:s.expires,storageUntil:s.until,
-        flexibleStroops:String(s.flexible),unpaidStroops:String(s.owed),checks,limits,
-        rows:s.rows.map(({to,paid,amount},i)=>({invoice:i+1,to,paid,stroops:String(amount)}))};
+      if(saved)check(saved.size>0&&saved.size<=65536);
+      const previous=saved?JSON.parse(await saved.text()):null;
+      const [{referenceFromReport,readAudit,compareAudit},{parseLink,formatLink}]=await Promise.all([
+        import('./continuity-audit.mjs'),import('./payday.mjs'),loadSdk()
+      ]);
+      const sdk=globalThis.StellarSdk;
+      let ref;
+      if(saved){
+        ref=referenceFromReport(sdk,previous);
+        input.value=location.origin+'/payday'+formatLink(ref);
+      }else{
+        const text=input.value.trim();
+        ref=parseLink(text.startsWith('#')?text:new URL(text).hash,sdk);
+        check(ref);
+      }
+      const output=await readAudit(sdk,ref);
+      if(saved){
+        const changes=compareAudit(previous,output);
+        const labels=changes.filter(k=>Object.hasOwn(output,k));
+        line(panel,changes.length?'Saved values differ from the current read. '+(labels.join(', ')||'Unexpected fields')+'. The file or ledger state may have changed.':
+          'Saved values match the current read apart from observation heights. This does not authenticate the original ledger.');
+      }
       file.href=download(output);
       file.hidden=false;
-      put('auditStatus','Ledger '+s.ledger+' · '+checks.filter(([,ok])=>ok).length+' of 4 conditions met');
-      line(panel,'Treasury '+s.owner);
-      line(panel,'Recovery '+s.recovery+' · epoch '+s.epoch+' · flexible '+s.flexible+' stroops · unpaid '+s.owed+' stroops');
-      for(const [label,ok] of checks)line(panel,(ok?'Pass':'Unconfirmed')+' · '+label);
+      put('auditStatus','Ledger '+output.ledger+' · '+output.checks.filter(([,ok])=>ok).length+' of 4 payroll conditions met');
+      line(panel,'Treasury '+output.owner);
+      line(panel,'Contract '+output.contract);
+      line(panel,'Recovery '+output.recovery+' · epoch '+output.epoch+' · flexible '+output.flexibleStroops+' stroops · unpaid '+output.unpaidStroops+' stroops');
+      for(const [label,ok] of output.checks)line(panel,(ok?'Pass':'Unconfirmed')+' · '+label);
       for(const r of output.rows)line(panel,'Invoice '+r.invoice+' · '+(r.paid?'Paid':'Unpaid')+' · '+r.stroops+' stroops · '+r.to);
-      line(panel,limits);
+      const title=document.createElement('h3');
+      title.textContent='Continuity and dependencies';
+      panel.append(title);
+      for(const c of output.controls){
+        const details=document.createElement('details'),summary=document.createElement('summary');
+        summary.textContent=c.subject+' · '+c.result;
+        details.append(summary);
+        line(details,c.evidence);
+        panel.append(details);
+      }
+      line(panel,'Storage observed at ledger '+output.storageLedger+(output.proof.ledger?' · proof dependencies at '+output.proof.ledger:''));
+      line(panel,output.limits);
     }catch{
       clear();
-      put('auditStatus','No verdict. Check the public payday link, Testnet availability and contract storage.');
-    }finally{button.disabled=input.disabled=false;}
-  };
+      put('auditStatus','No verdict. Check the public payday link or v2 report, Testnet availability and contract storage.');
+    }finally{
+      upload.value='';
+      button.disabled=input.disabled=upload.disabled=false;
+    }
+  }
 }

@@ -6,11 +6,30 @@ const requireState = ok => { if (!ok) throw Error('Testnet response did not matc
 
 // Only used by the disposable browser experiment. There is no endpoint,
 // transaction template, key or contract supplied by the visitor.
-export function transport(sdk) {
+export function transport(sdk, retryReads=false) {
   const {rpc, Account, TransactionBuilder, xdr, nativeToScVal} = sdk;
   const network = 'Test SDF Network ; September 2015';
   requireState(sdk.Networks.TESTNET === network);
   const server = new rpc.Server('https://soroban-testnet.stellar.org', {timeout:30000});
+  if(retryReads){
+    // Only reads and fee estimation are repeatable. Never retry a faucet, a signed
+    // transaction or a contract write after a transport failure.
+    for(const method of ['getNetwork','getLatestLedger','getLedgerEntries','simulateTransaction','getTransaction',
+      'getContractWasmByContractId','getContractWasmByHash']){
+      const request=server[method].bind(server);
+      server[method]=async(...args)=>{
+        for(let i=0;;i++){
+          try{return await request(...args);}
+          catch(error){
+            const temporary=error instanceof TypeError||['TimeoutError','AbortError'].includes(error.name)||
+              error.name==='AxiosError'&&(!error.response||[429,502,503,504].includes(error.response.status));
+            if(i===2||!temporary)throw error;
+            await pause();
+          }
+        }
+      };
+    }
+  }
   const id = k => k.publicKey();
   const bytes = value => nativeToScVal(Uint8Array.from(value));
   const u32 = n => nativeToScVal(n, {type:'u32'});

@@ -4,7 +4,7 @@ import {check,hex} from '../../web/account-keys.mjs';
 import {prove} from '../../web/account-proof.mjs';
 import {runAgent} from '../../web/agent-live.mjs';
 import {verifyService} from '../../web/verify-service.mjs';
-import {serve} from './service.mjs';
+import {serveCharge,ledgerVerifier} from './service.mjs';
 
 const sdk=createRequire(new URL('../../drill/package.json',import.meta.url))('@stellar/stellar-sdk');
 globalThis.StellarSdk=sdk;
@@ -12,7 +12,8 @@ globalThis.StellarSdk=sdk;
 async function run(){
   const wasm=readFileSync(new URL('../../web/pokos_web.wasm',import.meta.url));
   check(hex(sdk.hash(wasm))==='52446d4763af1c5be0a28e7c31c7844fc05d257fc5432465ff790678e7ea6a2c');
-  return runAgent(sdk,{serve,prove:(seed,context)=>prove(wasm,seed,context),
+  const serve=(identity,read)=>serveCharge(identity,read,ledgerVerifier(sdk,identity));
+  return runAgent(sdk,{serve,progress:message=>console.error(message),prove:(seed,context)=>prove(wasm,seed,context),
     onEvent:({step,result,ledger,hash})=>console.error(step,result,ledger??'',hash??''),
     onReport:report=>console.error('HTTP 402 → 200',report.recovery,'flexible stroops',report.flexibleStroops)});
 }

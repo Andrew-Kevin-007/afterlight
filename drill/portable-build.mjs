@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {integrity} from '../web/sdk.mjs';
 
 const modules=['account-keys','account-deployment','account-fees','account-transport','exposure',
-  'handover','lifeboat-transport','payday','proof-check','sdk','standalone','testnet-read','verify-account'];
+  'handover','lifeboat-transport','payday','proof-check','sdk','registry-run','verify-commitments','standalone','testnet-read','verify-account'];
 const digest=body=>'sha384-'+createHash('sha384').update(body).digest('base64');
 const escape=text=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 

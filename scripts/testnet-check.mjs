@@ -40,6 +40,11 @@ await withPreview(async({attach,send,js,errors,httpFailures},origin)=>{
   assert.equal(await js('document.querySelector(".vault").hidden'),true);
   for(const w of [320,390,768,1440])await layout('live review',w);
   const change=async(id,value)=>js('(()=>{const input=document.getElementById("'+id+'");input.value='+JSON.stringify(value)+';input.dispatchEvent(new Event("input",{bubbles:true}));return true})()');
+  await wait('document.querySelector("#linked:not([hidden])")');
+  await change('linkedIds','A,B,A');
+  assert.equal(await js('document.getElementById("linkedStart").disabled'),true);
+  await change('linkedIds','A,B,C');
+  assert.match(await js('document.getElementById("linkedStart").textContent'),/6 test XLM/);
   await change('registryB','A');
   assert.equal(await js('document.getElementById("newRegistry").disabled'),true);
   await change('registryB','OPS-02');

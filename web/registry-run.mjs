@@ -54,3 +54,24 @@ export async function runRegistry(sdk,progress=()=>{},input){
   await verifyCommitments(sdk,receipt);
   return receipt;
 }
+
+const binary=h=>Uint8Array.from(h.match(/../g),v=>parseInt(v,16));
+export async function prefund(sdk,{owner,recipient,asset,opens,terms},server,invoke){
+  const wasmHash=binary(registryWasm);
+  check(hex(sdk.hash(await server.getContractWasmByHash(wasmHash)))===registryWasm);
+  const deployment=sdk.Operation.createCustomContract({
+    address:new sdk.Address(owner),wasmHash,salt:random32(),
+    constructorArgs:[owner,asset].map(a=>new sdk.Address(a).toScVal())
+  });
+  const contract=deploymentAddress(sdk,deployment);
+  const setup=await invoke('Deploy ID registry',deployment);
+  check(sdk.scValToNative(setup.returnValue)===contract);
+  const r={format:'afterlight-commitments-v2',terms,recipient,opens,expires:opens+5000,contract};
+  const {steps}=imports(sdk,r);
+  for(const i of [0,2,6]){
+    const [label,method,arg,expected]=steps[i];
+    const result=await invoke(label,new sdk.Contract(contract).call(method,arg));
+    check(sdk.scValToNative(result.returnValue)===expected);
+  }
+  return r;
+}

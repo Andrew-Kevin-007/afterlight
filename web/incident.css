@@ -122,3 +122,19 @@
 .incident :is(#conditions,#journal){font-size:15px;overflow-wrap:anywhere}
 .incident :is(#conditions,#journal) p{margin:8px 0}
 .incident #journal summary{font-size:16px}
+
+.incident #linked{scroll-margin-top:85px;border:1px solid #cedbd4;border-radius:22px;padding:clamp(15px,3vw,32px);margin-top:32px;overflow-wrap:anywhere}
+.incident #linkedTerms{min-width:0;display:grid;gap:14px;border:0;padding:0}
+.incident #linkedTerms input{display:block;box-sizing:border-box;width:100%;margin:6px 0}
+.incident #linkedState{border-radius:16px;padding:20px;color:#e4fff3;background:#10372c;white-space:pre-line}
+.incident #linked button{margin:6px 6px 6px 0;max-width:100%;overflow-wrap:anywhere}
+.incident #linkedRows{padding:14px 0}
+.incident #linkedLog{font-size:14px;line-height:1.7;padding-left:22px}
+.incident #linkedDownload{display:block;margin:16px 0}
+
+.incident #linked :is(#linkedStart,#linkedRecovery){background:#133d32;color:white}
+.incident #linked :is(#linkedStart,#linkedRecovery):hover{background:#285947}
+.incident #linkedTerms legend{margin:18px 0 8px;font-weight:600}
+.incident #linkedStatus{margin:12px 0}
+.incident #linked button:disabled{opacity:.6;cursor:wait}
+.incident #linkedTransfers{font-size:14px;line-height:1.8}

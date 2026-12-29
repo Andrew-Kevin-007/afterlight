@@ -45,11 +45,12 @@ export async function runAgent(sdk,{progress=()=>{},onEvent=()=>{},onReport=()=>
   const initial=await chain.snapshot();
   check(initial.managed===25n*unit&&initial.payroll.reserved===2n*unit);
   const service=await serve(identity,()=>readPayday(sdk,identity));
+  let request=service.request;
   async function buy(row){
     const approval=quote(identity,row);
     progress('Agent '+(row+1)+' is requesting a treasury report…');
     const send=relay(sdk);
-    const result=await purchase(approval,service.request,(contract,index)=>{
+    const result=await purchase(approval,request,(contract,index)=>{
       progress('402 · Agent '+(row+1)+' is settling its fixed 1 XLM invoice…');
       return send(contract,index);
     });
@@ -78,19 +79,40 @@ export async function runAgent(sdk,{progress=()=>{},onEvent=()=>{},onReport=()=>
     await transaction('Recover with one proof',call('recover',bytes(proof),bytes(replacement.key),bytes(possession)));
     const frozen=await chain.snapshot();
     check(frozen.pending&&frozen.managed===0n&&frozen.epoch===1&&frozen.payroll.paid===1);
+    let policy;
+    if(service.replace){
+      const retired=request;
+      request=await service.replace();
+      const retiredStatus=(await retired(1)).status;
+      check(retiredStatus===403);
+      policy={method:'afterlight',limitStroops:String(2n*unit),perRequestStroops:String(unit),
+        inheritedStroops:String(frozen.payroll.reserved),retiredStatus};
+      check(frozen.payroll.reserved===unit);
+      progress('Old HTTP credential refused. Replacement inherits one approved 1 XLM invoice.');
+    }
     const second=await buy(1);
     check(second.report.recovery==='Pending'&&second.report.flexibleStroops==='0'&&
       second.report.unpaidStroops==='0'&&second.report.epoch===1);
-    const replay=await purchase(quote(identity,1),service.request,()=>{throw Error('Unexpected payment');});
+    const replay=await purchase(quote(identity,1),request,()=>{throw Error('Unexpected payment');});
     check(replay.statuses.join(',')==='200'&&replay.report.ledger===second.report.ledger);
     const pending=frozen.account.recovery[1];
-    await chain.waitFor(pending.ready_time,pending.ready_ledger,seconds=>
-      progress(seconds?'Replacement available in '+seconds+' s…':'Activating the replacement…'));
+    // Retry only the release-time read, never a payment or activation.
+    for(let attempt=0;;attempt++){
+      try{
+        await chain.waitFor(pending.ready_time,pending.ready_ledger,seconds=>
+          progress(seconds?'Replacement available in '+seconds+' s…':'Activating the replacement…'));
+        break;
+      }catch(error){
+        if(!(error instanceof TypeError)||attempt>=2)throw error;
+        progress('Stellar read interrupted. Checking activation time again…');
+        await new Promise(resolve=>setTimeout(resolve,2000));
+      }
+    }
     await transaction('Activate replacement key',call('finish'));
     const final=await chain.snapshot();
     check(!final.pending&&hex(final.account.key)===hex(replacement.key)&&final.managed===25n*unit&&
       final.payroll.paid===3&&final.payroll.reserved===0n&&initial.balance-final.balance===2n*unit);
-    const receipt={format:'afterlight-agent-v1',network,identity,events,reports:[first.report,second.report],
+    const receipt={format:'afterlight-agent-v1',network,identity,events,...(policy?{policy}:{}),reports:[first.report,second.report],
       retryStatus:replay.statuses[0],restoredStroops:String(final.managed)};
     progress('Checking all seven included transactions with Stellar…');
     const verified=await verifyService(sdk,receipt);

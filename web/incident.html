@@ -43,12 +43,42 @@ Break the treasury
       <a id="save" hidden download="afterlight-incident.json">Download public receipt</a>
     </section>
   </div>
+  <section id="linked" class="controls" hidden>
+    <p class="kicker">One treasury · two contracts</p>
+    <h2>Choose what gets paid during recovery</h2>
+    <p>Approve three invoices to one disposable recipient, then lock the treasury key. Pay any ID before, during or after recovery. A retry asks Stellar to settle that same ID again. Each attempt costs Testnet fees.</p>
+    <fieldset id="linkedTerms">
+      <legend>Public test data only</legend>
+      <label>Three unique IDs, comma separated<input id="linkedIds" value="OPS-01,OPS-02,OPS-03" maxlength="100" autocomplete="off"></label>
+      <label>Whole test XLM each (1–1500)<input id="linkedAmount" value="2" maxlength="4" inputmode="numeric"></label>
+      <button id="linkedStart" type="button">Fund invoices and lock on Testnet</button>
+      <label>Or reopen a public invoice file from another session<input id="linkedFile" type="file" accept=".json"></label>
+    </fieldset>
+    <p id="linkedStatus" role="status"></p>
+    <div id="linkedActions" hidden>
+      <div id="linkedState"></div>
+      <div id="linkedRows"></div>
+      <button id="linkedRecovery" type="button">Start proof recovery</button>
+      <button id="linkedRefresh" type="button">Refresh ledger</button>
+      <button id="linkedReconcile" type="button">Trace transfers on Stellar</button>
+      <div id="linkedTransfers" aria-live="polite"></div>
+      <a id="linkedDownload" download="afterlight-invoices.json">Save public invoices ↓</a>
+      <p>The file has public terms and this tab’s transaction log. Reopening checks current terms and status on Stellar. It cannot restore signing keys or certify file history. Keep the owner tab open to activate its replacement.</p>
+    </div>
+    <ol id="linkedLog"></ol>
+  </section>
   <section id="audit" hidden class="controls">
     <h2>Check a live payroll</h2>
     <p>Paste a public Afterlight Testnet payday link. Only the public reference is read. This check sends no payment. Never enter a secret.</p>
     <label for="payrollLink">Public payroll or invoice link</label>
     <input id="payrollLink" autocomplete="off" spellcheck="false" maxlength="512">
     <button id="readPayroll" type="button">Read Stellar now</button>
+      <details>
+        <summary>Recheck a downloaded report</summary>
+        <p>Choose a v2 payroll check to read its public reference from Stellar again. Compare the latest state with the saved values. The original ledger and file author cannot be authenticated.</p>
+        <label for="auditUpload">Public report JSON</label>
+        <input type="file" id="auditUpload" accept=".json,application/json">
+      </details>
     <p id="auditStatus" role="status"></p>
     <div id="conditions"></div>
     <a id="auditFile" hidden download="afterlight-payroll-check.json">Download current check ↓</a>
@@ -93,7 +123,7 @@ Break the treasury
       <div>
         <h3>03 &nbsp; Replace the paying agent</h3>
         <p>Two automated clients buy one treasury report each. The second client pays an approved invoice while the owner’s flexible budget is frozen. The service checks payment before returning the report.</p>
-        <p class="scope">The <a href="https://github.com/Andrew-Kevin-007/afterlight/tree/main/integrations/agent">local HTTP 402 service</a> uses a custom protocol. Stellar confirms the payments, fee sources and recovery sequence. HTTP responses are local observations.</p>
+        <p class="scope">The <a href="https://github.com/Andrew-Kevin-007/afterlight/tree/main/integrations/agent">local HTTP 402 service</a> uses a custom Afterlight charge method. The CLI retires the original service credential and checks for HTTP 403. Stellar confirms the payments, fee sources and recovery sequence. HTTP responses are local observations.</p>
         <details id="agentRun"><summary>Run both agents on Testnet</summary>
           <p>A local browser worker checks the two 1 XLM invoices directly on Stellar. This version exchanges messages on your device. The CLI version uses HTTP. Both use disposable accounts. Requires ML-DSA-65. Keep this tab open for several minutes.</p>
           <button id="newAgent">Create treasury and pay 2 test XLM</button>

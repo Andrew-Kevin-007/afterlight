@@ -54,7 +54,7 @@ export async function purchase(approval,request,settle){
   if(response.status===402){
     checkQuote(approval,response.body);
     settlement=await settle(contract,row);
-    response=await request(row);
+    response=await request(row,settlement);
     statuses.push(response.status);
   }
   check(response.status===200,'No confirmed report. Check the contract before retrying.');
