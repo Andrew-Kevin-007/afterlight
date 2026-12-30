@@ -2,15 +2,44 @@
 
 # Freeze the key. Keep payday.
 
-**Afterlight lets a Stellar payroll team stop a compromised key mid-payroll while people still collect the payments the team already approved.**
+**Afterlight is a payment continuity protocol on Stellar. A Soroban contract separates permission to create a payment from permission to deliver one.** When recovery begins, the contract blocks new spending by the daily key and its apps. A relay can still deliver an eligible payment to the recipient fixed at approval.
 
-Alice has been paid. Ben hasn't. Someone copied the payroll key. The operator starts recovery, Ben collects from another browser, and the operator retries the entire batch. Neither person gets paid twice. The replacement key then pays from the same Stellar address.
+[Watch the Full Orbit demo](https://youtu.be/H93pFK9fLrY) · [How to run](#how-to-run) · [Reviewer guide](AGENTS.md) · [Market context](#market-context) · [Payment flow](#payment-flow) · [Contract IDs](#deployed-contracts)
+
+Consider a payroll interrupted after Alice gets paid. Someone copied the payroll key. The operator starts recovery, Ben collects from another browser, and the operator retries the same batch. Neither person gets paid twice. The replacement key then pays from the same Stellar address.
 
 [**Inspect all 32 Testnet records**](https://afterlight-stellar.afterlight-stellar.workers.dev/testnet) · [**Break the treasury**](https://afterlight-stellar.afterlight-stellar.workers.dev/incident) · [**Race two relays**](https://afterlight-stellar.afterlight-stellar.workers.dev/payday?race=1) · [**Verify the ledger**](https://afterlight-stellar.afterlight-stellar.workers.dev/dashboard#independent-proof) · [**Watch 60 seconds**](https://afterlight-stellar.afterlight-stellar.workers.dev/afterlight-incident.webm)
 
 Stellar Hacks · Full Orbit | Stellar Testnet | [CI](https://github.com/Andrew-Kevin-007/afterlight/actions/workflows/checks.yml) | [Apache 2.0](LICENSE)
 
 > No wallet or deposit required for the guided demos. Use a current Chromium browser with WebCrypto ML-DSA-65 for live recovery. Keep the tab open. Never enter a secret or send real funds. Mainnet review is read-only.
+
+## What Afterlight does
+
+The core test is whether a treasury can **refuse a new instruction and honor an old commitment in the same recovery window**. In the [independent run](web/independent.receipt.json), a second fee account delivered 150 test XLM while the replacement controller was still waiting. The recipient never needed the payroll signing key.
+
+| Question | Where to look | Passing result |
+| --- | --- | --- |
+| Did the freeze actually take effect? | [Ledger walkthrough](#one-payroll-from-start-to-finish) | Flexible spending falls to zero while 150 test XLM remains payable. |
+| Could two successful calls pay twice? | [Relay race](#two-relays-one-invoice) | Count asset transfers. One call pays and the retry returns false. |
+| Does a second application recognize a paid invoice? | [Named invoices](#what-survives-a-file-reimport) | The same registry recognizes the same ID and terms even after reordering. |
+| Can another client finish the job? | [Standalone client and CLI](portable/README.md) | A separate fee payer submits the fixed payment without access to the operator session. |
+
+## Market context
+
+The first users are finance teams paying recurring batches on Stellar and the developers who build their payout tools. If an operator leaves or a device is lost halfway through a run, finance needs to decide which invoices can still clear, which have already cleared and which require a new approval. A balance alone cannot answer those questions.
+
+### Why use Afterlight instead of a payment broker?
+
+Consider a broker that stores approved instructions in its own database and signs each transfer at dispatch. If its signer goes offline, a recipient needs the broker to resume dispatch. With Afterlight, the approved terms are already on Stellar. A recipient can bring the public reference to another client and use a different fee account. This shifts responsibility to the treasury at approval time. A mistaken recipient cannot be corrected by the relay.
+
+| If the requirement is… | A simpler starting point | What the Afterlight experiment adds |
+| --- | --- | --- |
+| Replace a lost signer | A backup signer or multisig | Test what delegated apps can spend during the handover and whether their shared limit survives it. |
+| Make one payment claimable | A Stellar claimable balance | Fix a payroll batch, protect the outstanding reserve against discretionary spending and let any fee payer deliver a row. |
+| Run bulk disbursements | A payroll or disbursement platform | Give a second client enough public information to finish eligible payments during an operator outage. Scheduling, compliance and payroll calculation stay upstream. |
+
+The product hypothesis is that teams will rehearse a signer loss **before** payday. A pilot can compare their current process with Afterlight on the same interrupted batch. Record time to the last transfer, missed and duplicate payments, fees, and how many steps still require the original operator. [Pilot protocol](docs/pilot.md) · [Commercial assumptions](docs/pricing-and-funding.md). The Testnet runs demonstrate feasibility. Customer demand and willingness to pay remain open questions.
 
 ## Start here
 
@@ -45,7 +74,31 @@ For a hands-on run, [edit a payroll file locally](https://afterlight-stellar.aft
 
 [Ledger walkthrough](#one-payroll-from-start-to-finish) · [Architecture](#how-afterlight-works) · [Local setup](#run-locally) · [Contract IDs](#deployed-contracts) · [Tests](#check-the-build) · [Limits](#trust-and-limits)
 
+## Payment flow
+
+Two implementations answer different questions. Identify the contract before interpreting a receipt.
+
+| | Guided payroll | Named invoices in the linked treasury |
+| --- | --- | --- |
+| Where is the money? | The classic Stellar account grants an expiring allowance to the payroll contract. | The treasury transfers the principal into a separate registry before locking the original signer. |
+| What does the relay supply? | `settle(row)` with a zero-based index | `settle(id)` with a 32-byte identifier |
+| What prevents another payout? | One paid bit per row, up to 32 rows per contract | Persistent status per ID in that registry. Reusing an ID with different terms fails. |
+| What happens at expiry? | An unpaid row cannot draw after its expiry ledger. The related funds were never moved into escrow. | Through the expiry ledger the recipient can still be paid. Afterwards anyone can trigger `refund(id)` back to the treasury. |
+| What is outside the guarantee? | A second batch can approve the same debt again. | A different ID or registry can represent the same debt twice. The issuer must preserve its IDs. |
+
+### Follow one named invoice across two browsers
+
+1. **Prepare.** In [the linked incident](https://afterlight-stellar.afterlight-stellar.workers.dev/incident/?live=1#linked), the treasury funds three named invoices and prepares its recovery controller. The controller and registry share the owner. Each has its own contract address.
+2. **Interrupt.** Settle the first ID and start recovery. The browser checks the proof context against the controller before submitting. After acceptance, the linked demo checks epoch 1, pending recovery and zero available discretionary spending.
+3. **Hand off.** Export the public reference and keep the first tab open for activation. A second profile reads the reference, checks the network and both Wasm hashes, then compares registry terms and controller state at one ledger. [Reference and snapshot checks](web/linked.mjs)
+4. **Resume.** Deliver the second ID during the wait. Retry the first ID. Inspect the recipient, asset, amount and transfer count. A successful transaction alone cannot distinguish a new transfer from a harmless retry.
+5. **Finish.** After both the time and ledger thresholds pass, call `finish` in the first profile and settle the third ID. The replacement controls future spending. No step in activation disburses an invoice automatically.
+
+For an independent read, run `node drill/portable-client.mjs trace-ids drill/linked.reference.json` after [setup](#how-to-run). That command uses the bundled example. Substitute your exported file to trace your own run. [Review the handoffs](AGENTS.md#critical-handoffs) · [Troubleshoot a mismatch](AGENTS.md#troubleshooting)
+
 ## One payroll from start to finish
+
+The following receipt uses the **two-row allowance** path. Its ledgers and fees belong to a separate run from the three named invoices above.
 
 A payroll operator needs two different powers. **Choosing a payment** requires authority over the account. **Delivering an approved payment** requires only a row number and someone willing to pay the network fee. Afterlight lets the operator switch off the first power while keeping the second available.
 
@@ -151,7 +204,18 @@ Fees are in test XLM, with 10,000,000 stroops per XLM. The trace counts exclude 
 
 Each guided recovery run deploys its own account contract and shares the three verifier contracts. The Wasm hashes and upload transactions are in the [payroll](drill/payroll-deploy.receipt.json) and [standard account](drill/account-deploy.receipt.json) manifests.
 
-## Run locally
+## How to run
+
+**Hosted demo** · [Inspect the saved evidence](https://afterlight-stellar.afterlight-stellar.workers.dev/testnet) without a wallet, or [start a fresh disposable Testnet run](https://afterlight-stellar.afterlight-stellar.workers.dev/incident?live=1). The latter writes to public Testnet after confirmation. Use fictitious data. No Mainnet funds are needed.
+
+### Run locally
+
+From a clean checkout, use Node 26 and npm. Rust, a Stellar CLI identity and a Cloudflare account are unnecessary for the static preview.
+
+~~~sh
+git clone https://github.com/Andrew-Kevin-007/afterlight.git
+cd afterlight
+~~~
 
 With Node 26, run these commands from the project root. No environment variables or account credentials are required.
 
@@ -161,7 +225,16 @@ node drill/build-site.mjs
 node drill/preview.mjs
 ~~~
 
-Open [the incident](http://127.0.0.1:4191/incident). To verify the recorded experiments without submitting transactions, use another shell.
+Open [the incident](http://127.0.0.1:4191/incident) for the replay or [the evidence explorer](http://127.0.0.1:4191/testnet) for the five saved receipts. The preview binds to `127.0.0.1:4191` and serves the built files. Rebuild after source changes. Stop with Ctrl+C.
+
+| Run mode | Dependencies and configuration |
+| --- | --- |
+| Saved evidence | Once the site is built, checking bundled records needs no external credentials. Run `node --test drill/receipt-history.test.mjs` for an offline check. |
+| Live verification | Public Testnet RPC or Horizon history. No wallet, API key or fee account required for reads. |
+| Fresh recovery | Testnet funding via Friendbot, available contract code and a current Chromium browser with WebCrypto ML-DSA-65. Keep the operator tab open. |
+| Automated browser isolation | Set `AFTERLIGHT_BROWSER` to the Chromium executable if discovery fails. See [the isolation test](docs/technical-review.md#1-can-an-employee-collect-without-afterlight). |
+
+To verify the recorded experiments without submitting transactions, use another shell.
 
 ~~~sh
 node drill/payroll.mjs verify web/independent.receipt.json

@@ -29,9 +29,10 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Local agent instructions, never published
+# Keep local instructions private except the root technical review guide
 CLAUDE.md
 AGENTS.md
+!/AGENTS.md
 .wrangler/
 .cloudflare/
 .vercel/
